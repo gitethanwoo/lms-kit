@@ -1,7 +1,7 @@
 {
   "name": "lms-kit",
   "version": "1.0.0",
-  "description": "A blank template to get started with Payload",
+  "description": "An open learning-management kit built on Payload 4 with WorkOS AuthKit.",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -15,22 +15,27 @@
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "test": "pnpm run test:int && pnpm run test:e2e",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
-    "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts"
+    "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
+    "db:up": "docker compose up -d postgres"
   },
   "dependencies": {
+    "@payloadcms/db-postgres": "4.0.0-beta.12",
     "@payloadcms/next": "4.0.0-beta.12",
     "@payloadcms/plugin-mcp": "4.0.0-beta.12",
     "@payloadcms/richtext-lexical": "4.0.0-beta.12",
     "@payloadcms/transformer-sharp": "4.0.0-beta.12",
     "@payloadcms/ui": "4.0.0-beta.12",
+    "@workos-inc/authkit-nextjs": "4.6.4",
+    "@workos-inc/node": "12.4.2",
     "cross-env": "10.1.0",
     "dotenv": "16.4.7",
     "graphql": "^16.8.1",
+    "iron-session": "^9.1.1",
+    "jose": "^6.3.0",
     "next": "16.5.0",
     "payload": "4.0.0-beta.12",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "@payloadcms/db-postgres": "4.0.0-beta.12"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
@@ -50,13 +55,6 @@
   },
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "pnpm": "^9 || ^10 || ^11"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "sharp",
-      "esbuild",
-      "unrs-resolver"
-    ]
+    "pnpm": ">=10"
   }
 }
