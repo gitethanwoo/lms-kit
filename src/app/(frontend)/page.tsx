@@ -1,15 +1,11 @@
-import { headers as getHeaders } from 'next/headers.js'
 import Link from 'next/link'
-import { getPayload } from 'payload'
 import React from 'react'
 
+import { getCurrentUser } from '@/auth/current-user'
 import { buttonVariants } from '@/components/ui/button'
-import config from '@/payload.config'
 
 export default async function HomePage() {
-  const headers = await getHeaders()
-  const payload = await getPayload({ config: await config })
-  const { user } = await payload.auth({ headers })
+  const user = await getCurrentUser()
 
   return (
     <div className="mx-auto flex min-h-svh max-w-xl flex-col justify-center gap-6 px-6">
@@ -29,10 +25,13 @@ export default async function HomePage() {
           </div>
         </>
       ) : (
-        <div>
-          <a className={buttonVariants({ size: 'lg' })} href="/sign-in">
+        <div className="flex gap-2">
+          <Link className={buttonVariants({ size: 'lg' })} href="/sign-in">
             Sign in
-          </a>
+          </Link>
+          <Link className={buttonVariants({ size: 'lg', variant: 'outline' })} href="/sign-up">
+            Create an account
+          </Link>
         </div>
       )}
     </div>

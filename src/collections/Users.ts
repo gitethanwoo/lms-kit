@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { hasRole, isAdmin, isAdminField, isAdminOrSelf } from '@/access/roles'
-import { workosStrategy } from '@/auth/strategy'
+import { betterAuthStrategy } from '@/auth/strategy'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -12,7 +12,8 @@ export const Users: CollectionConfig = {
   access: {
     // Only staff use the Payload admin panel. Learners use the learning app.
     admin: ({ req }) => hasRole(req.user, 'admin', 'instructor'),
-    // Accounts are created by the WorkOS strategy on first sign-in.
+    // People sign up through Better Auth and get a user here on first sign-in. Admins
+    // can also create a user ahead of time to give someone a role before they join.
     create: isAdmin,
     delete: isAdmin,
     read: isAdminOrSelf,
@@ -20,7 +21,7 @@ export const Users: CollectionConfig = {
   },
   auth: {
     disableLocalStrategy: true,
-    strategies: [workosStrategy],
+    strategies: [betterAuthStrategy],
   },
   fields: [
     {
@@ -49,8 +50,9 @@ export const Users: CollectionConfig = {
       saveToJWT: true,
     },
     {
-      name: 'workosId',
+      name: 'authId',
       type: 'text',
+      label: 'Better Auth user ID',
       index: true,
       unique: true,
       admin: { readOnly: true, position: 'sidebar' },

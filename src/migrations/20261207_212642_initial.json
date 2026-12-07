@@ -32,8 +32,8 @@
           "notNull": true,
           "default": "'learner'"
         },
-        "workos_id": {
-          "name": "workos_id",
+        "auth_id": {
+          "name": "auth_id",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
@@ -69,11 +69,11 @@
           "method": "btree",
           "with": {}
         },
-        "users_workos_id_idx": {
-          "name": "users_workos_id_idx",
+        "users_auth_id_idx": {
+          "name": "users_auth_id_idx",
           "columns": [
             {
-              "expression": "workos_id",
+              "expression": "auth_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -3220,6 +3220,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "be2cd092-f3f7-4b80-b73b-2683981d8968",
+  "id": "85274a76-fc02-4d5c-8f7d-1d0e557845e8",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

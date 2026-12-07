@@ -1,6 +1,6 @@
 # lms-kit
 
-An open learning-management kit built on [Payload 4](https://payloadcms.com) and Next.js, with sign-in through [WorkOS AuthKit](https://workos.com/docs/authkit). The learner and instructor app uses [shadcn/ui](https://ui.shadcn.com) on the `ui-sdk` base (`@ui-sdk/react`) with Tailwind CSS 4. Payload's own admin panel keeps its own styling.
+An open learning-management kit built on [Payload 4](https://payloadcms.com) and Next.js, with sign-in through [Better Auth](https://better-auth.com), running in the app against the same Postgres database. The learner and instructor app uses [shadcn/ui](https://ui.shadcn.com) on the `ui-sdk` base (`@ui-sdk/react`) with Tailwind CSS 4. Payload's own admin panel keeps its own styling.
 
 > Payload 4 is in beta. Versions are pinned exactly; expect changes between beta releases.
 
@@ -9,7 +9,6 @@ An open learning-management kit built on [Payload 4](https://payloadcms.com) and
 - Node `^24.22.3 || >=26.13.1`
 - pnpm 10 or newer
 - Docker, for the local Postgres database
-- A WorkOS application
 
 ## Getting started
 
@@ -26,23 +25,21 @@ Fill in `.env`:
 | --- | --- |
 | `DATABASE_URL` | The default matches `docker-compose.yml` (Postgres on port 5433). |
 | `PAYLOAD_SECRET` | `openssl rand -hex 32` |
-| `WORKOS_CLIENT_ID`, `WORKOS_API_KEY` | From the WorkOS dashboard. |
-| `WORKOS_COOKIE_PASSWORD` | At least 32 characters: `openssl rand -base64 32` |
-| `APP_URL` | `http://localhost:3000`. Read at runtime; the WorkOS redirect URI is `APP_URL/auth/callback`. |
+| `BETTER_AUTH_SECRET` | At least 32 characters: `openssl rand -base64 32` |
+| `APP_URL` | `http://localhost:3000`. Read at runtime. |
 
-In the WorkOS dashboard, under **Redirects**, set:
-
-- Redirect URI: `http://localhost:3000/auth/callback`
-- Initiate login URI: `http://localhost:3000/sign-in`
-- Sign-out redirect: `http://localhost:3000`
+Open `http://localhost:3000/sign-up` and create an account; the first one becomes the admin. Locally, verification and password-reset emails are printed to the dev server's output instead of being sent.
 
 ## How auth works
 
-Payload's email/password login is turned off. WorkOS AuthKit owns sign-in, and Payload trusts its session:
+Payload's own email/password login is turned off. Better Auth owns identity (accounts, passwords, sessions); Payload's `users` collection owns everything the app knows about a person, starting with their role.
 
-- `src/proxy.ts` runs AuthKit on every request to keep the session fresh, and sends Payload's `/admin/login` and `/admin/logout` screens to `/sign-in` and `/sign-out`.
-- `src/auth/strategy.ts` is a Payload auth strategy. It verifies the AuthKit session (`src/auth/session.ts`) and finds or creates the matching Payload user, so `payload.auth()`, access control and the admin panel all see the WorkOS user.
-- The first person to sign in becomes an **admin**. Everyone after that starts as a **learner**. Admins can change roles in the admin panel. Admins and instructors can use the admin panel.
+- Better Auth's tables live in their own Postgres schema, `auth`, out of reach of Payload's schema push and migrations. They are created or extended when the dev server starts and when the worker starts on AWS (`src/auth/migrate.ts`, from `src/instrumentation.ts`).
+- Its endpoints are mounted at `/api/auth/*` (`src/app/api/auth/[...all]/route.ts`). The sign-in, sign-up and password-reset pages are in `src/app/(frontend)`, built with shadcn.
+- `src/auth/strategy.ts` is a Payload auth strategy. It reads the Better Auth session and finds or creates the matching Payload user, so `payload.auth()`, access control and the admin panel all see the signed-in person.
+- `src/proxy.ts` sends Payload's `/admin/login` and `/admin/logout` screens to `/sign-in` and `/sign-out`.
+- The first person to sign in becomes an **admin**. Everyone after that starts as a **learner**. Admins can change roles in the admin panel, and can create a user ahead of time to give someone a role before they sign up; the account is linked by email.
+- With `AUTH_REQUIRE_EMAIL_VERIFICATION=true` (the default on AWS once a domain is set), people confirm their email before they can sign in, and an account is only linked to an existing user by email after that confirmation. Emails go out through SES when `SES_FROM_ADDRESS` is set.
 
 ## UI
 

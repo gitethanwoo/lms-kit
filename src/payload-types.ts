@@ -225,7 +225,7 @@ export interface User {
   email: string;
   name?: string | null;
   role: 'admin' | 'instructor' | 'learner';
-  workosId?: string | null;
+  authId?: string | null;
   createdBy?: {
     relationTo: 'users';
     value: number | User;
@@ -436,7 +436,7 @@ export interface UsersSelect<T extends boolean = true> {
   email?: T;
   name?: T;
   role?: T;
-  workosId?: T;
+  authId?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;

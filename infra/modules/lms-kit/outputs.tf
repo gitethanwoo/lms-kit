@@ -2,16 +2,6 @@ output "app_url" {
   value = local.app_url
 }
 
-output "workos_redirect_uri" {
-  description = "Add this as a Redirect URI in the WorkOS dashboard."
-  value       = "${local.app_url}/auth/callback"
-}
-
-output "workos_secret_name" {
-  description = "Set WORKOS_CLIENT_ID and WORKOS_API_KEY in this secret before the app can start."
-  value       = aws_secretsmanager_secret.workos.name
-}
-
 output "cloudfront_distribution_id" {
   value = aws_cloudfront_distribution.this.id
 }

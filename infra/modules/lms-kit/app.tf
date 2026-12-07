@@ -66,7 +66,7 @@ resource "aws_iam_role_policy" "execution_secrets" {
     Statement = [{
       Effect   = "Allow"
       Action   = ["secretsmanager:GetSecretValue"]
-      Resource = [aws_secretsmanager_secret.generated.arn, aws_secretsmanager_secret.workos.arn]
+      Resource = [aws_secretsmanager_secret.generated.arn]
     }]
   })
 }
@@ -161,14 +161,13 @@ locals {
       { name = "CLOUDFRONT_KEY_PAIR_ID", value = aws_cloudfront_public_key.video.id },
     ],
     local.has_domain ? [{ name = "SES_FROM_ADDRESS", value = "no-reply@${var.domain_name}" }] : [],
+    # Verification emails go out through SES, so this needs the domain.
+    local.has_domain && var.require_email_verification ? [{ name = "AUTH_REQUIRE_EMAIL_VERIFICATION", value = "true" }] : [],
   )
 
   app_secrets = concat(
-    [for key in ["DATABASE_URL", "PAYLOAD_SECRET", "WORKOS_COOKIE_PASSWORD", "CLOUDFRONT_PRIVATE_KEY"] :
+    [for key in ["DATABASE_URL", "PAYLOAD_SECRET", "BETTER_AUTH_SECRET", "CLOUDFRONT_PRIVATE_KEY"] :
       { name = key, valueFrom = "${aws_secretsmanager_secret.generated.arn}:${key}::" }
-    ],
-    [for key in ["WORKOS_CLIENT_ID", "WORKOS_API_KEY"] :
-      { name = key, valueFrom = "${aws_secretsmanager_secret.workos.arn}:${key}::" }
     ],
   )
 

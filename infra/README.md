@@ -18,7 +18,7 @@ scripts/deploy.sh               rolls a new image out to ECS (used by CI)
 | `video.tf` | MediaConvert queue and role; EventBridge rules that send MediaConvert and Transcribe job results to an SQS queue |
 | `edge.tf` | One CloudFront distribution: the app through a VPC origin to an internal load balancer, and `/video/*` from S3 behind signed cookies. Optional custom domain with ACM and Route 53 |
 | `app.tf` | ECR, ECS cluster, and two Fargate (ARM64) services from one image: `web` behind the load balancer, and a single `worker` that applies migrations and runs Payload's job queue |
-| `secrets.tf` | Generated secrets (database URL, Payload secret, cookie password, CloudFront signing key) and an empty secret for the WorkOS keys |
+| `secrets.tf` | Generated secrets: database URL, Payload secret, Better Auth secret, CloudFront signing key |
 | `email.tf` | SES domain identity with DKIM, when a domain is configured |
 | `ci.tf` | A GitHub Actions role (OIDC, no stored keys) that can push images and roll the services, and nothing else |
 
@@ -49,14 +49,7 @@ You need OpenTofu 1.10+ (or Terraform 1.10+), the AWS CLI signed in to the targe
 
    The ECS services start with no image to run yet; that is expected until step 4.
 
-3. **WorkOS keys.** Put them in the secret named by the `workos_secret_name` output, so they never enter the state:
-
-   ```bash
-   aws secretsmanager put-secret-value --secret-id lms-kit-staging/workos \
-     --secret-string '{"WORKOS_CLIENT_ID":"client_...","WORKOS_API_KEY":"sk_..."}'
-   ```
-
-   In the WorkOS dashboard, add the `workos_redirect_uri` output as a redirect URI, `app_url/sign-in` as the initiate login URI, and `app_url` as the sign-out redirect.
+3. **Email.** With a domain set, sign-up asks people to confirm their email, sent through SES. A new SES account is in the sandbox and only delivers to verified addresses, so [request production access](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html) before opening sign-up to everyone. Until then, verify the addresses you test with in the SES console, or set `require_email_verification = false`.
 
 4. **Deploy the app.** Set these GitHub repository variables from the outputs, then run the Deploy workflow (it also runs on every push to `main`):
 

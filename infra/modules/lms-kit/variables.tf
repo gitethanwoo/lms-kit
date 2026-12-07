@@ -146,3 +146,14 @@ variable "tags" {
   type    = map(string)
   default = {}
 }
+
+variable "require_email_verification" {
+  description = <<-EOT
+    Make people confirm their email address before they can sign in. Takes effect only
+    with a domain_name, since SES sends the emails. A new SES account is in the sandbox
+    and only delivers to verified addresses until AWS grants production access, so
+    request that before opening sign-up to everyone.
+  EOT
+  type        = bool
+  default     = true
+}

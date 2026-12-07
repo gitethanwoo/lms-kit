@@ -5,8 +5,8 @@ resource "random_password" "payload_secret" {
   special = false
 }
 
-resource "random_password" "workos_cookie_password" {
-  length  = 48
+resource "random_password" "better_auth_secret" {
+  length  = 64
   special = false
 }
 
@@ -22,16 +22,7 @@ resource "aws_secretsmanager_secret_version" "generated" {
   secret_string = jsonencode({
     DATABASE_URL           = local.database_url
     PAYLOAD_SECRET         = random_password.payload_secret.result
-    WORKOS_COOKIE_PASSWORD = random_password.workos_cookie_password.result
+    BETTER_AUTH_SECRET     = random_password.better_auth_secret.result
     CLOUDFRONT_PRIVATE_KEY = tls_private_key.cloudfront.private_key_pem
   })
-}
-
-# Filled in by hand after the first apply, so the WorkOS keys never enter the state:
-#   aws secretsmanager put-secret-value --secret-id <name> \
-#     --secret-string '{"WORKOS_CLIENT_ID":"client_...","WORKOS_API_KEY":"sk_..."}'
-resource "aws_secretsmanager_secret" "workos" {
-  name                    = "${local.prefix}/workos"
-  description             = "WorkOS credentials for ${local.prefix} (set by hand)"
-  recovery_window_in_days = var.deletion_protection ? 30 : 0
 }

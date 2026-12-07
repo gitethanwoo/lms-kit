@@ -1,49 +1,61 @@
 import type { AuthStrategy } from 'payload'
 
-import { getVerifiedSession } from './session'
+import { getAuth, requireEmailVerification } from './auth'
 
 /**
- * Authenticates Payload requests with the WorkOS AuthKit session.
+ * Authenticates Payload requests with the Better Auth session.
  *
- * The first time a WorkOS user is seen, a Payload user is created for them (or an
- * existing user with the same email is linked). The very first user becomes an admin;
- * everyone after that starts as a learner and can be promoted in the admin panel.
+ * Better Auth owns identity (email, password, sessions); Payload's `users` collection
+ * owns everything the app cares about, starting with the role. The first time someone
+ * signs in, a Payload user is created for them, or a user an admin already created
+ * with their email is linked. The very first user becomes an admin; everyone after
+ * that starts as a learner and can be promoted in the admin panel.
  */
-export const workosStrategy: AuthStrategy = {
-  name: 'workos',
+export const betterAuthStrategy: AuthStrategy = {
+  name: 'better-auth',
   authenticate: async ({ headers, payload }) => {
-    const session = await getVerifiedSession(headers)
+    const session = await getAuth().api.getSession({ headers })
     if (!session) return { user: null }
 
-    const { user: workosUser } = session
-    const name = [workosUser.firstName, workosUser.lastName].filter(Boolean).join(' ') || null
-    const email = workosUser.email.toLowerCase()
+    const { id: authId, name } = session.user
+    const email = session.user.email.toLowerCase()
 
-    const existing = await payload.find({
+    const byAuthId = await payload.find({
       collection: 'users',
       depth: 0,
       limit: 1,
       overrideAccess: true,
       pagination: false,
-      where: {
-        or: [{ workosId: { equals: workosUser.id } }, { email: { equals: email } }],
-      },
+      where: { authId: { equals: authId } },
     })
+    let user = byAuthId.docs[0]
 
-    let user = existing.docs[0]
+    // Linking by email hands over whatever role that user has, so it needs proof the
+    // person owns the address whenever this deployment asks for that proof.
+    if (!user && (session.user.emailVerified || !requireEmailVerification)) {
+      const byEmail = await payload.find({
+        collection: 'users',
+        depth: 0,
+        limit: 1,
+        overrideAccess: true,
+        pagination: false,
+        where: { email: { equals: email } },
+      })
+      user = byEmail.docs[0]
+    }
 
     if (!user) {
       const { totalDocs } = await payload.count({ collection: 'users', overrideAccess: true })
       user = await payload.create({
         collection: 'users',
-        data: { email, name, role: totalDocs === 0 ? 'admin' : 'learner', workosId: workosUser.id },
+        data: { authId, email, name, role: totalDocs === 0 ? 'admin' : 'learner' },
         overrideAccess: true,
       })
-    } else if (user.workosId !== workosUser.id || user.email !== email || (name && user.name !== name)) {
+    } else if (user.authId !== authId || user.email !== email || (name && user.name !== name)) {
       user = await payload.update({
         collection: 'users',
         id: user.id,
-        data: { email, name: name ?? user.name, workosId: workosUser.id },
+        data: { authId, email, name: name || user.name },
         overrideAccess: true,
       })
     }

@@ -25,8 +25,7 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/lms_kit
       PAYLOAD_SECRET: ci-only-secret
       APP_URL: http://localhost:3000
-      WORKOS_CLIENT_ID: client_ci
-      WORKOS_COOKIE_PASSWORD: ci-only-cookie-password-at-least-32-chars
+      BETTER_AUTH_SECRET: ci-only-better-auth-secret-at-least-32-chars
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
