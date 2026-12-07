@@ -1,0 +1,38 @@
+name: Deploy
+
+# Builds the image and rolls it out to ECS. Configure these repository variables from the
+# OpenTofu outputs (see infra/README.md); until AWS_DEPLOY_ROLE_ARN is set this is skipped.
+#   AWS_DEPLOY_ROLE_ARN, AWS_REGION, ECR_REPOSITORY_URL, ECS_CLUSTER, ECS_TASK_FAMILY_PREFIX
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-24.04-arm # the tasks run on ARM64 Fargate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push
+        run: |
+          image="${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}"
+          docker build --platform linux/arm64 -t "$image" .
+          docker push "$image"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+      - name: Deploy
+        run: infra/scripts/deploy.sh "$IMAGE" "${{ vars.ECS_CLUSTER }}" "${{ vars.ECS_TASK_FAMILY_PREFIX }}"

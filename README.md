@@ -28,7 +28,7 @@ Fill in `.env`:
 | `PAYLOAD_SECRET` | `openssl rand -hex 32` |
 | `WORKOS_CLIENT_ID`, `WORKOS_API_KEY` | From the WorkOS dashboard. |
 | `WORKOS_COOKIE_PASSWORD` | At least 32 characters: `openssl rand -base64 32` |
-| `NEXT_PUBLIC_WORKOS_REDIRECT_URI` | `http://localhost:3000/auth/callback` |
+| `APP_URL` | `http://localhost:3000`. Read at runtime; the WorkOS redirect URI is `APP_URL/auth/callback`. |
 
 In the WorkOS dashboard, under **Redirects**, set:
 
@@ -47,6 +47,12 @@ Payload's email/password login is turned off. WorkOS AuthKit owns sign-in, and P
 ## UI
 
 Add components with `npx shadcn@latest add <component>`. They land in `src/components/ui` and use the `ui-sdk` primitives configured in `components.json`. Tailwind is loaded only by the `(frontend)` layout, so it never reaches the Payload admin.
+
+## Deploying
+
+lms-kit runs on AWS: ECS Fargate, Aurora PostgreSQL, S3, CloudFront, and MediaConvert for video, all defined with OpenTofu in [`infra/`](infra/README.md).
+
+The same Docker image runs everywhere. Settings are read at runtime (`APP_URL`, not `NEXT_PUBLIC_*`), and `LMS_ROLE=worker` turns a container into the worker that applies migrations and runs jobs.
 
 ## Scripts
 

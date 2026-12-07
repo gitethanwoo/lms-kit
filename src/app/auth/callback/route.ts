@@ -1,3 +1,5 @@
 import { handleAuth } from '@workos-inc/authkit-nextjs'
 
-export const GET = handleAuth({ returnPathname: '/' })
+import { appUrl } from '@/lib/app-url'
+
+export const GET = handleAuth({ baseURL: appUrl(''), returnPathname: '/' })

@@ -1,5 +1,7 @@
 import { signOut } from '@workos-inc/authkit-nextjs'
 
+import { appUrl } from '@/lib/app-url'
+
 export async function GET() {
-  await signOut({ returnTo: process.env.NEXT_PUBLIC_SERVER_URL || undefined })
+  await signOut({ returnTo: appUrl('/') })
 }
