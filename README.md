@@ -1,6 +1,6 @@
 # lms-kit
 
-An open learning-management kit built on [Payload 4](https://payloadcms.com) and Next.js, with sign-in through [WorkOS AuthKit](https://workos.com/docs/authkit).
+An open learning-management kit built on [Payload 4](https://payloadcms.com) and Next.js, with sign-in through [WorkOS AuthKit](https://workos.com/docs/authkit). The learner and instructor app uses [shadcn/ui](https://ui.shadcn.com) on the `ui-sdk` base (`@ui-sdk/react`) with Tailwind CSS 4. Payload's own admin panel keeps its own styling.
 
 > Payload 4 is in beta. Versions are pinned exactly; expect changes between beta releases.
 
@@ -43,6 +43,10 @@ Payload's email/password login is turned off. WorkOS AuthKit owns sign-in, and P
 - `src/proxy.ts` runs AuthKit on every request to keep the session fresh, and sends Payload's `/admin/login` and `/admin/logout` screens to `/sign-in` and `/sign-out`.
 - `src/auth/strategy.ts` is a Payload auth strategy. It verifies the AuthKit session (`src/auth/session.ts`) and finds or creates the matching Payload user, so `payload.auth()`, access control and the admin panel all see the WorkOS user.
 - The first person to sign in becomes an **admin**. Everyone after that starts as a **learner**. Admins can change roles in the admin panel. Admins and instructors can use the admin panel.
+
+## UI
+
+Add components with `npx shadcn@latest add <component>`. They land in `src/components/ui` and use the `ui-sdk` primitives configured in `components.json`. Tailwind is loaded only by the `(frontend)` layout, so it never reaches the Payload admin.
 
 ## Scripts
 
