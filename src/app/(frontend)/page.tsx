@@ -13,7 +13,7 @@ export default async function HomePage() {
 
   return (
     <div className="mx-auto flex min-h-svh max-w-xl flex-col justify-center gap-6 px-6">
-      <h1 className="font-serif text-5xl">Folio</h1>
+      <h1 className="text-5xl font-semibold tracking-tight">Folio</h1>
       {user ? (
         <>
           <p className="text-muted-foreground">Signed in as {user.email}</p>
