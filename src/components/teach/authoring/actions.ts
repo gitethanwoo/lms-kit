@@ -251,6 +251,15 @@ export async function resolveConflictAction(_: ActionState, form: FormData): Pro
   redirect(`${lessonPath(courseSlug, lessonSlug)}?done=resolved`)
 }
 
+/** Undo an archive from the outline's confirmation. */
+export async function restoreLessonAction(courseSlug: string, lessonSlug: string) {
+  const form = new FormData()
+  form.set('course', courseSlug)
+  form.set('lesson', lessonSlug)
+  form.set('archived', 'false')
+  return archiveLessonAction({}, form)
+}
+
 export async function archiveLessonAction(_: ActionState, form: FormData): Promise<ActionState> {
   const courseSlug = text(form, 'course')
   const lessonSlug = text(form, 'lesson')

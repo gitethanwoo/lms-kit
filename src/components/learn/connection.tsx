@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { toast } from 'sonner'
 
 import { Notice } from '@/components/lms/notice'
 
@@ -67,14 +68,14 @@ export function ConnectionProvider({
 
 export function ConnectionNotice() {
   const { offline, restored } = useConnection()
-  if (offline) {
-    return (
-      <Notice tone="offline" title="You’re offline" live>
-        Your draft is saved on this device.
-      </Notice>
-    )
-  }
-  if (restored)
-    return <Notice tone="success" title="Connection restored. Your draft is saved." live />
-  return null
+  // Coming back online is a moment, so it's a toast; being offline is a state.
+  React.useEffect(() => {
+    if (restored) toast.success('Connection restored. Your draft is saved.')
+  }, [restored])
+  if (!offline) return null
+  return (
+    <Notice tone="offline" title="You’re offline" live>
+      Your draft is saved on this device.
+    </Notice>
+  )
 }

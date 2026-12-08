@@ -1,9 +1,8 @@
 import { Flash } from '@/components/lms/flash'
-import { Notice } from '@/components/lms/notice'
 import { Page } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { AccessNotice } from '@/components/teach/authoring/access-notice'
-import { ArchiveButton } from '@/components/teach/authoring/archive-button'
+import { restoreLessonAction } from '@/components/teach/authoring/actions'
 import { CourseNav } from '@/components/teach/authoring/course-nav'
 import {
   courseCrumbs,
@@ -55,30 +54,22 @@ export default async function OutlinePage({
             <>
               <AccessNotice role={role} canEdit={canEdit} canPublish instructor={instructor} />
               {archived?.state === 'archived' && (
-                <Notice
-                  tone="success"
-                  live
-                  title={`${archived.title} is archived.`}
+                <Flash
+                  title={`${archived.title} is archived`}
+                  clear={['archived']}
                   action={
-                    canPublish && (
-                      <ArchiveButton
-                        courseSlug={course.slug}
-                        lessonSlug={archived.slug}
-                        archive={false}
-                        variant="outline"
-                        size="sm"
-                      >
-                        Undo
-                      </ArchiveButton>
-                    )
+                    canPublish
+                      ? {
+                          label: 'Undo',
+                          run: restoreLessonAction.bind(null, course.slug, archived.slug),
+                        }
+                      : undefined
                   }
-                >
-                  Learners who follow an old link are told it was archived. Its history is kept.
-                </Notice>
+                />
               )}
               {unarchived && unarchived.state !== 'archived' && (
                 <Flash
-                  title={`${unarchived.title} is back in the outline.`}
+                  title={`${unarchived.title} is back in the outline`}
                   clear={['unarchived']}
                 />
               )}
