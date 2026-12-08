@@ -8,7 +8,7 @@ import { Page, PageHeader, Section } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { buttonVariants } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { formatDue, formatDuration } from '@/lms/format'
+import { formatDue, formatDuration, itemKindLabels } from '@/lms/format'
 import {
   effectiveDue,
   findAssignment,
@@ -80,47 +80,65 @@ export default async function MyLearningPage() {
                 progress.current?.slug === item?.slug
                   ? progress.current?.positionSeconds
                   : undefined
-              const href = item ? itemHref(course.slug, item) : `/learning/${course.slug}`
-              const total = learnerItems(course).length
+              const items = learnerItems(course)
+              const done = items.filter((entry) => progress.completed.includes(entry.slug)).length
+              const courseHref = `/learning/${course.slug}`
 
               return (
                 <article
                   key={course.slug}
-                  className="grid gap-5 rounded-lg border p-4 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-6"
+                  className="grid items-center gap-5 rounded-lg border p-4 md:grid-cols-[10rem_minmax(0,1fr)_minmax(0,18rem)]"
                 >
-                  {course.cover && <Photo image={course.cover} sizes="14rem" />}
-                  <div className="flex min-w-0 flex-col justify-center gap-3">
-                    <div className="flex flex-col gap-1">
-                      <h3 className="text-lg font-semibold tracking-tight">{course.title}</h3>
-                      <p className="text-muted-foreground">
-                        {item ? item.title : 'Course complete'}
-                      </p>
-                    </div>
-                    {video && video.type === 'video' && position !== undefined ? (
-                      <Progress
-                        aria-label={`${item?.title} progress`}
-                        value={Math.round((position / video.durationSeconds) * 100)}
-                      />
-                    ) : (
+                  {course.cover ? (
+                    <Photo image={course.cover} ratio="3/2" sizes="10rem" />
+                  ) : (
+                    <span />
+                  )}
+                  <div className="flex min-w-0 flex-col gap-3">
+                    <h3 className="text-lg font-semibold tracking-tight">
+                      <Link href={courseHref} className="hover:underline">
+                        {course.title}
+                      </Link>
+                    </h3>
+                    <div className="flex max-w-sm flex-col gap-1.5">
                       <Progress
                         aria-label={`${course.title} progress`}
-                        value={total ? Math.round((progress.completed.length / total) * 100) : 0}
+                        value={items.length ? Math.round((done / items.length) * 100) : 0}
                       />
-                    )}
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <p className="text-sm text-muted-foreground">
-                        {position !== undefined
-                          ? `Resume at ${formatDuration(position)}`
-                          : `${progress.completed.length} of ${total} complete`}
-                      </p>
-                      <Link href={href} className={buttonVariants({ size: 'lg' })}>
-                        {item
-                          ? item.kind === 'lesson'
-                            ? 'Continue lesson'
-                            : `Continue ${item.kind}`
-                          : 'View course'}
-                      </Link>
+                      <span className="text-sm text-muted-foreground tabular-nums">
+                        {progress.completedAt ? 'Complete' : `${done} of ${items.length} done`}
+                      </span>
                     </div>
+                  </div>
+                  <div className="flex flex-col gap-3 rounded-md border bg-muted/40 p-3">
+                    {item ? (
+                      <>
+                        <div className="flex min-w-0 flex-col gap-0.5">
+                          <span className="text-xs text-muted-foreground">
+                            Up next · {itemKindLabels[item.kind]}
+                          </span>
+                          <span className="truncate font-medium">{item.title}</span>
+                          {video?.type === 'video' && position !== undefined && (
+                            <span className="text-xs text-muted-foreground tabular-nums">
+                              Resume at {formatDuration(position)} of{' '}
+                              {formatDuration(video.durationSeconds)}
+                            </span>
+                          )}
+                        </div>
+                        <Link href={itemHref(course.slug, item)} className={buttonVariants()}>
+                          {position !== undefined ? 'Resume' : 'Continue'}
+                        </Link>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-sm text-muted-foreground">
+                          You finished this course.
+                        </span>
+                        <Link href={courseHref} className={buttonVariants({ variant: 'outline' })}>
+                          View certificate
+                        </Link>
+                      </>
+                    )}
                   </div>
                 </article>
               )
@@ -132,37 +150,32 @@ export default async function MyLearningPage() {
           {comingUp.length === 0 ? (
             <p className="text-muted-foreground">Nothing due.</p>
           ) : (
-            <ul className="flex flex-col divide-y border-y">
+            <ul className="flex flex-col divide-y rounded-lg border">
               {comingUp.map(({ course, assignment, submission }) => (
                 <li
                   key={assignment.slug}
-                  className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:gap-4"
+                  className="relative flex items-center gap-4 px-4 py-3 hover:bg-muted/40"
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-4">
-                    <ClipboardListIcon
-                      aria-hidden
-                      className="size-5 shrink-0 text-muted-foreground"
-                    />
-                    <div className="flex min-w-0 flex-col">
-                      <span className="font-medium">{assignment.title}</span>
-                      <span className="text-sm text-muted-foreground">{course.title}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between gap-4 pl-9 sm:pl-0">
-                    {submission.status === 'not-started' ? (
-                      <span className="text-sm">
-                        {dueLabel(effectiveDue(assignment, submission))}
-                      </span>
-                    ) : (
-                      <SubmissionStatusBadge status={submission.status} />
-                    )}
+                  <ClipboardListIcon
+                    aria-hidden
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col">
                     <Link
                       href={itemHref(course.slug, { kind: 'assignment', slug: assignment.slug })}
-                      className={buttonVariants({ variant: 'outline' })}
+                      className="font-medium after:absolute after:inset-0"
                     >
-                      View assignment
+                      {assignment.title}
                     </Link>
+                    <span className="text-sm text-muted-foreground">{course.title}</span>
                   </div>
+                  {submission.status === 'not-started' ? (
+                    <span className="text-sm text-muted-foreground">
+                      {dueLabel(effectiveDue(assignment, submission))}
+                    </span>
+                  ) : (
+                    <SubmissionStatusBadge status={submission.status} />
+                  )}
                 </li>
               ))}
             </ul>

@@ -1,21 +1,27 @@
-import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, LockIcon } from 'lucide-react'
+import { ArchiveIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, LockIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { CompleteLessonButton } from '@/components/learn/action-buttons'
 import { CourseContents } from '@/components/learn/course-contents'
-import { itemHref, nextLearnerItem, openLabel } from '@/components/learn/course-data'
+import { itemHref, nextLearnerItem } from '@/components/learn/course-data'
 import { DownloadButton } from '@/components/learn/download-button'
 import { LessonVideo } from '@/components/learn/lesson-video'
 import { FileRow } from '@/components/lms/file-row'
 import { Notice } from '@/components/lms/notice'
-import { Photo } from '@/components/lms/photo'
 import { StateBadge } from '@/components/lms/status-badge'
 import { Page, PageHeader, PageTitle, Section } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { buttonVariants } from '@/components/ui/button'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { itemKindLabels, lessonFormatLabels } from '@/lms/format'
 import type { ScreenProps } from '@/lms/page-props'
 import {
   findFile,
@@ -262,39 +268,33 @@ function ArchivedLesson({ course, lesson }: { course: Course; lesson: Lesson }) 
 
   return (
     <Page>
-      <div className="flex max-w-2xl flex-col gap-6">
-        <PageHeader
-          title="This lesson was archived"
-          description={`${lesson.title} is no longer part of ${course.title}.${next ? ' Pick up with the next item in the course.' : ''}`}
-        />
-
-        {next && (
-          <article className="grid gap-4 rounded-lg border p-4 sm:grid-cols-[minmax(0,10rem)_1fr] sm:items-center sm:gap-6">
-            {course.cover && <Photo image={course.cover} sizes="10rem" />}
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-col gap-1">
-                <h2 className="text-lg font-semibold tracking-tight">{next.title}</h2>
-                <p className="text-sm text-muted-foreground">
-                  {next.moduleTitle} ·{' '}
-                  {next.kind === 'lesson' && next.format
-                    ? lessonFormatLabels[next.format]
-                    : itemKindLabels[next.kind]}
-                </p>
-              </div>
-              <Link href={itemHref(course.slug, next)} className={buttonVariants({ size: 'lg' })}>
-                {openLabel(next)}
-              </Link>
-            </div>
-          </article>
-        )}
-
-        <Link
-          href={`/learning/${course.slug}`}
-          className={buttonVariants({ variant: 'link', className: 'w-fit px-0' })}
-        >
-          View course outline
-        </Link>
-      </div>
+      <Empty className="min-h-[60vh]">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <ArchiveIcon />
+          </EmptyMedia>
+          <EmptyTitle>
+            <h1>This lesson was archived</h1>
+          </EmptyTitle>
+          <EmptyDescription>
+            {lesson.title} is no longer part of {course.title}. Anything you finished in it stays on
+            your record.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent className="flex-row justify-center">
+          {next && (
+            <Link href={itemHref(course.slug, next)} className={buttonVariants()}>
+              Go to {next.title}
+            </Link>
+          )}
+          <Link
+            href={`/learning/${course.slug}`}
+            className={buttonVariants({ variant: next ? 'outline' : 'default' })}
+          >
+            Course outline
+          </Link>
+        </EmptyContent>
+      </Empty>
     </Page>
   )
 }

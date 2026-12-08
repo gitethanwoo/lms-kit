@@ -1,18 +1,20 @@
-import { CheckIcon, CircleIcon, LockIcon, PlayIcon } from 'lucide-react'
+import { AwardIcon, CheckIcon, CircleIcon, LockIcon, PlayIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { currentItem, itemHref, itemProgress } from '@/components/learn/course-data'
+import { currentItem, instructorOf, itemHref, itemProgress } from '@/components/learn/course-data'
 import { DownloadButton } from '@/components/learn/download-button'
 import { FileRow } from '@/components/lms/file-row'
 import { ItemIcon } from '@/components/lms/item-icon'
-import { Notice } from '@/components/lms/notice'
+import { Flash } from '@/components/lms/flash'
 import { Photo } from '@/components/lms/photo'
 import { SubmissionStatusBadge } from '@/components/lms/status-badge'
-import { Page, PageHeader, Section } from '@/components/shell/page'
+import { Page, PageTitle, Section } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { buttonVariants } from '@/components/ui/button'
-import { formatDue, formatScore } from '@/lms/format'
+import { Card, CardContent } from '@/components/ui/card'
+import { Progress } from '@/components/ui/progress'
+import { formatDate, formatDue, formatScore, plural } from '@/lms/format'
 import { param, type ScreenProps } from '@/lms/page-props'
 import {
   attemptScore,
@@ -30,6 +32,7 @@ import {
   type PlacedItem,
 } from '@/lms/queries'
 import type { Course, FileAsset, LearnerProgress, OutlineItem, Person } from '@/lms/types'
+import { cn } from '@/lib/utils'
 import { requireEnrollment } from '@/lms/viewer'
 
 /** 12 · Enroll and start, and 18 · Course complete once every requirement is met. */
@@ -50,7 +53,11 @@ export default async function CourseHomePage({
     <>
       <Topbar crumbs={crumbs} />
       {progress.completedAt ? (
-        <CourseComplete course={course} learner={viewer.person} />
+        <CourseComplete
+          course={course}
+          learner={viewer.person}
+          completedAt={progress.completedAt}
+        />
       ) : (
         <CourseHome
           course={course}
@@ -81,77 +88,137 @@ async function CourseHome({
       : undefined
   const isFirst = progress.completed.length === 0
   const items = learnerItems(course)
-  const states = await Promise.all(
-    items.map((item) => itemState(course, item, progress, learner.id)),
-  )
+  const [states, instructor] = await Promise.all([
+    Promise.all(items.map((item) => itemState(course, item, progress, learner.id))),
+    instructorOf(course),
+  ])
   const stateOf = new Map(items.map((item, index) => [item.slug, states[index]]))
+  const done = items.filter((item) => progress.completed.includes(item.slug)).length
 
   return (
     <Page>
-      <PageHeader title={course.title}>
-        {welcome === 'invited' && (
-          <Notice tone="success" title="Invitation accepted" live>
-            You’re enrolled, {learner.firstName}.
-          </Notice>
-        )}
-        {welcome === 'enrolled' && (
-          <Notice tone="success" title={`You’re enrolled, ${learner.firstName}.`} live />
-        )}
-      </PageHeader>
-
-      {next && (
-        <article className="grid gap-5 rounded-lg border p-4 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-6">
-          {course.cover && <Photo image={course.cover} sizes="14rem" />}
-          <div className="flex min-w-0 flex-col justify-center gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col gap-1">
-              <p className="text-sm text-muted-foreground">
-                {isFirst ? `First ${next.kind}` : 'Up next'}
-              </p>
-              <h2 className="text-xl font-semibold tracking-tight">{next.title}</h2>
-              {nextLesson && <p className="text-muted-foreground">{nextLesson.intro}</p>}
-            </div>
-            <Link href={itemHref(course.slug, next)} className={buttonVariants({ size: 'lg' })}>
-              {isFirst ? `Start first ${next.kind}` : 'Continue'}
-            </Link>
-          </div>
-        </article>
+      {welcome && (
+        <Flash
+          title={
+            welcome === 'invited' ? 'Invitation accepted' : `You’re enrolled, ${learner.firstName}`
+          }
+          description={welcome === 'invited' ? `You’re enrolled, ${learner.firstName}.` : undefined}
+          clear={['welcome']}
+        />
       )}
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-8">
+          <header className="flex flex-col gap-1">
+            <PageTitle>{course.title}</PageTitle>
+            <p className="text-muted-foreground">
+              {instructor.name} · {plural(course.modules.length, 'module')} ·{' '}
+              {plural(items.length, 'item')}
+            </p>
+          </header>
 
-      {course.modules.map((module) => {
-        const moduleItems = items.filter((item) => item.moduleNumber === module.number)
-        if (moduleItems.length === 0) return null
-        return (
-          <Section key={module.id} title={module.title} description={`Module ${module.number}`}>
-            <ol className="flex flex-col divide-y border-y">
-              {moduleItems.map((item) => {
-                const state = itemProgress(course, item, progress)
-                const reason = lockReason(course, item, progress)
-                const href = itemHref(course.slug, item)
-                return (
-                  <li key={item.slug} className="flex items-center gap-4 py-3">
-                    <ItemIcon
-                      kind={item.kind}
-                      format={item.format}
-                      className="size-5 shrink-0 text-muted-foreground"
-                    />
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      {state === 'locked' ? (
-                        <span className="text-muted-foreground">{item.title}</span>
-                      ) : (
-                        <Link href={href} className="font-medium hover:underline">
-                          {item.title}
-                        </Link>
-                      )}
-                      {reason && <span className="text-sm text-muted-foreground">{reason}</span>}
-                    </div>
-                    {stateOf.get(item.slug)}
-                  </li>
-                )
-              })}
-            </ol>
-          </Section>
-        )
-      })}
+          {course.modules.map((module) => {
+            const moduleItems = items.filter((item) => item.moduleNumber === module.number)
+            if (moduleItems.length === 0) return null
+            const moduleDone = moduleItems.filter((item) =>
+              progress.completed.includes(item.slug),
+            ).length
+            return (
+              <section
+                key={module.id}
+                aria-labelledby={`module-${module.id}`}
+                className="overflow-hidden rounded-lg border"
+              >
+                <header className="flex items-baseline justify-between gap-4 border-b bg-muted/50 px-4 py-3">
+                  <h2 id={`module-${module.id}`} className="font-medium">
+                    <span className="text-muted-foreground">Module {module.number} · </span>
+                    {module.title}
+                  </h2>
+                  <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                    {moduleDone} of {moduleItems.length} done
+                  </span>
+                </header>
+                <ol className="flex flex-col divide-y">
+                  {moduleItems.map((item) => {
+                    const state = itemProgress(course, item, progress)
+                    const reason = lockReason(course, item, progress)
+                    const href = itemHref(course.slug, item)
+                    return (
+                      <li
+                        key={item.slug}
+                        className={cn(
+                          'relative flex items-center gap-3 px-4 py-3',
+                          state !== 'locked' && 'hover:bg-muted/40',
+                        )}
+                      >
+                        <ItemIcon
+                          kind={item.kind}
+                          format={item.format}
+                          className="size-4 shrink-0 text-muted-foreground"
+                        />
+                        <div className="flex min-w-0 flex-1 flex-col">
+                          {state === 'locked' ? (
+                            <span className="text-muted-foreground">{item.title}</span>
+                          ) : (
+                            <Link
+                              href={href}
+                              className="font-medium after:absolute after:inset-0 focus-visible:outline-none"
+                            >
+                              {item.title}
+                            </Link>
+                          )}
+                          {reason && (
+                            <span className="text-sm text-muted-foreground">{reason}</span>
+                          )}
+                        </div>
+                        {stateOf.get(item.slug)}
+                      </li>
+                    )
+                  })}
+                </ol>
+              </section>
+            )
+          })}
+        </div>
+
+        <Card className="gap-0 overflow-hidden pt-0 lg:sticky lg:top-20">
+          {course.cover && <Photo image={course.cover} ratio="16/9" sizes="20rem" />}
+          <CardContent className="flex flex-col gap-4 pt-4">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-baseline justify-between text-sm">
+                <span className="font-medium">Your progress</span>
+                <span className="text-muted-foreground tabular-nums">
+                  {done} of {items.length}
+                </span>
+              </div>
+              <Progress
+                value={items.length ? (done / items.length) * 100 : 0}
+                aria-label="Course progress"
+              />
+            </div>
+            {next && (
+              <div className="flex flex-col gap-3 border-t pt-4">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-xs text-muted-foreground">
+                    {isFirst ? `Start with this ${next.kind}` : 'Up next'}
+                  </span>
+                  <span className="font-medium">{next.title}</span>
+                  {nextLesson?.intro && (
+                    <span className="line-clamp-2 text-sm text-muted-foreground">
+                      {nextLesson.intro}
+                    </span>
+                  )}
+                </div>
+                <Link
+                  href={itemHref(course.slug, next)}
+                  className={buttonVariants({ className: 'w-full' })}
+                >
+                  {isFirst ? `Start ${next.kind}` : 'Continue'}
+                </Link>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </Page>
   )
 }
@@ -196,7 +263,15 @@ async function itemState(
   )
 }
 
-async function CourseComplete({ course, learner }: { course: Course; learner: Person }) {
+async function CourseComplete({
+  course,
+  learner,
+  completedAt,
+}: {
+  course: Course
+  learner: Person
+  completedAt: string
+}) {
   const items = learnerItems(course)
   const finalItem = [...items].reverse().find((item) => item.kind === 'assignment')
   const assignment = finalItem
@@ -205,68 +280,92 @@ async function CourseComplete({ course, learner }: { course: Course; learner: Pe
   const submission = assignment ? await getSubmission(assignment, learner.id) : undefined
   const last = submission && latestAttempt(submission)
   const total = assignment ? rubricTotal(currentRubric(assignment).criteria) : 0
+  const instructor = await instructorOf(course)
 
   // Materials learners can open again: published video lessons and the files they hand out.
   const videoLessons = items.filter((item) => item.kind === 'lesson' && item.format === 'video')
   const files = await materialsOf(course, videoLessons)
 
   return (
-    <Page>
-      <PageHeader title="Course complete" />
+    <Page width="narrow">
+      <header className="flex flex-col gap-1">
+        <PageTitle>Course complete</PageTitle>
+        <p className="text-muted-foreground">
+          Every lesson, quiz and assignment is done. Your work stays here to revisit.
+        </p>
+      </header>
 
-      <article className="grid gap-5 sm:grid-cols-[minmax(0,20rem)_1fr] sm:items-center sm:gap-8">
-        {course.cover && <Photo image={course.cover} ratio="21/9" sizes="20rem" />}
-        <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold tracking-tight">{course.title}</h2>
-          <p className="text-muted-foreground">{learner.name}</p>
-          <p className="mt-2 flex items-center gap-2 text-sm font-medium">
-            <CheckIcon aria-hidden className="size-4" />
-            All requirements met
-          </p>
+      <article
+        aria-label="Certificate of completion"
+        className="relative flex flex-col gap-8 overflow-hidden rounded-xl border bg-card p-8 shadow-sm sm:p-10"
+      >
+        <div className="flex items-start justify-between gap-6">
+          <div className="flex flex-col gap-3">
+            <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              Certificate of completion
+            </span>
+            <h2 className="font-heading text-3xl font-semibold tracking-tight">{course.title}</h2>
+            <p className="text-muted-foreground">
+              Awarded to <span className="font-medium text-foreground">{learner.name}</span>
+            </p>
+          </div>
+          <AwardIcon
+            aria-hidden
+            className="size-12 shrink-0 text-muted-foreground"
+            strokeWidth={1.25}
+          />
         </div>
+        <dl className="grid grid-cols-2 gap-4 border-t pt-5 text-sm sm:grid-cols-3">
+          <div className="flex flex-col gap-0.5">
+            <dt className="text-muted-foreground">Completed</dt>
+            <dd className="font-medium">{formatDate(completedAt)}</dd>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <dt className="text-muted-foreground">Instructor</dt>
+            <dd className="font-medium">{instructor.name}</dd>
+          </div>
+          {assignment && submission && (
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-muted-foreground">{assignment.title}</dt>
+              <dd className="flex items-center gap-2 font-medium tabular-nums">
+                {formatScore(attemptScore(last?.review), total)}
+                <Link
+                  href={itemHref(course.slug, { kind: 'assignment', slug: assignment.slug })}
+                  className="font-normal text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                >
+                  Feedback
+                </Link>
+              </dd>
+            </div>
+          )}
+        </dl>
       </article>
 
-      {assignment && submission && (
-        <Section title="Final assignment">
-          <div className="flex flex-wrap items-center gap-4 border-y py-4">
-            <ItemIcon kind="assignment" className="size-5 text-muted-foreground" />
-            <span className="flex-1 font-medium">{assignment.title}</span>
-            <SubmissionStatusBadge status={submission.status} />
-            <span className="tabular-nums">{formatScore(attemptScore(last?.review), total)}</span>
-            <Link
-              href={itemHref(course.slug, { kind: 'assignment', slug: assignment.slug })}
-              className={buttonVariants({ variant: 'outline' })}
-            >
-              View feedback
-            </Link>
-          </div>
-        </Section>
-      )}
-
       <Section title="Revisit course materials">
-        <div className="flex flex-col gap-2">
+        <ul className="flex flex-col divide-y rounded-lg border">
           {videoLessons.map((item) => (
-            <div key={item.slug} className="flex items-center gap-3 rounded-lg border px-4 py-3">
-              <ItemIcon kind="lesson" format="video" className="size-5 text-muted-foreground" />
+            <li key={item.slug} className="flex items-center gap-3 px-4 py-2.5">
+              <ItemIcon kind="lesson" format="video" className="size-4 text-muted-foreground" />
               <span className="flex-1 text-sm font-medium">{item.title}</span>
               <Link
                 href={itemHref(course.slug, item)}
-                className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+                className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
                 aria-label={`Play ${item.title}`}
               >
                 <PlayIcon />
               </Link>
-            </div>
+            </li>
           ))}
           {files.map((file) => (
-            <FileRow
-              key={file.id}
-              name={file.name}
-              className="bg-transparent"
-              actions={<DownloadButton file={file} />}
-            />
+            <li key={file.id}>
+              <FileRow
+                name={file.name}
+                className="rounded-none border-0 bg-transparent"
+                actions={<DownloadButton file={file} />}
+              />
+            </li>
           ))}
-        </div>
+        </ul>
       </Section>
     </Page>
   )

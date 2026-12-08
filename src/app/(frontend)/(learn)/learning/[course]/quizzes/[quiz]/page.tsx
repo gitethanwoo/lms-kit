@@ -67,11 +67,11 @@ export default async function QuizPage({
     <>
       <Topbar crumbs={crumbs} />
       <Page>
-        <PageHeader title={quiz.title} />
         {quiz.questions.length === 0 ? (
-          <p className="text-muted-foreground">This quiz has no questions yet.</p>
+          <PageHeader title={quiz.title} description="This quiz has no questions yet." />
         ) : (
           <QuizRunner
+            title={quiz.title}
             courseSlug={course.slug}
             quizSlug={quiz.slug}
             questions={openQuestions(quiz.questions)}

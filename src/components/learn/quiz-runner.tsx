@@ -2,11 +2,12 @@
 
 import * as React from 'react'
 
-import { Notice } from '@/components/lms/notice'
+import { toast } from 'sonner'
+
 import { Photo } from '@/components/lms/photo'
-import { PageActions } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { Progress } from '@/components/ui/progress'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 import { answerQuestionAction, submitQuizAction } from './actions'
@@ -44,6 +45,7 @@ const saveLabels: Record<SaveState, string> = {
  * no answer key.
  */
 export function QuizRunner({
+  title,
   courseSlug,
   quizSlug,
   questions,
@@ -52,6 +54,7 @@ export function QuizRunner({
   attemptsAllowed,
   restored: restoredByLink,
 }: {
+  title: string
   courseSlug: string
   quizSlug: string
   questions: OpenQuestion[]
@@ -63,16 +66,27 @@ export function QuizRunner({
   const [answers, setAnswers] = React.useState(initialAnswers)
   const [index, setIndex] = React.useState(() => startIndex(initialAnswers, restoredByLink))
   const [saveState, setSaveState] = React.useState<SaveState>('idle')
-  const [restored, setRestored] = React.useState(restoredByLink)
   const [error, setError] = React.useState<string>()
   const [submitting, startSubmit] = React.useTransition()
   const saves = React.useRef(0)
 
   React.useEffect(() => {
-    const onOnline = () => setRestored(true)
-    window.addEventListener('online', onOnline)
-    return () => window.removeEventListener('online', onOnline)
-  }, [])
+    const restored = () =>
+      toast.success('Connection restored', {
+        id: 'quiz-restored',
+        description: 'Your answers are saved.',
+        // The quiz's footer holds Next where toasts usually appear.
+        position: 'top-center',
+      })
+    if (restoredByLink) {
+      restored()
+      const url = new URL(window.location.href)
+      url.searchParams.delete('restored')
+      window.history.replaceState(window.history.state, '', url)
+    }
+    window.addEventListener('online', restored)
+    return () => window.removeEventListener('online', restored)
+  }, [restoredByLink])
 
   const question = questions[index]
   const last = index === questions.length - 1
@@ -109,25 +123,36 @@ export function QuizRunner({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      {restored && (
-        <Notice tone="success" title="Connection restored. Your answers are saved." live />
-      )}
-
-      <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+    <div className="flex min-h-[calc(100dvh-10rem)] flex-col gap-8">
+      <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+        <h1 className="font-medium text-foreground">{title}</h1>
+        <span aria-hidden>·</span>
         <span>
           Attempt {attemptNumber} of {attemptsAllowed}
         </span>
-        <span aria-live="polite">
-          Question {index + 1} of {questions.length}
+        <span className="ml-auto" aria-live="polite">
+          {saveLabels[saveState]}
         </span>
-        <span aria-live="polite">{saveLabels[saveState]}</span>
-      </p>
+      </div>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        {question.image && <Photo image={question.image} sizes="(min-width: 1024px) 45vw, 100vw" />}
-        <fieldset className="flex min-w-0 flex-col gap-4" key={question.id} disabled={submitting}>
-          <legend className="mb-4 text-xl font-semibold tracking-tight">{question.prompt}</legend>
+      <fieldset
+        className="flex min-w-0 flex-1 flex-col gap-6"
+        key={question.id}
+        disabled={submitting}
+      >
+        <legend className="mb-6 max-w-3xl font-heading text-2xl leading-snug font-semibold tracking-tight sm:text-3xl">
+          {question.prompt}
+        </legend>
+        <div
+          className={
+            question.image
+              ? 'grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'
+              : 'max-w-2xl'
+          }
+        >
+          {question.image && (
+            <Photo image={question.image} sizes="(min-width: 1024px) 45vw, 100vw" />
+          )}
           <RadioGroup
             value={answer === null ? '' : String(answer)}
             onValueChange={(value) => void choose(String(value))}
@@ -139,7 +164,7 @@ export function QuizRunner({
                 <Label
                   key={id}
                   htmlFor={id}
-                  className="cursor-pointer gap-3 rounded-lg border px-4 py-3 text-base leading-normal font-normal has-data-checked:border-primary has-data-checked:bg-accent"
+                  className="cursor-pointer gap-3 rounded-lg border px-4 py-3.5 text-base leading-normal font-normal hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-accent"
                 >
                   <RadioGroupItem id={id} value={String(choiceIndex)} />
                   <span>{choice}</span>
@@ -147,8 +172,8 @@ export function QuizRunner({
               )
             })}
           </RadioGroup>
-        </fieldset>
-      </div>
+        </div>
+      </fieldset>
 
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -156,25 +181,36 @@ export function QuizRunner({
         </p>
       )}
 
-      <PageActions start={last && unanswered > 0 ? `${unanswered} unanswered` : undefined}>
+      <div className="sticky bottom-0 -mx-1 flex items-center gap-4 border-t bg-background px-1 py-4">
         <Button
           variant="outline"
           size="lg"
           disabled={index === 0 || submitting}
           onClick={() => setIndex(index - 1)}
         >
-          Previous
+          Back
         </Button>
+        <div className="mx-auto flex w-full max-w-xs flex-col items-center gap-1.5">
+          <Progress
+            value={((questions.length - unanswered) / questions.length) * 100}
+            aria-label="Questions answered"
+            className="w-full"
+          />
+          <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+            Question {index + 1} of {questions.length}
+            {last && unanswered > 0 && ` · ${unanswered} unanswered`}
+          </span>
+        </div>
         {last ? (
           <Button size="lg" disabled={unanswered > 0 || submitting} onClick={submit}>
             {submitting ? 'Submitting…' : 'Submit quiz'}
           </Button>
         ) : (
           <Button size="lg" onClick={() => setIndex(index + 1)}>
-            Next question
+            Next
           </Button>
         )}
-      </PageActions>
+      </div>
     </div>
   )
 }
