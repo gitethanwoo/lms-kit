@@ -1,14 +1,8 @@
 import { notFound } from 'next/navigation'
 
-import { Page, PageHeader } from '@/components/shell/page'
-import { Topbar } from '@/components/shell/topbar'
-import { AccessNotice } from '@/components/teach/authoring/access-notice'
-import {
-  courseCrumbs,
-  coursePath,
-  instructorName,
-  loadLesson,
-} from '@/components/teach/authoring/load'
+import LessonEditorPage from '@/app/(frontend)/teach/courses/[course]/lessons/[lesson]/page'
+import { RouteDialog } from '@/components/lms/route-dialog'
+import { coursePath, loadLesson } from '@/components/teach/authoring/load'
 import { ReplaceFileForm } from '@/components/teach/authoring/replace-file-form'
 import { param, type ScreenProps } from '@/lms/page-props'
 import { findFile, lessonsUsingFile } from '@/lms/queries'
@@ -18,13 +12,13 @@ import { can } from '@/lms/viewer'
 type Params = { course: string; lesson: string }
 
 /**
- * 06 · Replace media. `?file=` is the document to replace; `?state=interrupted`
+ * 06 · Replace media, as a dialog over the lesson editor. `?file=` is the document to replace; `?state=interrupted`
  * opens on an upload that didn't finish.
  */
 export default async function ReplaceFilePage({ params, searchParams }: ScreenProps<Params>) {
   const { course: courseSlug, lesson: lessonSlug } = await params
   const query = await searchParams
-  const { viewer, course, lesson, role, canEdit } = await loadLesson(courseSlug, lessonSlug)
+  const { viewer, course, lesson, canEdit } = await loadLesson(courseSlug, lessonSlug)
 
   const published = lesson.published?.blocks ?? []
   const draft = lesson.draft?.blocks ?? published
@@ -54,21 +48,12 @@ export default async function ReplaceFilePage({ params, searchParams }: ScreenPr
 
   return (
     <>
-      <Topbar
-        crumbs={courseCrumbs(
-          course,
-          { label: lesson.title, href: lessonHref },
-          { label: 'Replace worksheet' },
-        )}
-      />
-      <Page>
-        <PageHeader title="Replace worksheet" description={lesson.title} />
-        <AccessNotice
-          role={role}
-          canEdit={canEdit}
-          canPublish
-          instructor={await instructorName(course)}
-        />
+      <LessonEditorPage params={params} searchParams={Promise.resolve({})} />
+      <RouteDialog
+        closeHref={lessonHref}
+        title="Replace file"
+        description={canEdit ? undefined : 'Only editors can replace files in this lesson.'}
+      >
         <ReplaceFileForm
           courseSlug={course.slug}
           lessonSlug={lesson.slug}
@@ -80,7 +65,7 @@ export default async function ReplaceFilePage({ params, searchParams }: ScreenPr
           lessonHref={lessonHref}
           canEdit={canEdit}
         />
-      </Page>
+      </RouteDialog>
     </>
   )
 }

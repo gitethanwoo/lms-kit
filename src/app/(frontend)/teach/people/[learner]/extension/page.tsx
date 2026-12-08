@@ -1,13 +1,13 @@
 import { notFound } from 'next/navigation'
 
-import { Page, PageHeader, SplitLayout } from '@/components/shell/page'
-import { Topbar } from '@/components/shell/topbar'
+import RosterPage from '@/app/(frontend)/teach/people/page'
+import { RouteDialog } from '@/components/lms/route-dialog'
 import { courseAssignments, teachingWorkspace } from '@/components/teach/teaching/data'
 import { ExtensionForm } from '@/components/teach/teaching/extension-form'
 import { withCourse } from '@/components/teach/teaching/links'
 import { NoAccess } from '@/components/teach/teaching/no-access'
 import { UrlSelect } from '@/components/teach/teaching/url-select'
-import { formatDateTime, formatDayTime, formatTime, submissionStatusLabels } from '@/lms/format'
+import { formatDateTime, formatTime, plural, submissionStatusLabels } from '@/lms/format'
 import { param, type ScreenProps } from '@/lms/page-props'
 import { getSubmission, listRoster } from '@/lms/queries'
 import { timeZone } from '@/lms/time'
@@ -24,7 +24,7 @@ function addDays(day: string, days: number) {
   return date.toISOString().slice(0, 10)
 }
 
-/** 28 · Grant an extension to one learner. */
+/** 28 · Grant an extension to one learner, as a dialog over the roster. */
 export default async function ExtensionPage({
   params,
   searchParams,
@@ -53,89 +53,52 @@ export default async function ExtensionPage({
   const rosterHref = withCourse('/teach/people', course.slug)
   const dueDay = assignment.dueAt ? wallDay(assignment.dueAt) : wallDay(new Date().toISOString())
 
+  const status =
+    submission.status === 'not-started' || submission.status === 'draft'
+      ? `${learner.firstName} hasn’t handed it in yet`
+      : `${submissionStatusLabels[submission.status]} so far`
+  const due = assignment.dueAt
+    ? `Due ${formatDateTime(assignment.dueAt)} for the class`
+    : 'No due date'
+
   return (
     <>
-      <Topbar
-        crumbs={[
-          { label: 'People', href: rosterHref },
-          { label: learner.name, href: rosterHref },
-          { label: 'Grant extension' },
-        ]}
+      <RosterPage
+        searchParams={Promise.resolve({ course: course.slug })}
+        params={Promise.resolve({})}
       />
-      <Page>
-        <PageHeader
-          title="Grant extension"
-          description={`${learner.name} · ${assignment.title}`}
-          actions={
-            assignments.length > 1 && (
-              <UrlSelect
-                name="assignment"
-                label="Assignment"
-                value={assignment.slug}
-                options={assignments.map((item) => ({ value: item.slug, label: item.title }))}
-              />
-            )
-          }
+      <RouteDialog
+        closeHref={rosterHref}
+        title={`${submission.extendedTo ? 'Change' : 'Grant'} ${learner.firstName}’s extension`}
+        description={
+          <>
+            {assignment.title} · {due}. {status}
+            {otherExtensions > 0 && `; ${plural(otherExtensions, 'other extension')} this course`}.
+          </>
+        }
+      >
+        {assignments.length > 1 && (
+          <UrlSelect
+            name="assignment"
+            label="Assignment"
+            value={assignment.slug}
+            options={assignments.map((item) => ({ value: item.slug, label: item.title }))}
+          />
+        )}
+        <ExtensionForm
+          key={assignment.id}
+          courseSlug={course.slug}
+          learnerId={learner.id}
+          assignmentId={assignment.id}
+          learnerFirstName={learner.firstName}
+          courseDeadlineDay={dueDay}
+          deadlineTime={assignment.dueAt ? formatTime(assignment.dueAt) : '11:59 PM'}
+          initialDay={submission.extendedTo ? wallDay(submission.extendedTo) : addDays(dueDay, 3)}
+          initialReason={submission.extensionReason ?? ''}
+          extended={Boolean(submission.extendedTo)}
+          backHref={rosterHref}
         />
-        <SplitLayout
-          main={
-            <ExtensionForm
-              key={assignment.id}
-              courseSlug={course.slug}
-              learnerId={learner.id}
-              assignmentId={assignment.id}
-              learnerFirstName={learner.firstName}
-              courseDeadlineLabel={
-                assignment.dueAt ? formatDayTime(assignment.dueAt) : 'No deadline set'
-              }
-              courseDeadlineDay={dueDay}
-              deadlineTime={assignment.dueAt ? formatTime(assignment.dueAt) : '11:59 PM'}
-              initialDay={
-                submission.extendedTo ? wallDay(submission.extendedTo) : addDays(dueDay, 3)
-              }
-              initialReason={submission.extensionReason ?? ''}
-              extended={Boolean(submission.extendedTo)}
-              backHref={rosterHref}
-            />
-          }
-          aside={
-            <section
-              aria-labelledby="record-title"
-              className="flex flex-col gap-4 rounded-lg bg-muted p-5"
-            >
-              <div className="flex flex-col gap-0.5">
-                <h2 id="record-title" className="text-sm font-medium text-muted-foreground">
-                  Learner record
-                </h2>
-                <p className="text-lg font-semibold">{learner.name}</p>
-              </div>
-              <dl className="flex flex-col divide-y divide-border text-sm">
-                <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-muted-foreground">Course enrollment</dt>
-                  <dd>{enrollment.status === 'enrolled' ? 'Active' : 'Invite pending'}</dd>
-                </div>
-                <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-muted-foreground">{assignment.title}</dt>
-                  <dd>{submissionStatusLabels[submission.status]}</dd>
-                </div>
-                {submission.extendedTo && (
-                  <div className="flex justify-between gap-4 py-2.5">
-                    <dt className="text-muted-foreground">Current extension</dt>
-                    <dd className="text-right">{formatDateTime(submission.extendedTo)}</dd>
-                  </div>
-                )}
-                <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-muted-foreground">Other extensions</dt>
-                  <dd>{otherExtensions === 0 ? 'None' : otherExtensions}</dd>
-                </div>
-              </dl>
-              <p className="border-t pt-4 text-sm text-muted-foreground">
-                Applies to {learner.firstName} only.
-              </p>
-            </section>
-          }
-        />
-      </Page>
+      </RouteDialog>
     </>
   )
 }

@@ -1,28 +1,25 @@
 import Link from 'next/link'
 
+import LessonEditorPage from '@/app/(frontend)/teach/courses/[course]/lessons/[lesson]/page'
+import { DiffText } from '@/components/lms/diff-text'
 import { DocumentThumb } from '@/components/lms/document-thumb'
 import { Notice } from '@/components/lms/notice'
-import { Page, PageActions, PageHeader, Section } from '@/components/shell/page'
-import { Topbar } from '@/components/shell/topbar'
-import {
-  courseCrumbs,
-  coursePath,
-  instructorName,
-  loadLesson,
-} from '@/components/teach/authoring/load'
-import { PublishLessonButton } from '@/components/teach/authoring/publish-lesson-button'
+import { RouteDialog } from '@/components/lms/route-dialog'
+import { coursePath, instructorName, loadLesson } from '@/components/teach/authoring/load'
+import { PublishLessonForm } from '@/components/teach/authoring/publish-lesson-form'
 import { buttonVariants } from '@/components/ui/button'
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
-import { plural } from '@/lms/format'
+import { formatDate, plural } from '@/lms/format'
 import type { ScreenProps } from '@/lms/page-props'
 import { findFile, findPerson, getEditConflict } from '@/lms/queries'
 import type { FileAsset, LessonBlock } from '@/lms/types'
+import { diffWords, sideOf } from '@/lms/word-diff'
 
 type Params = { course: string; lesson: string }
 
 type Change =
   | { type: 'file'; before: FileAsset; after: FileAsset }
   | { type: 'text'; before: string; after: string }
+  | { type: 'video'; before: string; after: string }
   | { type: 'added' | 'removed'; label: string }
   | { type: 'moved' }
 
@@ -32,18 +29,41 @@ async function fileOf(id: string) {
   return (await findFile(id)) ?? missingFile(id)
 }
 
-/** Pair blocks by id and report what differs between published and draft. */
+/** The same block in both versions: by id, else the next unpaired block of its kind. */
+function pairBlocks(before: LessonBlock[], after: LessonBlock[]) {
+  const paired = new Map<LessonBlock, LessonBlock>()
+  const used = new Set<LessonBlock>()
+  for (const next of after) {
+    const match = before.find((block) => block.id === next.id)
+    if (match) {
+      paired.set(next, match)
+      used.add(match)
+    }
+  }
+  for (const next of after) {
+    if (paired.has(next)) continue
+    const match = before.find((block) => !used.has(block) && block.type === next.type)
+    if (match) {
+      paired.set(next, match)
+      used.add(match)
+    }
+  }
+  return { paired, removed: before.filter((block) => !used.has(block)) }
+}
+
+/** What differs between the published blocks and the draft's. */
 async function diffBlocks(before: LessonBlock[], after: LessonBlock[]): Promise<Change[]> {
   const changes: Change[] = []
   const label = async (block: LessonBlock) =>
     block.type === 'file'
       ? (await fileOf(block.fileId)).name
       : block.type === 'video'
-        ? 'Video'
-        : `Text: “${block.text.slice(0, 80)}${block.text.length > 80 ? '…' : ''}”`
+        ? block.video.title
+        : `“${block.text.slice(0, 80)}${block.text.length > 80 ? '…' : ''}”`
 
+  const { paired, removed } = pairBlocks(before, after)
   for (const next of after) {
-    const previous = before.find((block) => block.id === next.id)
+    const previous = paired.get(next)
     if (!previous) changes.push({ type: 'added', label: await label(next) })
     else if (previous.type === 'file' && next.type === 'file' && previous.fileId !== next.fileId)
       changes.push({
@@ -53,37 +73,102 @@ async function diffBlocks(before: LessonBlock[], after: LessonBlock[]): Promise<
       })
     else if (previous.type === 'text' && next.type === 'text' && previous.text !== next.text)
       changes.push({ type: 'text', before: previous.text, after: next.text })
+    else if (
+      previous.type === 'video' &&
+      next.type === 'video' &&
+      previous.video.id !== next.video.id
+    )
+      changes.push({ type: 'video', before: previous.video.title, after: next.video.title })
   }
-  for (const previous of before) {
-    if (!after.some((block) => block.id === previous.id)) {
-      changes.push({ type: 'removed', label: await label(previous) })
-    }
+  for (const previous of removed) {
+    changes.push({ type: 'removed', label: await label(previous) })
   }
-  const order = (blocks: LessonBlock[], others: LessonBlock[]) =>
-    blocks.filter((block) => others.some((other) => other.id === block.id)).map((block) => block.id)
-  if (changes.length === 0 && order(before, after).join() !== order(after, before).join()) {
+  const order = (blocks: LessonBlock[]) =>
+    blocks.map((block) => (paired.get(block) ?? block).id).join()
+  const beforeOrder = before.filter((block) => [...paired.values()].includes(block))
+  if (
+    changes.length === 0 &&
+    order(after.filter((block) => paired.has(block))) !==
+      beforeOrder.map((block) => block.id).join()
+  ) {
     changes.push({ type: 'moved' })
   }
   return changes
 }
 
-function FilePreview({ heading, file }: { heading: string; file: FileAsset }) {
+const changeLabels: Record<Change['type'], string> = {
+  text: 'Text changed',
+  file: 'File replaced',
+  video: 'Video replaced',
+  added: 'Added',
+  removed: 'Removed',
+  moved: 'Reordered',
+}
+
+function Side({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <Section title={heading} headingLevel="h3">
-      <div className="flex flex-col items-center gap-4 rounded-lg border bg-muted/40 p-6">
-        <DocumentThumb file={file} className="w-40" />
-        <div className="flex flex-col items-center gap-0.5 text-center">
-          <span className="font-medium">{file.name}</span>
-          {file.pages && (
-            <span className="text-sm text-muted-foreground">{plural(file.pages, 'page')}</span>
-          )}
-        </div>
-      </div>
-    </Section>
+    <div className="flex min-w-0 flex-col gap-2 p-4">
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      {children}
+    </div>
   )
 }
 
-/** 09 · Review and publish lesson changes. */
+function FileSide({ file }: { file: FileAsset }) {
+  return (
+    <span className="flex items-center gap-3">
+      <DocumentThumb file={file} className="w-8 shrink-0" />
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate font-medium">{file.name}</span>
+        {file.pages && (
+          <span className="text-xs text-muted-foreground">{plural(file.pages, 'page')}</span>
+        )}
+      </span>
+    </span>
+  )
+}
+
+/** One change as a card: what it is, then published beside draft. */
+function ChangeCard({ change }: { change: Change }) {
+  const sides =
+    change.type === 'text'
+      ? (() => {
+          const parts = diffWords(change.before, change.after)
+          return [
+            <DiffText key="before" parts={sideOf(parts, 'before')} />,
+            <DiffText key="after" parts={sideOf(parts, 'after')} />,
+          ]
+        })()
+      : change.type === 'file'
+        ? [
+            <FileSide key="before" file={change.before} />,
+            <FileSide key="after" file={change.after} />,
+          ]
+        : change.type === 'video'
+          ? [<span key="before">{change.before}</span>, <span key="after">{change.after}</span>]
+          : undefined
+  return (
+    <li className="overflow-hidden rounded-lg border">
+      <div className="flex items-baseline gap-2 border-b bg-muted/50 px-4 py-2 text-sm">
+        <span className="font-medium">{changeLabels[change.type]}</span>
+        {(change.type === 'added' || change.type === 'removed') && (
+          <span className="truncate text-muted-foreground">{change.label}</span>
+        )}
+        {change.type === 'moved' && (
+          <span className="text-muted-foreground">The same blocks in a new order</span>
+        )}
+      </div>
+      {sides && (
+        <div className="grid divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <Side label="Published">{sides[0]}</Side>
+          <Side label="Draft">{sides[1]}</Side>
+        </div>
+      )}
+    </li>
+  )
+}
+
+/** 09 · Review and publish lesson changes, as a dialog over the lesson editor. */
 export default async function ReviewLessonPage({ params }: ScreenProps<Params>) {
   const { course: courseSlug, lesson: lessonSlug } = await params
   const { viewer, course, lesson, canEdit, canPublish } = await loadLesson(courseSlug, lessonSlug)
@@ -99,21 +184,29 @@ export default async function ReviewLessonPage({ params }: ScreenProps<Params>) 
   ])
   const otherAuthor = conflict ? await findPerson(conflict.otherAuthorId) : undefined
 
+  const description = !hasChanges
+    ? `Learners already see the latest version of ${lesson.title}.`
+    : firstPublish
+      ? 'Enrolled learners can open it as soon as it’s in the published course outline.'
+      : changes.length === 0
+        ? 'The content matches what’s published. The draft changes other settings, such as access.'
+        : `${plural(changes.length, 'change')} since it was published ${formatDate(lesson.published!.publishedAt)}.`
+
   return (
     <>
-      <Topbar
-        crumbs={courseCrumbs(
-          course,
-          { label: lesson.title, href: lessonHref },
-          { label: 'Review changes' },
-        )}
-      />
-      <Page>
-        <PageHeader
-          title={firstPublish ? 'Review and publish' : 'Review lesson changes'}
-          description={lesson.title}
-        />
-
+      <LessonEditorPage params={params} searchParams={Promise.resolve({})} />
+      <RouteDialog
+        closeHref={lessonHref}
+        title={
+          !hasChanges
+            ? 'Nothing to publish'
+            : firstPublish
+              ? `Publish “${lesson.title}”?`
+              : 'Review changes'
+        }
+        description={description}
+        className="max-w-3xl"
+      >
         {conflict && (
           <Notice
             tone="warning"
@@ -123,7 +216,7 @@ export default async function ReviewLessonPage({ params }: ScreenProps<Params>) 
                 href={`${lessonHref}/resolve`}
                 className={buttonVariants({ variant: 'outline', size: 'sm' })}
               >
-                Resolve edits
+                Compare edits
               </Link>
             }
           >
@@ -131,90 +224,47 @@ export default async function ReviewLessonPage({ params }: ScreenProps<Params>) 
           </Notice>
         )}
 
-        {!hasChanges ? (
-          <Empty className="border">
-            <EmptyHeader>
-              <EmptyTitle>No unpublished changes</EmptyTitle>
-              <EmptyDescription>
-                Learners already see the latest version of {lesson.title}.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : firstPublish ? (
-          <p className="text-muted-foreground">
-            {lesson.title} hasn’t been published. Publishing makes it available to enrolled learners
-            as soon as it’s in the published course outline.
-          </p>
-        ) : changes.length === 0 ? (
-          <p className="text-muted-foreground">
-            The content is the same as the published lesson. The draft changes other settings, such
-            as access rules.
-          </p>
-        ) : (
-          <div className="flex flex-col gap-8">
+        {changes.length > 0 && !firstPublish && (
+          <ul className="flex flex-col gap-3">
             {changes.map((change, index) => (
-              <div key={index}>
-                {change.type === 'file' && (
-                  <div className="grid gap-6 md:grid-cols-2">
-                    <FilePreview heading="Currently published" file={change.before} />
-                    <FilePreview heading="Lesson draft" file={change.after} />
-                  </div>
-                )}
-                {change.type === 'text' && (
-                  <div className="grid gap-6 md:grid-cols-2">
-                    <Section title="Currently published" headingLevel="h3">
-                      <p className="rounded-lg border bg-muted/40 p-4">{change.before}</p>
-                    </Section>
-                    <Section title="Lesson draft" headingLevel="h3">
-                      <p className="rounded-lg border p-4">{change.after}</p>
-                    </Section>
-                  </div>
-                )}
-                {(change.type === 'added' || change.type === 'removed') && (
-                  <p className="text-sm">
-                    <span className="font-medium">
-                      {change.type === 'added' ? 'Added' : 'Removed'}:
-                    </span>{' '}
-                    {change.label}
-                  </p>
-                )}
-                {change.type === 'moved' && (
-                  <p className="text-sm">
-                    <span className="font-medium">Reordered:</span> the same blocks in a new order
-                  </p>
-                )}
-              </div>
+              <ChangeCard key={index} change={change} />
             ))}
-          </div>
+          </ul>
         )}
 
         {course.pendingOutlineMoves > 0 && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-muted px-4 py-3 text-sm">
-            <span className="font-medium">Also in draft</span>
-            <span>Course outline · {plural(course.pendingOutlineMoves, 'move')}</span>
-            <span className="text-muted-foreground sm:ml-auto">Publish separately</span>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            The course outline also has {plural(course.pendingOutlineMoves, 'unpublished move')}.
+            Publish those from the outline.
+          </p>
         )}
 
-        <PageActions
-          start={
-            <Link href={lessonHref} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
-              {canEdit ? 'Back to editing' : 'Back to lesson'}
+        {hasChanges ? (
+          <PublishLessonForm
+            courseSlug={course.slug}
+            lessonSlug={lesson.slug}
+            cancelHref={lessonHref}
+            canPublish={canPublish}
+            notice={
+              canPublish
+                ? undefined
+                : canEdit
+                  ? `Only ${instructor} can publish. Your draft is saved for them to review.`
+                  : `Only ${instructor} can publish.`
+            }
+          />
+        ) : (
+          <div className="flex justify-end">
+            <Link
+              href={lessonHref}
+              scroll={false}
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              Close
             </Link>
-          }
-        >
-          {hasChanges &&
-            (canPublish ? (
-              <PublishLessonButton courseSlug={course.slug} lessonSlug={lesson.slug} />
-            ) : canEdit ? (
-              <p className="text-sm text-muted-foreground">
-                Only {instructor} can publish. Your draft is saved for them to review.
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground">Only {instructor} can publish.</p>
-            ))}
-        </PageActions>
-      </Page>
+          </div>
+        )}
+      </RouteDialog>
     </>
   )
 }

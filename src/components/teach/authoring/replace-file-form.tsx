@@ -7,7 +7,6 @@ import * as React from 'react'
 
 import { DocumentThumb } from '@/components/lms/document-thumb'
 import { Notice } from '@/components/lms/notice'
-import { PageActions, Section } from '@/components/shell/page'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -88,107 +87,109 @@ export function ReplaceFileForm({
   }
 
   const showInterrupted = phase === 'interrupted'
-  const replacementName = chosen?.name ?? pending?.name ?? 'Your replacement'
+  const replacementName = chosen?.name ?? pending?.name ?? 'Upload that didn’t finish'
 
   return (
-    <div className="flex flex-col gap-8">
-      {pending && !showInterrupted && (
-        <Notice title={`The draft already uses ${pending.name} here.`}>
-          Learners see {current.name} until the lesson is published. Replacing again swaps out{' '}
-          {pending.name}.
-        </Notice>
-      )}
-      <div className="grid gap-6 md:grid-cols-2">
-        <Section title="Current file">
-          <div className="flex items-start gap-4 rounded-lg border p-4">
-            <DocumentThumb file={current} className="w-24 shrink-0" />
-            <div className="flex min-w-0 flex-col gap-1">
-              <span className="truncate font-medium">{current.name}</span>
-              <span className="text-sm text-muted-foreground">
-                {current.pages ? `${plural(current.pages, 'page')} · ` : ''}in use
-              </span>
-            </div>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium">Current file</span>
+        <div className="flex items-center gap-3 rounded-lg border p-3">
+          <DocumentThumb file={current} className="w-8 shrink-0" />
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate font-medium">{current.name}</span>
+            <span className="text-xs text-muted-foreground">
+              {current.pages ? `${plural(current.pages, 'page')} · ` : ''}what learners see now
+            </span>
           </div>
-        </Section>
-
-        <Section title="Replacement">
-          <Input
-            ref={inputRef}
-            type="file"
-            accept="application/pdf"
-            className="sr-only"
-            aria-label="Choose a replacement file"
-            onChange={(event) => {
-              choose(event.target.files?.[0])
-              event.target.value = ''
-            }}
-          />
-          {!chosen && !showInterrupted ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 py-8 text-center">
-              <UploadIcon aria-hidden className="size-5 text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">PDF, up to 20 MB</p>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!canEdit}
-                onClick={() => inputRef.current?.click()}
-              >
-                Choose a file
-              </Button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3 rounded-lg border p-4">
-              <div className="flex items-center gap-3">
-                <FileTextIcon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate font-medium">{replacementName}</span>
-                {chosen && phase === 'ready' && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => inputRef.current?.click()}
-                  >
-                    Choose another
-                  </Button>
-                )}
-              </div>
-              {showInterrupted ? (
-                <div
-                  role="status"
-                  className="flex items-start gap-2 rounded-md bg-accent px-3 py-2 text-sm text-accent-foreground"
-                >
-                  <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-                  <span className="flex flex-col">
-                    <span className="font-medium">Upload interrupted</span>
-                    <span className="text-muted-foreground">
-                      Your current file is still available.
-                    </span>
-                  </span>
-                </div>
-              ) : phase === 'uploading' ? (
-                <p role="status" className="text-sm text-muted-foreground">
-                  Uploading…
-                </p>
-              ) : (
-                <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CheckIcon aria-hidden className="size-4" />
-                  Ready. Not in use until you replace it.
-                </p>
-              )}
-            </div>
-          )}
-        </Section>
+        </div>
+        {pending && !showInterrupted && (
+          <p className="text-xs text-muted-foreground">
+            Your draft already swaps it for {pending.name}. Replacing again swaps that out.
+          </p>
+        )}
       </div>
 
-      <FieldSet>
-        <FieldLegend variant="label">Replace in</FieldLegend>
-        <RadioGroup
-          value={scope}
-          onValueChange={(value) => setScope(String(value))}
-          className="max-w-2xl gap-3"
-        >
-          <ChoiceCard value="this" title={`${lessonTitle} only`} />
-          {otherLessons.length > 0 && (
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium">Replacement</span>
+        <Input
+          ref={inputRef}
+          type="file"
+          accept="application/pdf"
+          className="sr-only"
+          aria-label="Choose a replacement file"
+          onChange={(event) => {
+            choose(event.target.files?.[0])
+            event.target.value = ''
+          }}
+        />
+        {!chosen && !showInterrupted ? (
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-6 text-center">
+            <UploadIcon aria-hidden className="size-5 text-muted-foreground" />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!canEdit}
+              onClick={() => inputRef.current?.click()}
+            >
+              Choose a file
+            </Button>
+            <p className="text-xs text-muted-foreground">PDF, up to 20 MB</p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2 rounded-lg border p-3">
+            <div className="flex items-center gap-3">
+              <FileTextIcon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate font-medium">{replacementName}</span>
+              {chosen && phase === 'ready' && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => inputRef.current?.click()}
+                >
+                  Change
+                </Button>
+              )}
+            </div>
+            {showInterrupted ? (
+              <div
+                role="status"
+                className="flex items-start gap-2 rounded-md bg-accent px-3 py-2 text-sm text-accent-foreground"
+              >
+                <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                <span className="flex flex-col">
+                  <span className="font-medium">Upload interrupted</span>
+                  <span className="text-muted-foreground">
+                    {chosen
+                      ? 'Your current file is still in place. Retry sends the same file again.'
+                      : 'Your current file is still in place. Choose the file again to retry.'}
+                  </span>
+                </span>
+              </div>
+            ) : phase === 'uploading' ? (
+              <p role="status" className="text-xs text-muted-foreground">
+                Uploading…
+              </p>
+            ) : (
+              <p role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <CheckIcon aria-hidden className="size-3.5" />
+                Uploaded. Not in use until you replace it.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {otherLessons.length > 0 && (
+        <FieldSet>
+          <FieldLegend variant="label">Replace in</FieldLegend>
+          <RadioGroup
+            value={scope}
+            onValueChange={(value) => setScope(String(value))}
+            className="gap-2"
+          >
+            <ChoiceCard value="this" title={`${lessonTitle} only`} />
             <ChoiceCard
               value="all"
               title={
@@ -198,44 +199,39 @@ export function ReplaceFileForm({
               }
               description={`Also changes the draft of ${formatList(otherLessons)}.`}
             />
-          )}
-        </RadioGroup>
-      </FieldSet>
+          </RadioGroup>
+        </FieldSet>
+      )}
 
       {error && <Notice tone="warning" live title={error} />}
 
-      <PageActions
-        start={
-          showInterrupted
-            ? chosen
-              ? 'Retry sends the same file again and saves it to your draft.'
-              : 'Choose the file again to retry. It saves to your draft.'
-            : 'Learners keep the current file until you publish.'
-        }
-      >
-        <Link href={lessonHref} className={buttonVariants({ variant: 'ghost', size: 'lg' })}>
-          Cancel
-        </Link>
-        {canEdit &&
-          (showInterrupted ? (
-            <Button
-              type="button"
-              size="lg"
-              onClick={() => (chosen ? void upload(chosen) : inputRef.current?.click())}
-            >
-              Retry upload
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              size="lg"
-              disabled={!chosen || phase === 'uploading'}
-              onClick={() => chosen && void upload(chosen)}
-            >
-              {phase === 'uploading' ? 'Replacing…' : 'Replace in draft'}
-            </Button>
-          ))}
-      </PageActions>
+      <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center">
+        <p className="flex-1 text-xs text-muted-foreground">
+          Saves to your draft. Learners keep the current file until you publish.
+        </p>
+        <div className="flex justify-end gap-2">
+          <Link href={lessonHref} scroll={false} className={buttonVariants({ variant: 'outline' })}>
+            Cancel
+          </Link>
+          {canEdit &&
+            (showInterrupted ? (
+              <Button
+                type="button"
+                onClick={() => (chosen ? void upload(chosen) : inputRef.current?.click())}
+              >
+                Retry upload
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                disabled={!chosen || phase === 'uploading'}
+                onClick={() => chosen && void upload(chosen)}
+              >
+                {phase === 'uploading' ? 'Replacing…' : 'Replace'}
+              </Button>
+            ))}
+        </div>
+      </div>
     </div>
   )
 }

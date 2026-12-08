@@ -27,7 +27,7 @@ export function ChoiceCard({
       )}
     >
       <RadioGroupItem value={value} disabled={disabled} className="mt-0.5" />
-      <span className="flex min-w-0 flex-col gap-1">
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-sm font-medium">{title}</span>
         {description && <span className="text-sm text-muted-foreground">{description}</span>}
         {children}

@@ -1,23 +1,17 @@
 import Link from 'next/link'
 
-import { Page, PageHeader } from '@/components/shell/page'
-import { Topbar } from '@/components/shell/topbar'
+import LessonEditorPage from '@/app/(frontend)/teach/courses/[course]/lessons/[lesson]/page'
+import { RouteDialog } from '@/components/lms/route-dialog'
 import { AccessNotice } from '@/components/teach/authoring/access-notice'
 import { ConflictResolver } from '@/components/teach/authoring/conflict-resolver'
-import {
-  courseCrumbs,
-  coursePath,
-  instructorName,
-  loadLesson,
-} from '@/components/teach/authoring/load'
+import { coursePath, instructorName, loadLesson } from '@/components/teach/authoring/load'
 import { buttonVariants } from '@/components/ui/button'
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import type { ScreenProps } from '@/lms/page-props'
 import { findPerson, getEditConflict } from '@/lms/queries'
 
 type Params = { course: string; lesson: string }
 
-/** 31 · Resolve a conflict between two people's edits to one lesson. */
+/** 31 · Resolve a conflict between two people's edits to one lesson, over the editor. */
 export default async function ResolveConflictPage({ params }: ScreenProps<Params>) {
   const { course: courseSlug, lesson: lessonSlug } = await params
   const { viewer, course, lesson, role, canEdit } = await loadLesson(courseSlug, lessonSlug)
@@ -28,34 +22,27 @@ export default async function ResolveConflictPage({ params }: ScreenProps<Params
 
   return (
     <>
-      <Topbar
-        crumbs={courseCrumbs(
-          course,
-          { label: lesson.title, href: lessonHref },
-          { label: 'Resolve edits' },
-        )}
-      />
-      <Page width="narrow">
-        <PageHeader
-          title="Resolve overlapping edits"
-          description={
-            conflict
-              ? `You and ${otherName} edited the same paragraph in ${lesson.title}.`
-              : lesson.title
-          }
-        />
+      <LessonEditorPage params={params} searchParams={Promise.resolve({})} />
+      <RouteDialog
+        closeHref={lessonHref}
+        title={conflict ? 'Which wording should the draft keep?' : 'No overlapping edits'}
+        description={
+          conflict
+            ? `You and ${otherName} both changed this paragraph in ${lesson.title}. Highlighted words are where the versions differ.`
+            : `No one has changed your wording in ${lesson.title} since you last saved it.`
+        }
+        className="max-w-2xl"
+      >
         {!conflict ? (
-          <Empty className="border">
-            <EmptyHeader>
-              <EmptyTitle>No overlapping edits</EmptyTitle>
-              <EmptyDescription>
-                No one has changed your wording in {lesson.title} since you last saved it.
-              </EmptyDescription>
-            </EmptyHeader>
-            <Link href={lessonHref} className={buttonVariants({ variant: 'outline' })}>
-              Back to the lesson
+          <div className="flex justify-end">
+            <Link
+              href={lessonHref}
+              scroll={false}
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              Close
             </Link>
-          </Empty>
+          </div>
         ) : canEdit ? (
           <ConflictResolver
             courseSlug={course.slug}
@@ -75,7 +62,7 @@ export default async function ResolveConflictPage({ params }: ScreenProps<Params
             instructor={await instructorName(course)}
           />
         )}
-      </Page>
+      </RouteDialog>
     </>
   )
 }

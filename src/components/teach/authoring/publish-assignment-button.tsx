@@ -14,10 +14,12 @@ export function PublishAssignmentButton({
   courseSlug,
   assignmentSlug,
   children,
+  size = 'default',
 }: {
   courseSlug: string
   assignmentSlug: string
   children: React.ReactNode
+  size?: React.ComponentProps<typeof Button>['size']
 }) {
   const [state, action, pending] = React.useActionState(publishAssignmentAction, idle)
   return (
@@ -25,7 +27,7 @@ export function PublishAssignmentButton({
       <Input type="hidden" name="course" value={courseSlug} />
       <Input type="hidden" name="assignment" value={assignmentSlug} />
       <ActionMessage state={state} />
-      <Button type="submit" size="lg" disabled={pending}>
+      <Button type="submit" size={size} disabled={pending}>
         {pending ? 'Publishing…' : children}
       </Button>
     </form>
