@@ -6,7 +6,7 @@ import { withCourse } from '@/components/teach/teaching/links'
 import { NoAccess } from '@/components/teach/teaching/no-access'
 import { formatTime, itemKindLabels } from '@/lms/format'
 import { param, type ScreenProps } from '@/lms/page-props'
-import { findAssignment, listAnnouncements } from '@/lms/queries'
+import { findAssignment, listAnnouncements, listRoster } from '@/lms/queries'
 
 /** 23 · Announce a change. Opens the latest draft, or a blank one with ?blank=1. */
 export default async function NewAnnouncementPage({ searchParams }: ScreenProps) {
@@ -22,6 +22,7 @@ export default async function NewAnnouncementPage({ searchParams }: ScreenProps)
     ? await findAssignment(course.slug, draft.linkedAssignment)
     : undefined
   const listHref = withCourse('/teach/announcements', course.slug)
+  const enrolled = (await listRoster(course.slug)).filter((row) => row.status === 'enrolled').length
 
   return (
     <>
@@ -32,12 +33,13 @@ export default async function NewAnnouncementPage({ searchParams }: ScreenProps)
         ]}
       />
       <Page>
-        <PageHeader title="New announcement" description={course.title} />
+        <PageHeader title={draft ? 'Draft announcement' : 'New announcement'} />
         <AnnouncementForm
           key={draft ? `${draft.id}-${draft.at}` : 'blank'}
           courseSlug={course.slug}
           announcementId={draft?.id}
-          audiences={[{ value: 'all-enrolled', label: 'All enrolled learners' }]}
+          audiences={[{ value: 'all-enrolled', label: `Everyone in ${course.title}` }]}
+          reach={`Emails ${enrolled} ${enrolled === 1 ? 'learner' : 'learners'} when posted`}
           initialSubject={draft?.subject ?? ''}
           initialMessage={draft?.message ?? ''}
           savedLabel={draft ? `Draft saved ${formatTime(draft.at)}` : undefined}
@@ -45,7 +47,7 @@ export default async function NewAnnouncementPage({ searchParams }: ScreenProps)
           linked={
             assignment && {
               title: assignment.title,
-              detail: `${course.title} · ${itemKindLabels.assignment}`,
+              detail: itemKindLabels.assignment,
               href: `/teach/courses/${course.slug}/assignments/${assignment.slug}`,
             }
           }
