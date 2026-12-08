@@ -11,18 +11,21 @@ function ActionButton({
   action,
   label,
   pendingLabel,
+  wide,
   className,
 }: {
   action: () => Promise<ActionResult>
   label: string
   pendingLabel: string
+  /** Fill the width of its container, as in a course page's side card. */
+  wide?: boolean
   className?: string
 }) {
   const [state, formAction, pending] = React.useActionState<ActionResult>(action, {})
   return (
     <form action={formAction} className={className}>
-      <div className="flex flex-col items-start gap-2">
-        <Button type="submit" size="lg" disabled={pending}>
+      <div className={wide ? 'flex flex-col gap-2' : 'flex flex-col items-start gap-2'}>
+        <Button type="submit" size="lg" disabled={pending} className={wide ? 'w-full' : undefined}>
           {pending ? pendingLabel : label}
         </Button>
         {state.error && (
@@ -35,9 +38,10 @@ function ActionButton({
   )
 }
 
-export function EnrollButton({ courseSlug }: { courseSlug: string }) {
+export function EnrollButton({ courseSlug, wide }: { courseSlug: string; wide?: boolean }) {
   return (
     <ActionButton
+      wide={wide}
       action={() => enrollAction(courseSlug)}
       label="Join course"
       pendingLabel="Joining…"
