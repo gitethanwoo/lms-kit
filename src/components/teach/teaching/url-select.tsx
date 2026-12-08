@@ -7,7 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 /**
  * A select whose value lives in a search param, for list filters. Choosing an
- * option replaces the URL; the server re-renders the filtered list.
+ * option replaces the URL; the server re-renders the filtered list. With
+ * `resetOthers`, the other params are dropped (switching course).
  */
 export function UrlSelect({
   name,
@@ -15,12 +16,14 @@ export function UrlSelect({
   value,
   options,
   className,
+  resetOthers = false,
 }: {
   name: string
   label: string
   value: string
   options: { value: string; label: string }[]
   className?: string
+  resetOthers?: boolean
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -34,7 +37,7 @@ export function UrlSelect({
       onValueChange={(next) => {
         const chosen = String(next)
         setCurrent(chosen)
-        const params = new URLSearchParams(searchParams.toString())
+        const params = new URLSearchParams(resetOthers ? '' : searchParams.toString())
         params.set(name, chosen)
         router.replace(`${pathname}?${params.toString()}`, { scroll: false })
       }}

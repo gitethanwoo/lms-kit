@@ -1,13 +1,7 @@
 import { ClipboardListIcon } from 'lucide-react'
 import Link from 'next/link'
 
-import {
-  at,
-  currentItem,
-  enrolledCourses,
-  itemHref,
-  LEARNER_ID,
-} from '@/components/learn/course-data'
+import { currentItem, itemHref } from '@/components/learn/course-data'
 import { Photo } from '@/components/lms/photo'
 import { SubmissionStatusBadge } from '@/components/lms/status-badge'
 import { Page, PageHeader, Section } from '@/components/shell/page'
@@ -15,33 +9,54 @@ import { Topbar } from '@/components/shell/topbar'
 import { buttonVariants } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { formatDue, formatDuration } from '@/lms/format'
-import { momentFrom, type ScreenProps } from '@/lms/page-props'
-import { findLesson, getAssignment, getProgress, getSubmission, learnerItems } from '@/lms/queries'
+import {
+  effectiveDue,
+  findAssignment,
+  findLesson,
+  getProgress,
+  getSubmission,
+  learnerItems,
+} from '@/lms/queries'
+import { enrolledCourses, requireViewer } from '@/lms/viewer'
+
+function dueLabel(due: string | undefined) {
+  return due ? formatDue(due) : 'No due date'
+}
 
 /** 13 · Find the next task: the learner's home. */
-export default async function MyLearningPage({ searchParams }: ScreenProps) {
-  const moment = await momentFrom(searchParams, 'watching')
-  const courses = enrolledCourses(moment)
+export default async function MyLearningPage() {
+  const viewer = await requireViewer('/learning')
+  const learnerId = viewer.person.id
+  const courses = await enrolledCourses(viewer)
 
-  const continuing = courses.map((course) => {
-    const progress = getProgress(LEARNER_ID, course.slug, { moment })
-    return {
-      course,
-      progress,
-      item: progress.completedAt ? undefined : currentItem(course, progress),
-    }
-  })
-
-  const comingUp = courses.flatMap((course) =>
-    learnerItems(course)
-      .filter((item) => item.kind === 'assignment')
-      .map((item) => ({
-        course,
-        assignment: getAssignment(course.slug, item.slug),
-        submission: getSubmission(item.slug, LEARNER_ID, { moment }),
-      }))
-      .filter(({ submission }) => submission.status !== 'graded'),
+  const continuing = await Promise.all(
+    courses.map(async (course) => {
+      const progress = await getProgress(learnerId, course.slug)
+      const item = progress.completedAt ? undefined : currentItem(course, progress)
+      const lesson =
+        item?.kind === 'lesson'
+          ? await findLesson(course.slug, item.slug, { view: 'learning' })
+          : undefined
+      return { course, progress, item, lesson }
+    }),
   )
+
+  const comingUp = (
+    await Promise.all(
+      courses.flatMap((course) =>
+        learnerItems(course)
+          .filter((item) => item.kind === 'assignment')
+          .map(async (item) => {
+            const assignment = await findAssignment(course.slug, item.slug, { view: 'learning' })
+            if (!assignment) return []
+            const submission = await getSubmission(assignment, learnerId)
+            return [{ course, assignment, submission }]
+          }),
+      ),
+    )
+  )
+    .flat()
+    .filter(({ submission }) => submission.status !== 'graded')
 
   return (
     <>
@@ -51,18 +66,21 @@ export default async function MyLearningPage({ searchParams }: ScreenProps) {
 
         <Section title="Continue learning">
           <div className="flex flex-col gap-4">
-            {continuing.map(({ course, progress, item }) => {
-              const lesson =
-                item?.kind === 'lesson' ? findLesson(course.slug, item.slug) : undefined
+            {continuing.length === 0 && (
+              <p className="text-muted-foreground">
+                You’re not enrolled in any courses yet.{' '}
+                <Link href="/discover" className="underline underline-offset-4">
+                  Discover a course
+                </Link>
+              </p>
+            )}
+            {continuing.map(({ course, progress, item, lesson }) => {
               const video = lesson?.published?.blocks.find((block) => block.type === 'video')
               const position =
                 progress.current?.slug === item?.slug
                   ? progress.current?.positionSeconds
                   : undefined
-              const href = at(
-                item ? itemHref(course.slug, item) : `/learning/${course.slug}`,
-                moment,
-              )
+              const href = item ? itemHref(course.slug, item) : `/learning/${course.slug}`
               const total = learnerItems(course).length
 
               return (
@@ -86,7 +104,7 @@ export default async function MyLearningPage({ searchParams }: ScreenProps) {
                     ) : (
                       <Progress
                         aria-label={`${course.title} progress`}
-                        value={Math.round((progress.completed.length / total) * 100)}
+                        value={total ? Math.round((progress.completed.length / total) * 100) : 0}
                       />
                     )}
                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -132,15 +150,14 @@ export default async function MyLearningPage({ searchParams }: ScreenProps) {
                   </div>
                   <div className="flex items-center justify-between gap-4 pl-9 sm:pl-0">
                     {submission.status === 'not-started' ? (
-                      <span className="text-sm">{formatDue(assignment.dueAt)}</span>
+                      <span className="text-sm">
+                        {dueLabel(effectiveDue(assignment, submission))}
+                      </span>
                     ) : (
                       <SubmissionStatusBadge status={submission.status} />
                     )}
                     <Link
-                      href={at(
-                        itemHref(course.slug, { kind: 'assignment', slug: assignment.slug }),
-                        moment,
-                      )}
+                      href={itemHref(course.slug, { kind: 'assignment', slug: assignment.slug })}
                       className={buttonVariants({ variant: 'outline' })}
                     >
                       View assignment

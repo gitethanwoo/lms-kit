@@ -12,12 +12,13 @@ export function AssignmentDetails({
   extendedTo?: string
 }) {
   const rubric = currentRubric(assignment)
+  const due = extendedTo ?? assignment.dueAt
   return (
     <div className="flex flex-col gap-8">
       <Section title="Assignment details">
         <ul className="flex flex-col gap-1.5">
           <li>
-            Due {formatDayTime(extendedTo ?? assignment.dueAt)}
+            {due ? `Due ${formatDayTime(due)}` : 'No due date'}
             {extendedTo && <span className="text-muted-foreground"> (extended)</span>}
           </li>
           <li>Submit {assignment.requirement.toLowerCase()}</li>

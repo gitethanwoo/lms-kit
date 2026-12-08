@@ -1,8 +1,10 @@
 import type { ItemKind, LessonFormat, Permission, SubmissionStatus, TeamRole } from './types'
 
+import { timeZone } from './time'
+
 /**
- * Display helpers. Dates are wall-clock strings without a zone: the demo
- * reads the same in every time zone.
+ * Display helpers. Dates are shown in the app's time zone (see `./time`), so
+ * the server and the browser render the same text.
  */
 
 const locale = 'en-US'
@@ -13,12 +15,12 @@ function date(iso: string) {
 
 /** "Friday" */
 export function formatWeekday(iso: string) {
-  return date(iso).toLocaleDateString(locale, { weekday: 'long' })
+  return date(iso).toLocaleDateString(locale, { weekday: 'long', timeZone })
 }
 
 /** "9:14 AM" */
 export function formatTime(iso: string) {
-  return date(iso).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
+  return date(iso).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', timeZone })
 }
 
 /** "Thursday, 9:14 AM" */
@@ -34,12 +36,13 @@ export function formatDateTime(iso: string) {
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
+    timeZone,
   })
 }
 
 /** "Dec 10" */
 export function formatDate(iso: string) {
-  return date(iso).toLocaleDateString(locale, { month: 'short', day: 'numeric' })
+  return date(iso).toLocaleDateString(locale, { month: 'short', day: 'numeric', timeZone })
 }
 
 /** "Due Friday" */

@@ -3,41 +3,46 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { AssignmentDetails, RubricList } from '@/components/learn/assignment-details'
-import { AttachmentSlot } from '@/components/learn/attachment-slot'
+import { ConnectionNotice } from '@/components/learn/connection'
+import { instructorOf, nameOf } from '@/components/learn/course-data'
 import {
-  ConnectionNotice,
-  ConnectionProvider,
-  DraftStatus,
-  SubmitOrRetry,
-} from '@/components/learn/connection'
-import { at, LEARNER_ID } from '@/components/learn/course-data'
+  SubmissionAttachment,
+  SubmissionError,
+  SubmissionForm,
+  SubmissionNote,
+  SubmitButton,
+} from '@/components/learn/submission-form'
 import { Notice } from '@/components/lms/notice'
 import { Photo } from '@/components/lms/photo'
 import { SubmissionStatusBadge } from '@/components/lms/status-badge'
 import { Page, PageActions, PageHeader, Section, SplitLayout } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { buttonVariants } from '@/components/ui/button'
-import { Field, FieldLabel } from '@/components/ui/field'
-import { Textarea } from '@/components/ui/textarea'
-import type { Moment } from '@/lms/demo/moments'
 import { formatDayTime, formatTime } from '@/lms/format'
-import { momentFrom, param, type ScreenProps } from '@/lms/page-props'
+import { param, type ScreenProps } from '@/lms/page-props'
 import {
   attemptLabel,
   attemptScore,
   currentRubric,
+  effectiveDue,
   findAssignment,
-  findCourse,
   findOutlineItem,
-  getPerson,
-  getPersona,
+  getProgress,
   getSubmission,
   latestAttempt,
+  lockReason,
   rubricTotal,
 } from '@/lms/queries'
-import type { Assignment, Course, Submission } from '@/lms/types'
+import type { Assignment, Course, Person, Submission } from '@/lms/types'
+import { requireEnrollment } from '@/lms/viewer'
 
-type ViewProps = { course: Course; assignment: Assignment; submission: Submission; moment: Moment }
+type ViewProps = {
+  course: Course
+  assignment: Assignment
+  submission: Submission
+  learner: Person
+  instructor: Person
+}
 
 /**
  * One route for the learner's whole assignment journey; the submission's
@@ -50,14 +55,41 @@ export default async function AssignmentPage({
 }: ScreenProps<{ course: string; assignment: string }>) {
   const { course: courseSlug, assignment: assignmentSlug } = await params
   const query = await searchParams
-  const moment = await momentFrom(searchParams, 'drafting')
-  const course = findCourse(courseSlug, { moment })
+  const { viewer, course } = await requireEnrollment(courseSlug)
   const item = course && findOutlineItem(course, assignmentSlug)
-  const assignment = course && findAssignment(course.slug, assignmentSlug)
-  if (!course || !assignment || !item || item.state !== 'published') notFound()
+  if (!course || !item || item.kind !== 'assignment' || item.state !== 'published') notFound()
+  const assignment = await findAssignment(course.slug, item.slug, { view: 'learning' })
+  if (!assignment) notFound()
 
-  const submission = getSubmission(assignment.slug, LEARNER_ID, { moment })
-  const props = { course, assignment, submission, moment }
+  const crumbs = [
+    { label: 'Assignments', href: '/assignments' },
+    { label: course.title, href: `/learning/${course.slug}` },
+    { label: assignment.title },
+  ]
+  const progress = await getProgress(viewer.person.id, course.slug)
+  const locked = lockReason(course, item, progress)
+  if (locked) {
+    return (
+      <>
+        <Topbar crumbs={crumbs} />
+        <Page>
+          <PageHeader title={assignment.title} />
+          <Notice tone="info" title={`${assignment.title} is locked`}>
+            {locked}
+          </Notice>
+        </Page>
+      </>
+    )
+  }
+
+  const submission = await getSubmission(assignment, viewer.person.id)
+  const props: ViewProps = {
+    course,
+    assignment,
+    submission,
+    learner: viewer.person,
+    instructor: await instructorOf(course),
+  }
 
   let view: React.ReactNode
   switch (submission.status) {
@@ -77,65 +109,62 @@ export default async function AssignmentPage({
 
   return (
     <>
-      <Topbar
-        crumbs={[
-          { label: 'Assignments', href: at('/assignments', moment) },
-          { label: course.title, href: at(`/learning/${course.slug}`, moment) },
-          { label: assignment.title },
-        ]}
-      />
+      <Topbar crumbs={crumbs} />
       {view}
     </>
   )
 }
 
-function Draft({
-  course,
-  assignment,
-  submission,
-  simulateOffline,
-}: ViewProps & { simulateOffline: boolean }) {
-  const instructor = getPerson(course.instructorId)
+/** Where unsent work for this assignment is kept on this device. */
+function storageKey({ learner, assignment }: ViewProps) {
+  return `${learner.id}:${assignment.id}`
+}
+
+function Draft({ simulateOffline, ...props }: ViewProps & { simulateOffline: boolean }) {
+  const { course, assignment, submission, instructor } = props
   const draft = submission.draft
+  const due = effectiveDue(assignment, submission)
 
   return (
-    <ConnectionProvider simulateOffline={simulateOffline}>
+    <SubmissionForm
+      simulateOffline={simulateOffline}
+      storageKey={storageKey(props)}
+      courseSlug={course.slug}
+      assignmentSlug={assignment.slug}
+      hasDraftFile={Boolean(draft)}
+      initialNote={draft?.note}
+    >
       <Page>
         <PageHeader title={assignment.title} description={assignment.prompt}>
           <ConnectionNotice />
+          {submission.status === 'missing' && due && (
+            <Notice tone="warning" title={`This was due ${formatDayTime(due)}`}>
+              You can still submit. {instructor.firstName} will see that it arrived late.
+            </Notice>
+          )}
         </PageHeader>
         <SplitLayout
           ratio="main"
           main={
             <div className="flex flex-col gap-6">
               <Section title="Your attachment">
-                <AttachmentSlot
-                  file={draft?.file}
-                  caption={draft && <DraftStatus savedLabel="Draft saved" />}
-                />
+                <SubmissionAttachment file={draft?.file} savedLabel="Draft saved" />
               </Section>
-              <Field>
-                <FieldLabel htmlFor="note">Note for {instructor.firstName} (optional)</FieldLabel>
-                <Textarea id="note" name="note" rows={3} defaultValue={draft?.note} />
-              </Field>
+              <SubmissionNote label={`Note for ${instructor.firstName} (optional)`} />
             </div>
           }
           aside={<AssignmentDetails assignment={assignment} extendedTo={submission.extendedTo} />}
         />
+        <SubmissionError />
         <PageActions start={draft ? `Draft saved ${formatDayTime(draft.savedAt)}` : undefined}>
-          <SubmitOrRetry
-            submitLabel="Submit assignment"
-            submitHref={at(`/learning/${course.slug}/assignments/${assignment.slug}`, 'submitted')}
-          />
+          <SubmitButton label="Submit assignment" />
         </PageActions>
       </Page>
-    </ConnectionProvider>
+    </SubmissionForm>
   )
 }
 
-function Receipt({ course, assignment, submission, moment }: ViewProps) {
-  const learner = getPersona('learner')
-  const instructor = getPerson(course.instructorId)
+function Receipt({ assignment, submission, learner, instructor }: ViewProps) {
   const attempt = latestAttempt(submission)
   const revision = attempt.number > 1
 
@@ -170,7 +199,7 @@ function Receipt({ course, assignment, submission, moment }: ViewProps) {
             </dl>
             <p className="text-muted-foreground">{instructor.name} will review your photograph.</p>
             <Link
-              href={at('/assignments', moment)}
+              href="/assignments"
               className={buttonVariants({ variant: 'outline', size: 'lg', className: 'w-fit' })}
             >
               Back to assignments
@@ -191,9 +220,9 @@ function ReceiptRow({ label, value }: { label: string; value: React.ReactNode })
   )
 }
 
-function FeedbackQuote({ reviewerId, feedback }: { reviewerId: string; feedback: string }) {
+async function FeedbackQuote({ reviewerId, feedback }: { reviewerId: string; feedback: string }) {
   return (
-    <Section title={`Feedback from ${getPerson(reviewerId).name}`}>
+    <Section title={`Feedback from ${await nameOf(reviewerId)}`}>
       <blockquote className="flex gap-3 rounded-lg bg-muted px-4 py-3 text-base">
         <QuoteIcon aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground" />
         <p>{feedback}</p>
@@ -202,53 +231,68 @@ function FeedbackQuote({ reviewerId, feedback }: { reviewerId: string; feedback:
   )
 }
 
-function Revise({ course, assignment, submission }: ViewProps) {
+function Revise(props: ViewProps) {
+  const { course, assignment, submission, instructor } = props
   const original = latestAttempt(submission)
   const review = original.review
+  const draft = submission.draft
+  const canRevise = assignment.revisions === 'when-requested'
 
   return (
-    <Page>
-      <PageHeader
-        title={`Revise ${assignment.title}`}
-        status={<SubmissionStatusBadge status={submission.status} />}
-        description={assignment.prompt}
-      />
-      {review && <FeedbackQuote reviewerId={review.reviewerId} feedback={review.feedback} />}
-      <div className="grid gap-8 lg:grid-cols-2">
-        <Section title="Original submission">
-          <div className="flex flex-col gap-3">
-            <Photo
-              image={original.file.image}
-              fit="contain"
-              sizes="(min-width: 1024px) 45vw, 100vw"
-            />
-            <div className="flex flex-col">
-              <span className="font-medium">{original.file.name}</span>
-              <span className="text-sm text-muted-foreground">
-                Submitted {formatDayTime(original.submittedAt)}
-              </span>
-            </div>
-          </div>
-        </Section>
-        <Section title="Your revision">
-          <AttachmentSlot
-            file={submission.draft?.file}
-            caption={submission.draft && `Draft saved ${formatTime(submission.draft.savedAt)}`}
-            sizes="(min-width: 1024px) 45vw, 100vw"
-          />
-        </Section>
-      </div>
-      <PageActions
-        start={`${getPerson(course.instructorId).name} will review your revision. Your original stays on your record.`}
-      >
-        <Link
-          href={at(`/learning/${course.slug}/assignments/${assignment.slug}`, 'resubmitted')}
-          className={buttonVariants({ size: 'lg' })}
+    <SubmissionForm
+      storageKey={storageKey(props)}
+      courseSlug={course.slug}
+      assignmentSlug={assignment.slug}
+      hasDraftFile={Boolean(draft)}
+      initialNote={draft?.note}
+    >
+      <Page>
+        <PageHeader
+          title={`Revise ${assignment.title}`}
+          status={<SubmissionStatusBadge status={submission.status} />}
+          description={assignment.prompt}
         >
-          Submit revision
-        </Link>
-      </PageActions>
-    </Page>
+          <ConnectionNotice />
+        </PageHeader>
+        {review && <FeedbackQuote reviewerId={review.reviewerId} feedback={review.feedback} />}
+        <div className="grid gap-8 lg:grid-cols-2">
+          <Section title="Original submission">
+            <div className="flex flex-col gap-3">
+              <Photo
+                image={original.file.image}
+                fit="contain"
+                sizes="(min-width: 1024px) 45vw, 100vw"
+              />
+              <div className="flex flex-col">
+                <span className="font-medium">{original.file.name}</span>
+                <span className="text-sm text-muted-foreground">
+                  Submitted {formatDayTime(original.submittedAt)}
+                </span>
+              </div>
+            </div>
+          </Section>
+          <Section title="Your revision">
+            {canRevise ? (
+              <SubmissionAttachment
+                file={draft?.file}
+                savedLabel={draft ? `Draft saved ${formatTime(draft.savedAt)}` : 'Draft saved'}
+                sizes="(min-width: 1024px) 45vw, 100vw"
+              />
+            ) : (
+              <p className="text-muted-foreground">This assignment doesn’t take revisions.</p>
+            )}
+          </Section>
+        </div>
+        <SubmissionError />
+        {canRevise && (
+          <PageActions
+            start={`${instructor.name} will review your revision. Your original stays on your record.`}
+          >
+            <SubmitButton label="Submit revision" />
+          </PageActions>
+        )}
+      </Page>
+    </SubmissionForm>
   )
 }
 
@@ -256,7 +300,6 @@ function Feedback({
   course,
   assignment,
   submission,
-  moment,
   attemptNumber,
 }: ViewProps & { attemptNumber?: number }) {
   const latest = latestAttempt(submission)
@@ -301,7 +344,7 @@ function Feedback({
               </div>
               {submission.attempts.length > 1 && (
                 <Link
-                  href={viewingEarlier ? at(href, moment) : at(href, moment, { attempt: '1' })}
+                  href={viewingEarlier ? href : `${href}?attempt=1`}
                   className={buttonVariants({ variant: 'link', className: 'px-0' })}
                 >
                   {viewingEarlier ? 'View final submission' : 'View first submission'}
@@ -330,10 +373,7 @@ function Feedback({
         }
       />
       <PageActions>
-        <Link
-          href={at(`/learning/${course.slug}`, moment)}
-          className={buttonVariants({ size: 'lg' })}
-        >
+        <Link href={`/learning/${course.slug}`} className={buttonVariants({ size: 'lg' })}>
           View course progress
         </Link>
       </PageActions>

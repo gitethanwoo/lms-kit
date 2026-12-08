@@ -12,6 +12,19 @@ import { migrations } from './migrations'
 import { Media } from './collections/Media'
 import { Folders } from './collections/Folders'
 import { Tags } from './collections/Tags'
+import {
+  Announcements,
+  Assignments,
+  Courses,
+  CourseTeam,
+  Documents,
+  Enrollments,
+  Lessons,
+  QuizAttempts,
+  Quizzes,
+  SubmissionFiles,
+  Submissions,
+} from './collections/lms'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -26,7 +39,23 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Folders, Tags],
+  collections: [
+    Users,
+    Courses,
+    Lessons,
+    Quizzes,
+    Assignments,
+    Documents,
+    Enrollments,
+    CourseTeam,
+    Submissions,
+    SubmissionFiles,
+    QuizAttempts,
+    Announcements,
+    Media,
+    Folders,
+    Tags,
+  ],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   serverURL: process.env.APP_URL || '',
@@ -59,7 +88,7 @@ export default buildConfig({
       enabled: Boolean(process.env.S3_UPLOADS_BUCKET),
       bucket: process.env.S3_UPLOADS_BUCKET || '',
       clientUploads: true,
-      collections: { media: true },
+      collections: { documents: true, media: true, 'submission-files': true },
       signedDownloads: true,
       config: {
         region: process.env.AWS_REGION || 'us-east-1',

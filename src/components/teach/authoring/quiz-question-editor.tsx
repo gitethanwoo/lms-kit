@@ -1,48 +1,142 @@
 'use client'
 
-import { ImagePlusIcon, PlusIcon, XIcon } from 'lucide-react'
+import { ImagePlusIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react'
 import Image from 'next/image'
 import * as React from 'react'
 
 import { StateBadge } from '@/components/lms/status-badge'
 import { Button } from '@/components/ui/button'
-import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
-import type { QuizQuestion } from '@/lms/types'
+import type { ImageAsset } from '@/lms/types'
 
-/** 34 · Edit one quiz question: prompt, image, choices, correct answer, explanation. */
-export function QuizQuestionEditor({ question }: { question: QuizQuestion }) {
-  const [prompt, setPrompt] = React.useState(question.prompt)
-  const [choices, setChoices] = React.useState(question.choices)
-  const [correct, setCorrect] = React.useState(question.correct)
-  const [explanation, setExplanation] = React.useState(question.explanation)
-  const [image, setImage] = React.useState(question.image)
+/** A question as the quiz editor holds it. `correct` is -1 until a choice is marked. */
+export type EditableQuestion = {
+  /** Stable key for the editor: the saved id, or a temporary one. */
+  key: string
+  id?: string
+  label: string
+  prompt: string
+  image?: ImageAsset
+  /** A new image chosen for this question, uploaded on save. */
+  newImage?: File
+  choices: string[]
+  correct: number
+  explanation: string
+}
+
+/** 34 · Edit one quiz question: name, prompt, image, choices, correct answer, explanation. */
+export function QuizQuestionEditor({
+  question,
+  number,
+  onChange,
+  onRemove,
+}: {
+  question: EditableQuestion
+  number: number
+  onChange: (next: Partial<EditableQuestion>) => void
+  onRemove: () => void
+}) {
+  const { choices, correct } = question
+  const imageInput = React.useRef<HTMLInputElement>(null)
+  const preview = React.useMemo(
+    () => (question.newImage ? URL.createObjectURL(question.newImage) : undefined),
+    [question.newImage],
+  )
+  React.useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview)
+    },
+    [preview],
+  )
 
   return (
     <FieldGroup>
+      <div className="flex flex-wrap items-end gap-3">
+        <Field className="min-w-48 flex-1">
+          <FieldLabel htmlFor="question-label">Name in the question list</FieldLabel>
+          <Input
+            id="question-label"
+            value={question.label}
+            maxLength={80}
+            onChange={(event) => onChange({ label: event.target.value })}
+            className="h-10"
+          />
+        </Field>
+        <Button type="button" variant="ghost" onClick={onRemove}>
+          <Trash2Icon data-icon="inline-start" />
+          Remove question {number}
+        </Button>
+      </div>
+
       <Field>
         <FieldLabel htmlFor="question-prompt">Question</FieldLabel>
-        <Input id="question-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} className="h-10 text-base" />
+        <Input
+          id="question-prompt"
+          value={question.prompt}
+          maxLength={1000}
+          onChange={(event) => onChange({ prompt: event.target.value })}
+          className="h-10 text-base"
+        />
       </Field>
 
       <Field>
         <FieldLabel>Image</FieldLabel>
-        {image ? (
+        <input
+          ref={imageInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          aria-label="Choose an image"
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            if (file) onChange({ newImage: file })
+            event.target.value = ''
+          }}
+        />
+        {preview || question.image ? (
           <div className="flex items-center gap-4">
             <div className="relative aspect-[3/2] w-36 overflow-hidden rounded-md bg-muted">
-              <Image src={image.src} alt={image.alt} fill sizes="9rem" className="object-cover" />
+              {preview ? (
+                // A local file the person just chose: no optimizer involved.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={preview} alt="New question image" className="size-full object-cover" />
+              ) : (
+                question.image && (
+                  <Image
+                    src={question.image.src}
+                    alt={question.image.alt}
+                    fill
+                    sizes="9rem"
+                    className="object-cover"
+                  />
+                )
+              )}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setImage(undefined)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onChange({ image: undefined, newImage: undefined })}
+            >
               Remove image
             </Button>
           </div>
         ) : (
-          <Button variant="outline" className="w-fit">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-fit"
+            onClick={() => imageInput.current?.click()}
+          >
             <ImagePlusIcon data-icon="inline-start" />
             Add an image
           </Button>
+        )}
+        {question.newImage && (
+          <FieldDescription>{question.newImage.name} · uploads when you save</FieldDescription>
         )}
       </Field>
 
@@ -50,8 +144,8 @@ export function QuizQuestionEditor({ question }: { question: QuizQuestion }) {
         <FieldLegend variant="label">Choices</FieldLegend>
         <RadioGroup
           aria-label="Correct answer"
-          value={String(correct)}
-          onValueChange={(value) => setCorrect(Number(value))}
+          value={correct >= 0 ? String(correct) : ''}
+          onValueChange={(value) => onChange({ correct: Number(value) })}
           className="gap-2"
         >
           {choices.map((choice, index) => (
@@ -63,31 +157,42 @@ export function QuizQuestionEditor({ question }: { question: QuizQuestion }) {
               <Input
                 aria-label={`Choice ${index + 1}`}
                 value={choice}
+                maxLength={300}
                 onChange={(event) =>
-                  setChoices((current) => current.map((value, position) => (position === index ? event.target.value : value)))
+                  onChange({
+                    choices: choices.map((value, position) =>
+                      position === index ? event.target.value : value,
+                    ),
+                  })
                 }
                 className="h-9 flex-1 border-transparent shadow-none hover:border-input"
               />
               {index === correct && <StateBadge tone="done">Correct</StateBadge>}
               <Button
+                type="button"
                 variant="ghost"
                 size="icon-sm"
                 aria-label={`Remove choice ${index + 1}`}
                 disabled={choices.length <= 2 || index === correct}
-                onClick={() => {
-                  setChoices((current) => current.filter((_, position) => position !== index))
-                  if (index < correct) setCorrect((value) => value - 1)
-                }}
+                onClick={() =>
+                  onChange({
+                    choices: choices.filter((_, position) => position !== index),
+                    correct: index < correct ? correct - 1 : correct,
+                  })
+                }
               >
                 <XIcon />
               </Button>
             </div>
           ))}
         </RadioGroup>
+        {correct < 0 && <FieldDescription>Mark the correct choice.</FieldDescription>}
         <Button
+          type="button"
           variant="ghost"
           className="w-fit text-muted-foreground"
-          onClick={() => setChoices((current) => [...current, ''])}
+          disabled={choices.length >= 8}
+          onClick={() => onChange({ choices: [...choices, ''] })}
         >
           <PlusIcon data-icon="inline-start" />
           Add choice
@@ -98,9 +203,10 @@ export function QuizQuestionEditor({ question }: { question: QuizQuestion }) {
         <FieldLabel htmlFor="question-explanation">Explanation</FieldLabel>
         <Textarea
           id="question-explanation"
-          value={explanation}
+          value={question.explanation}
           rows={2}
-          onChange={(event) => setExplanation(event.target.value)}
+          maxLength={1000}
+          onChange={(event) => onChange({ explanation: event.target.value })}
         />
       </Field>
     </FieldGroup>

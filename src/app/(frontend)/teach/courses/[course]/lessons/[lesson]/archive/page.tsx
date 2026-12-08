@@ -2,9 +2,15 @@ import { ArchiveIcon, ClipboardCheckIcon, ListXIcon, type LucideIcon } from 'luc
 import Link from 'next/link'
 
 import { PublishStateBadge } from '@/components/lms/status-badge'
-import { courseCrumbs, coursePath, loadLesson } from '@/components/teach/authoring/load'
 import { Page, PageActions, PageHeader, Section } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
+import { ArchiveButton } from '@/components/teach/authoring/archive-button'
+import {
+  courseCrumbs,
+  coursePath,
+  instructorName,
+  loadLesson,
+} from '@/components/teach/authoring/load'
 import { buttonVariants } from '@/components/ui/button'
 import { formatDateTime } from '@/lms/format'
 import type { ScreenProps } from '@/lms/page-props'
@@ -20,15 +26,18 @@ const impact: { icon: LucideIcon; text: string }[] = [
 /** 10 · Archive a lesson, with its effect on learners spelled out first. */
 export default async function ArchiveLessonPage({ params }: ScreenProps<Params>) {
   const { course: courseSlug, lesson: lessonSlug } = await params
-  const { course, lesson, item } = loadLesson(courseSlug, lessonSlug)
+  const { course, lesson, item, canPublish } = await loadLesson(courseSlug, lessonSlug)
   const lessonHref = `${coursePath(course)}/lessons/${lesson.slug}`
+  const archived = item.state === 'archived' || Boolean(lesson.archived)
 
   return (
     <>
-      <Topbar crumbs={courseCrumbs(course, { label: lesson.title, href: lessonHref }, { label: 'Archive' })} />
+      <Topbar
+        crumbs={courseCrumbs(course, { label: lesson.title, href: lessonHref }, { label: 'Archive' })}
+      />
       <Page width="narrow">
         <PageHeader
-          title="Archive lesson"
+          title={archived ? 'Archived lesson' : 'Archive lesson'}
           description={
             <span className="flex flex-wrap items-center gap-2">
               {lesson.title}
@@ -37,7 +46,10 @@ export default async function ArchiveLessonPage({ params }: ScreenProps<Params>)
           }
         />
 
-        <Section title="Impact on learners" className="rounded-lg bg-muted p-5">
+        <Section
+          title={archived ? 'What learners see now' : 'Impact on learners'}
+          className="rounded-lg bg-muted p-5"
+        >
           <ul className="flex flex-col gap-3">
             {impact.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-3">
@@ -61,19 +73,31 @@ export default async function ArchiveLessonPage({ params }: ScreenProps<Params>)
                 View history
               </Link>
             </div>
+            {lesson.draft && lesson.published && (
+              <p className="text-sm text-muted-foreground">
+                The unpublished draft saved {formatDateTime(lesson.draft.savedAt)} stays a draft.{' '}
+                {archived ? 'Restoring' : 'Archiving'} doesn’t publish it.
+              </p>
+            )}
           </Section>
         )}
 
         <PageActions>
           <Link href={lessonHref} className={buttonVariants({ variant: 'ghost', size: 'lg' })}>
-            Cancel
+            {archived ? 'Back to the lesson' : 'Cancel'}
           </Link>
-          {item.state === 'archived' ? (
-            <span className="text-sm text-muted-foreground">Already archived</span>
+          {!canPublish ? (
+            <span className="text-sm text-muted-foreground">
+              Only {await instructorName(course)} can {archived ? 'restore' : 'archive'} lessons.
+            </span>
+          ) : archived ? (
+            <ArchiveButton courseSlug={course.slug} lessonSlug={lesson.slug} archive={false}>
+              Restore lesson
+            </ArchiveButton>
           ) : (
-            <Link href={`${coursePath(course)}/outline`} className={buttonVariants({ size: 'lg' })}>
+            <ArchiveButton courseSlug={course.slug} lessonSlug={lesson.slug} archive>
               Archive lesson
-            </Link>
+            </ArchiveButton>
           )}
         </PageActions>
       </Page>

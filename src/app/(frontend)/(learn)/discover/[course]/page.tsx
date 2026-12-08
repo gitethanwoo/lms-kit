@@ -1,48 +1,58 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { at, instructorOf } from '@/components/learn/course-data'
+import { EnrollButton } from '@/components/learn/action-buttons'
+import { instructorOf } from '@/components/learn/course-data'
 import { Photo } from '@/components/lms/photo'
 import { Page, PageHeader, Section } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { buttonVariants } from '@/components/ui/button'
 import { plural } from '@/lms/format'
-import { param, type ScreenProps } from '@/lms/page-props'
+import type { ScreenProps } from '@/lms/page-props'
 import { findCourse, learnerItems } from '@/lms/queries'
+import { getViewer, isEnrolled } from '@/lms/viewer'
 
 /** 11 · Discover a course: the public course page. */
-export default async function CourseLandingPage({
-  params,
-  searchParams,
-}: ScreenProps<{ course: string }>) {
+export default async function CourseLandingPage({ params }: ScreenProps<{ course: string }>) {
   const { course: slug } = await params
-  const visitor = param((await searchParams).as) === 'visitor'
-  const course = findCourse(slug)
-  if (!course || course.state !== 'published') notFound()
+  const course = await findCourse(slug, { view: 'learning' })
+  if (!course) notFound()
 
-  const instructor = instructorOf(course)
+  const viewer = await getViewer()
+  const enrolled = viewer ? await isEnrolled(viewer, course.slug) : false
+  const instructor = await instructorOf(course)
   const visible = learnerItems(course)
-  const enrollHref = at(`/learning/${course.slug}`, 'enrolled', { welcome: '1' })
-  const joinHref = visitor ? `/sign-in?returnTo=${encodeURIComponent(enrollHref)}` : enrollHref
+
+  let join: React.ReactNode
+  if (enrolled) {
+    join = (
+      <Link href={`/learning/${course.slug}`} className={buttonVariants({ size: 'lg' })}>
+        Go to course
+      </Link>
+    )
+  } else if (viewer) {
+    join = <EnrollButton courseSlug={course.slug} />
+  } else {
+    join = (
+      <Link
+        href={`/sign-in?returnTo=${encodeURIComponent(`/discover/${course.slug}`)}`}
+        className={buttonVariants({ size: 'lg' })}
+      >
+        Join course
+      </Link>
+    )
+  }
 
   return (
     <>
-      <Topbar
-        crumbs={[
-          { label: 'Discover', href: visitor ? '/discover?as=visitor' : '/discover' },
-          { label: course.title },
-        ]}
-        visitor={visitor}
-      />
+      <Topbar crumbs={[{ label: 'Discover', href: '/discover' }, { label: course.title }]} />
       <Page>
         <PageHeader title={course.title} description={`With ${instructor.name}`} />
 
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           <div className="flex flex-col items-start gap-6">
             <p className="text-xl text-pretty">{course.summary}</p>
-            <Link href={joinHref} className={buttonVariants({ size: 'lg' })}>
-              Join course
-            </Link>
+            {join}
           </div>
           {course.cover && (
             <Photo image={course.cover} priority sizes="(min-width: 1024px) 40vw, 100vw" />

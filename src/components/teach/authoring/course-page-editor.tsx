@@ -1,121 +1,264 @@
 'use client'
 
-import { PlusIcon, XIcon } from 'lucide-react'
+import { ImagePlusIcon, PlusIcon, XIcon } from 'lucide-react'
 import * as React from 'react'
 
 import { Photo, PhotoPlaceholder } from '@/components/lms/photo'
-import { SaveState } from '@/components/lms/status-badge'
 import { PageHeader, SplitLayout } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
-import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { formatDateTime } from '@/lms/format'
 import type { ImageAsset } from '@/lms/types'
+
+import { ActionMessage } from './action-message'
+import { idle } from './action-state'
+import { saveCoursePageAction } from './actions'
 
 type Audience = 'visitor' | 'enrolled'
 
+type Values = { title: string; summary: string; outcomes: string[]; prerequisite: string }
+
 /** 04 · Edit the course page, with a live learner-facing preview. */
 export function CoursePageEditor({
+  courseSlug,
+  version,
   initial,
+  course,
   instructorName,
   cover,
+  canEdit,
+  canPublish,
   nav,
+  notice,
 }: {
-  initial: { title: string; summary: string; outcomes: string[]; prerequisite: string }
+  courseSlug: string
+  /** Changes whenever the saved course changes; the form then starts over from it. */
+  version: string
+  initial: Values
+  course: { state: 'draft' | 'published'; hasDraft?: boolean; updatedAt: string }
   instructorName: string
   cover?: ImageAsset
+  canEdit: boolean
+  canPublish: boolean
   nav?: React.ReactNode
+  notice?: React.ReactNode
 }) {
-  const [title, setTitle] = React.useState(initial.title)
-  const [summary, setSummary] = React.useState(initial.summary)
-  const [outcomes, setOutcomes] = React.useState(initial.outcomes.length ? initial.outcomes : [''])
-  const [prerequisite, setPrerequisite] = React.useState(initial.prerequisite)
+  const start = React.useCallback(
+    (): Values => ({ ...initial, outcomes: initial.outcomes.length ? initial.outcomes : [''] }),
+    [initial],
+  )
+  const [values, setValues] = React.useState(start)
+  const [shown, setShown] = React.useState(version)
+  const [coverFile, setCoverFile] = React.useState<File | null>(null)
+  const [removeCover, setRemoveCover] = React.useState(false)
   const [audience, setAudience] = React.useState<Audience>('visitor')
-  const [savedAt, setSavedAt] = React.useState<string | null>(null)
+  const [state, action, pending] = React.useActionState(saveCoursePageAction, idle)
+  const coverInput = React.useRef<HTMLInputElement>(null)
+  if (shown !== version) {
+    setShown(version)
+    setValues(start())
+    setCoverFile(null)
+    setRemoveCover(false)
+  }
 
+  const coverPreview = React.useMemo(
+    () => (coverFile ? URL.createObjectURL(coverFile) : undefined),
+    [coverFile],
+  )
+  React.useEffect(
+    () => () => {
+      if (coverPreview) URL.revokeObjectURL(coverPreview)
+    },
+    [coverPreview],
+  )
+
+  const { title, summary, outcomes, prerequisite } = values
+  const set = (next: Partial<Values>) => setValues((current) => ({ ...current, ...next }))
   const dirty =
-    title !== initial.title ||
-    summary !== initial.summary ||
-    prerequisite !== initial.prerequisite ||
-    outcomes.join('\n') !== initial.outcomes.join('\n')
+    Boolean(coverFile) ||
+    removeCover ||
+    JSON.stringify({ ...values, outcomes: outcomes.filter(Boolean) }) !==
+      JSON.stringify({ ...initial, outcomes: initial.outcomes })
+
+  const status = dirty
+    ? 'Unsaved changes'
+    : course.state === 'draft'
+      ? `Draft · saved ${formatDateTime(course.updatedAt)}`
+      : course.hasDraft
+        ? `Published · changes in draft, saved ${formatDateTime(course.updatedAt)}`
+        : 'Published'
+  const shownCover = removeCover ? undefined : cover
 
   return (
-    <>
+    <form
+      action={(form) => {
+        if (coverFile) form.set('cover', coverFile)
+        return action(form)
+      }}
+      className="flex flex-col gap-6"
+    >
+      <input type="hidden" name="course" value={courseSlug} />
+      <input type="hidden" name="removeCover" value={String(removeCover)} />
       <PageHeader
         title="Course page"
-        status={savedAt && !dirty ? <SaveState>Draft saved</SaveState> : undefined}
+        status={<span className="text-sm text-muted-foreground">{status}</span>}
         actions={
-          <Button size="lg" onClick={() => setSavedAt(new Date().toISOString())}>
-            Save draft
-          </Button>
+          canEdit && (
+            <>
+              <Button
+                type="submit"
+                name="intent"
+                value="draft"
+                variant={canPublish ? 'outline' : 'default'}
+                size="lg"
+                disabled={pending || !dirty}
+              >
+                {pending ? 'Saving…' : 'Save draft'}
+              </Button>
+              {canPublish && (dirty || course.state === 'draft' || course.hasDraft) && (
+                <Button type="submit" name="intent" value="publish" size="lg" disabled={pending}>
+                  {course.state === 'draft' ? 'Publish course' : 'Publish changes'}
+                </Button>
+              )}
+            </>
+          )
         }
       >
         {nav}
       </PageHeader>
+      {notice}
+      <ActionMessage state={state} pending={pending} />
 
       <SplitLayout
         main={
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="course-title">Course title</FieldLabel>
-              <Input id="course-title" value={title} onChange={(event) => setTitle(event.target.value)} className="h-10" />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="course-summary">Summary</FieldLabel>
-              <Textarea
-                id="course-summary"
-                value={summary}
-                rows={3}
-                onChange={(event) => setSummary(event.target.value)}
-              />
-            </Field>
-            <FieldSet>
-              <FieldLegend variant="label">What learners will do</FieldLegend>
-              <ul className="flex flex-col gap-2">
-                {outcomes.map((outcome, index) => (
-                  <li key={index} className="flex items-center gap-2">
-                    <Input
-                      aria-label={`Outcome ${index + 1}`}
-                      value={outcome}
-                      onChange={(event) =>
-                        setOutcomes((current) =>
-                          current.map((value, position) => (position === index ? event.target.value : value)),
-                        )
-                      }
-                      className="h-10"
-                    />
+          <fieldset disabled={!canEdit} className="contents">
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="course-title">Course title</FieldLabel>
+                <Input
+                  id="course-title"
+                  name="title"
+                  required
+                  maxLength={120}
+                  value={title}
+                  onChange={(event) => set({ title: event.target.value })}
+                  className="h-10"
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="course-summary">Summary</FieldLabel>
+                <Textarea
+                  id="course-summary"
+                  name="summary"
+                  maxLength={1000}
+                  value={summary}
+                  rows={3}
+                  onChange={(event) => set({ summary: event.target.value })}
+                />
+              </Field>
+              <FieldSet>
+                <FieldLegend variant="label">What learners will do</FieldLegend>
+                <ul className="flex flex-col gap-2">
+                  {outcomes.map((outcome, index) => (
+                    <li key={index} className="flex items-center gap-2">
+                      <Input
+                        aria-label={`Outcome ${index + 1}`}
+                        name="outcome"
+                        maxLength={200}
+                        value={outcome}
+                        onChange={(event) =>
+                          set({
+                            outcomes: outcomes.map((value, position) =>
+                              position === index ? event.target.value : value,
+                            ),
+                          })
+                        }
+                        className="h-10"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Remove outcome ${index + 1}`}
+                        disabled={outcomes.length === 1}
+                        onClick={() =>
+                          set({ outcomes: outcomes.filter((_, position) => position !== index) })
+                        }
+                      >
+                        <XIcon />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="w-fit text-muted-foreground"
+                  disabled={outcomes.length >= 12}
+                  onClick={() => set({ outcomes: [...outcomes, ''] })}
+                >
+                  <PlusIcon data-icon="inline-start" />
+                  Add outcome
+                </Button>
+              </FieldSet>
+              <Field>
+                <FieldLabel htmlFor="course-prerequisite">Prerequisite</FieldLabel>
+                <Input
+                  id="course-prerequisite"
+                  name="prerequisite"
+                  maxLength={300}
+                  value={prerequisite}
+                  onChange={(event) => set({ prerequisite: event.target.value })}
+                  className="h-10"
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="course-cover">Cover photograph</FieldLabel>
+                <input
+                  ref={coverInput}
+                  id="course-cover"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={(event) => {
+                    setCoverFile(event.target.files?.[0] ?? null)
+                    setRemoveCover(false)
+                  }}
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => coverInput.current?.click()}
+                  >
+                    <ImagePlusIcon data-icon="inline-start" />
+                    {cover || coverFile ? 'Choose another photograph' : 'Choose a photograph'}
+                  </Button>
+                  {(coverFile || (cover && !removeCover)) && (
                     <Button
+                      type="button"
                       variant="ghost"
-                      size="icon"
-                      aria-label={`Remove outcome ${index + 1}`}
-                      disabled={outcomes.length === 1}
-                      onClick={() => setOutcomes((current) => current.filter((_, position) => position !== index))}
+                      onClick={() => {
+                        if (coverFile) setCoverFile(null)
+                        else setRemoveCover(true)
+                        if (coverInput.current) coverInput.current.value = ''
+                      }}
                     >
-                      <XIcon />
+                      {coverFile ? 'Keep the current cover' : 'Remove cover'}
                     </Button>
-                  </li>
-                ))}
-              </ul>
-              <Button
-                variant="ghost"
-                className="w-fit text-muted-foreground"
-                onClick={() => setOutcomes((current) => [...current, ''])}
-              >
-                <PlusIcon data-icon="inline-start" />
-                Add outcome
-              </Button>
-            </FieldSet>
-            <Field>
-              <FieldLabel htmlFor="course-prerequisite">Prerequisite</FieldLabel>
-              <Input
-                id="course-prerequisite"
-                value={prerequisite}
-                onChange={(event) => setPrerequisite(event.target.value)}
-                className="h-10"
-              />
-            </Field>
-          </FieldGroup>
+                  )}
+                </div>
+                <FieldDescription>
+                  {coverFile
+                    ? `${coverFile.name} · saved with the page`
+                    : 'JPG, PNG or WebP, up to 20 MB. Wide photographs work best.'}
+                </FieldDescription>
+              </Field>
+            </FieldGroup>
+          </fieldset>
         }
         aside={
           <section aria-labelledby="preview-title" className="flex flex-col gap-4">
@@ -136,8 +279,14 @@ export function CoursePageEditor({
               </ToggleGroup>
             </div>
             <div aria-live="polite" className="flex flex-col gap-4 rounded-lg border bg-card p-4">
-              {cover ? (
-                <Photo image={cover} ratio="21/9" sizes="(min-width: 1024px) 40vw, 100vw" />
+              {coverPreview ? (
+                <div className="relative aspect-[21/9] overflow-hidden rounded-lg bg-muted">
+                  {/* A local file the person just chose: no optimizer involved. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={coverPreview} alt="New cover" className="size-full object-cover" />
+                </div>
+              ) : shownCover ? (
+                <Photo image={shownCover} ratio="21/9" sizes="(min-width: 1024px) 40vw, 100vw" />
               ) : (
                 <PhotoPlaceholder ratio="16/9" label="No cover" />
               )}
@@ -155,7 +304,13 @@ export function CoursePageEditor({
               )}
               {prerequisite && <p className="text-sm text-muted-foreground">{prerequisite}</p>}
               <div className="flex items-center gap-4 border-t pt-4">
-                <Button variant="secondary" tabIndex={-1} aria-disabled className="pointer-events-none">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  tabIndex={-1}
+                  aria-disabled
+                  className="pointer-events-none"
+                >
                   {audience === 'visitor' ? 'Join course' : 'Continue course'}
                 </Button>
                 <span className="text-sm underline underline-offset-4">View syllabus</span>
@@ -164,6 +319,6 @@ export function CoursePageEditor({
           </section>
         }
       />
-    </>
+    </form>
   )
 }

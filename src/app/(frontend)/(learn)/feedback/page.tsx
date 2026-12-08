@@ -1,41 +1,56 @@
 import { MessageSquareTextIcon } from 'lucide-react'
 import Link from 'next/link'
 
-import { at, enrolledCourses, itemHref, LEARNER_ID } from '@/components/learn/course-data'
+import { itemHref, nameOf } from '@/components/learn/course-data'
 import { StateBadge } from '@/components/lms/status-badge'
 import { Page, PageHeader } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { formatDateTime } from '@/lms/format'
-import { momentFrom, type ScreenProps } from '@/lms/page-props'
 import {
   attemptLabel,
   attemptScore,
   currentRubric,
-  getAssignment,
-  getPerson,
+  findAssignment,
   getSubmission,
   learnerItems,
   rubricTotal,
 } from '@/lms/queries'
+import { enrolledCourses, requireViewer } from '@/lms/viewer'
 
 /** Feedback instructors have returned, newest first. */
-export default async function FeedbackPage({ searchParams }: ScreenProps) {
-  const moment = await momentFrom(searchParams, 'watching')
-  const entries = enrolledCourses(moment)
-    .flatMap((course) =>
+export default async function FeedbackPage() {
+  const viewer = await requireViewer('/feedback')
+  const courses = await enrolledCourses(viewer)
+  const perAssignment = await Promise.all(
+    courses.flatMap((course) =>
       learnerItems(course)
         .filter((item) => item.kind === 'assignment')
-        .flatMap((item) => {
-          const assignment = getAssignment(course.slug, item.slug)
-          const submission = getSubmission(item.slug, LEARNER_ID, { moment })
+        .map(async (item) => {
+          const assignment = await findAssignment(course.slug, item.slug, { view: 'learning' })
+          if (!assignment) return []
+          const submission = await getSubmission(assignment, viewer.person.id)
           const total = rubricTotal(currentRubric(assignment).criteria)
-          return submission.attempts.flatMap((attempt) =>
-            attempt.review ? [{ course, assignment, attempt, review: attempt.review, total }] : [],
+          return Promise.all(
+            submission.attempts.flatMap((attempt) => {
+              const review = attempt.review
+              if (!review) return []
+              return [
+                nameOf(review.reviewerId).then((reviewer) => ({
+                  course,
+                  assignment,
+                  attempt,
+                  review,
+                  reviewer,
+                  total,
+                })),
+              ]
+            }),
           )
         }),
-    )
-    .sort((a, b) => b.review.at.localeCompare(a.review.at))
+    ),
+  )
+  const entries = perAssignment.flat().sort((a, b) => b.review.at.localeCompare(a.review.at))
 
   return (
     <>
@@ -56,11 +71,8 @@ export default async function FeedbackPage({ searchParams }: ScreenProps) {
           </Empty>
         ) : (
           <ul className="flex flex-col divide-y border-y">
-            {entries.map(({ course, assignment, attempt, review, total }) => {
-              const href = at(
-                itemHref(course.slug, { kind: 'assignment', slug: assignment.slug }),
-                moment,
-              )
+            {entries.map(({ course, assignment, attempt, review, reviewer, total }) => {
+              const href = itemHref(course.slug, { kind: 'assignment', slug: assignment.slug })
               const graded = review.outcome === 'graded'
               return (
                 <li
@@ -82,7 +94,7 @@ export default async function FeedbackPage({ searchParams }: ScreenProps) {
                   </div>
                   <p>“{review.feedback}”</p>
                   <p className="text-sm text-muted-foreground">
-                    {getPerson(review.reviewerId).name} · {formatDateTime(review.at)}
+                    {reviewer} · {formatDateTime(review.at)}
                   </p>
                 </li>
               )

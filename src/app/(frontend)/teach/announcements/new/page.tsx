@@ -1,33 +1,47 @@
 import { Page, PageHeader } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { AnnouncementForm } from '@/components/teach/teaching/announcement-form'
-import { teachingCourse } from '@/components/teach/teaching/data'
+import { teachingWorkspace } from '@/components/teach/teaching/data'
+import { withCourse } from '@/components/teach/teaching/links'
+import { NoAccess } from '@/components/teach/teaching/no-access'
 import { formatTime, itemKindLabels } from '@/lms/format'
-import { momentFrom, param, type ScreenProps } from '@/lms/page-props'
+import { param, type ScreenProps } from '@/lms/page-props'
 import { findAssignment, listAnnouncements } from '@/lms/queries'
 
 /** 23 · Announce a change. Opens the latest draft, or a blank one with ?blank=1. */
 export default async function NewAnnouncementPage({ searchParams }: ScreenProps) {
   const query = await searchParams
-  const moment = await momentFrom(searchParams)
-  const course = teachingCourse(moment)
-  const drafts = listAnnouncements(course.slug).filter((item) => item.state === 'draft')
+  const { course } = await teachingWorkspace(param(query.course), 'instruct')
+  if (!course) return <NoAccess crumb="Announcements" need="instruct" />
+
+  const drafts = (await listAnnouncements(course.slug)).filter((item) => item.state === 'draft')
   const draft = param(query.blank)
     ? undefined
-    : (drafts.find((item) => item.id === param(query.draft)) ?? drafts[drafts.length - 1])
-  const assignment = draft?.linkedAssignment ? findAssignment(course.slug, draft.linkedAssignment) : undefined
+    : (drafts.find((item) => item.id === param(query.draft)) ?? drafts[0])
+  const assignment = draft?.linkedAssignment
+    ? await findAssignment(course.slug, draft.linkedAssignment)
+    : undefined
+  const listHref = withCourse('/teach/announcements', course.slug)
 
   return (
     <>
-      <Topbar crumbs={[{ label: 'Announcements', href: '/teach/announcements' }, { label: 'New announcement' }]} />
+      <Topbar
+        crumbs={[
+          { label: 'Announcements', href: listHref },
+          { label: draft ? 'Draft announcement' : 'New announcement' },
+        ]}
+      />
       <Page>
         <PageHeader title="New announcement" description={course.title} />
         <AnnouncementForm
-          key={draft?.id ?? 'blank'}
+          key={draft ? `${draft.id}-${draft.at}` : 'blank'}
+          courseSlug={course.slug}
+          announcementId={draft?.id}
           audiences={[{ value: 'all-enrolled', label: 'All enrolled learners' }]}
           initialSubject={draft?.subject ?? ''}
           initialMessage={draft?.message ?? ''}
           savedLabel={draft ? `Draft saved ${formatTime(draft.at)}` : undefined}
+          justSaved={Boolean(draft && param(query.saved))}
           linked={
             assignment && {
               title: assignment.title,
@@ -35,7 +49,7 @@ export default async function NewAnnouncementPage({ searchParams }: ScreenProps)
               href: `/teach/courses/${course.slug}/assignments/${assignment.slug}`,
             }
           }
-          listHref="/teach/announcements"
+          listHref={listHref}
         />
       </Page>
     </>

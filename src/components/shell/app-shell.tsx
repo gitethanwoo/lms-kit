@@ -22,7 +22,15 @@ import type { Person, Role } from '@/lms/types'
 import { FolioMark } from './folio-mark'
 import { workspaces, type NavItem } from './workspace'
 
-type ShellContextValue = { role: Role; viewer: Person }
+type ShellContextValue = {
+  role: Role
+  /** The signed-in person; null for a visitor. */
+  viewer: Person | null
+  /** The viewer can open the instructor workspace. */
+  canTeach: boolean
+  /** Demo people to switch to, when the demo is on. */
+  demoPeople?: { key: string; name: string }[]
+}
 
 const ShellContext = React.createContext<ShellContextValue | null>(null)
 
@@ -46,17 +54,15 @@ function isActive(pathname: string, item: NavItem) {
 export function AppShell({
   role,
   viewer,
+  canTeach,
+  demoPeople,
   children,
-}: {
-  role: Role
-  viewer: Person
-  children: React.ReactNode
-}) {
+}: ShellContextValue & { children: React.ReactNode }) {
   const pathname = usePathname()
   const workspace = workspaces[role]
 
   return (
-    <ShellContext value={{ role, viewer }}>
+    <ShellContext value={{ role, viewer, canTeach, demoPeople }}>
       <SidebarProvider>
         <Sidebar collapsible="offcanvas">
           <SidebarHeader className="h-(--topbar-height) shrink-0 justify-center border-b px-4">

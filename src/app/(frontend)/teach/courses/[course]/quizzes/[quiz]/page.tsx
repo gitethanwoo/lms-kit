@@ -1,70 +1,66 @@
-import Link from 'next/link'
-import { PlusIcon } from 'lucide-react'
-
-import { courseCrumbs, coursePath, loadQuiz } from '@/components/teach/authoring/load'
-import { QuizQuestionEditor } from '@/components/teach/authoring/quiz-question-editor'
-import { QuizSettings } from '@/components/teach/authoring/quiz-settings'
-import { SaveDraftButton } from '@/components/teach/authoring/save-draft-button'
-import { Page, PageHeader } from '@/components/shell/page'
+import { Notice } from '@/components/lms/notice'
+import { Page } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
-import { Button } from '@/components/ui/button'
+import { AccessNotice } from '@/components/teach/authoring/access-notice'
+import {
+  courseCrumbs,
+  instructorName,
+  loadQuiz,
+} from '@/components/teach/authoring/load'
+import { QuizEditor } from '@/components/teach/authoring/quiz-editor'
 import { param, type ScreenProps } from '@/lms/page-props'
-import { cn } from '@/lib/utils'
+import { findOutlineItem, listQuizAttempts, listRoster } from '@/lms/queries'
 
 type Params = { course: string; quiz: string }
 
-/** 34 · Build a quiz. `?question=` selects a question (1-based); defaults to Hard light. */
+/** 34 · Build a quiz. `?question=` selects a question (1-based); defaults to the second. */
 export default async function QuizEditorPage({ params, searchParams }: ScreenProps<Params>) {
   const { course: courseSlug, quiz: quizSlug } = await params
-  const { course, quiz } = loadQuiz(courseSlug, quizSlug)
-  const base = `${coursePath(course)}/quizzes/${quiz.slug}`
+  const { course, quiz, role, canEdit, canPublish } = await loadQuiz(courseSlug, quizSlug)
+  const item = findOutlineItem(course, quiz.slug)
 
   const requested = Number(param((await searchParams).question))
   const fallback = Math.min(2, quiz.questions.length)
-  const number = requested >= 1 && requested <= quiz.questions.length ? requested : fallback
-  const question = quiz.questions[number - 1]
+  const number =
+    requested >= 1 && requested <= quiz.questions.length ? requested : Math.max(1, fallback)
+
+  // Attempts store answers by position, so changing a taken quiz deserves a warning.
+  const roster = await listRoster(course.slug)
+  const attempts = (
+    await Promise.all(
+      roster.flatMap((entry) => (entry.learnerId ? [listQuizAttempts(quiz, entry.learnerId)] : [])),
+    )
+  ).flat()
 
   return (
     <>
       <Topbar crumbs={courseCrumbs(course, { label: quiz.title })} />
       <Page width="wide">
-        <PageHeader title={quiz.title} actions={<SaveDraftButton>Save quiz draft</SaveDraftButton>} />
-        <div className="grid gap-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
-          <nav aria-label="Questions" className="flex flex-col gap-1">
-            <ol className="flex flex-col gap-1">
-              {quiz.questions.map((item, index) => {
-                const active = index + 1 === number
-                return (
-                  <li key={item.id}>
-                    <Link
-                      href={`${base}?question=${index + 1}`}
-                      aria-current={active ? 'true' : undefined}
-                      className={cn(
-                        'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted',
-                        active && 'bg-muted font-medium',
-                      )}
-                    >
-                      <span className="w-4 text-muted-foreground tabular-nums">{index + 1}</span>
-                      {item.label}
-                    </Link>
-                  </li>
-                )
-              })}
-            </ol>
-            <Button variant="ghost" className="w-fit text-muted-foreground">
-              <PlusIcon data-icon="inline-start" />
-              Add question
-            </Button>
-          </nav>
-          {question ? (
-            <div className="flex max-w-3xl flex-col gap-8 lg:border-l lg:pl-8">
-              <QuizQuestionEditor key={question.id} question={question} />
-              <QuizSettings attempts={quiz.attemptsAllowed} showExplanations={quiz.showExplanations} />
-            </div>
-          ) : (
-            <p className="text-muted-foreground">Add a question to start the quiz.</p>
-          )}
-        </div>
+        <QuizEditor
+          courseSlug={course.slug}
+          quiz={quiz}
+          version={JSON.stringify(quiz)}
+          initialQuestion={number - 1}
+          status={{ state: item?.state ?? 'draft', hasDraft: Boolean(item?.hasDraft) }}
+          canEdit={canEdit}
+          canPublish={canPublish}
+          notice={
+            <>
+              {attempts.length > 0 && canEdit && (
+                <Notice title="Learners have already taken this quiz.">
+                  Their answers are kept by position. Reordering or removing choices changes how
+                  past attempts score once you publish.
+                </Notice>
+              )}
+              <AccessNotice
+                role={role}
+                canEdit={canEdit}
+                canPublish={canPublish}
+                instructor={await instructorName(course)}
+              />
+            </>
+          }
+        />
       </Page>
     </>
   )

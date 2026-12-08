@@ -10,43 +10,63 @@ import { PageActions } from '@/components/shell/page'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 
-/** Compose an announcement to everyone enrolled. Posting isn't wired yet. */
+import { saveAnnouncementAction } from './actions'
+
+/**
+ * Compose an announcement to everyone enrolled: save it as a draft, or post
+ * it. Posting shows it in the course; email isn't connected yet.
+ */
 export function AnnouncementForm({
+  courseSlug,
+  announcementId,
   audiences,
   initialSubject,
   initialMessage,
   savedLabel,
+  justSaved,
   linked,
   listHref,
 }: {
+  courseSlug: string
+  /** The draft being edited, if any. */
+  announcementId?: string
   audiences: { value: string; label: string }[]
   initialSubject: string
   initialMessage: string
   savedLabel?: string
+  justSaved?: boolean
   linked?: { title: string; detail: string; href: string }
   listHref: string
 }) {
+  const [state, formAction, pending] = React.useActionState(saveAnnouncementAction, undefined)
   const [audience, setAudience] = React.useState(audiences[0]?.value ?? '')
   const [subject, setSubject] = React.useState(initialSubject)
   const [message, setMessage] = React.useState(initialMessage)
-  const [posted, setPosted] = React.useState(false)
   const [edited, setEdited] = React.useState(false)
+  const [intent, setIntent] = React.useState<'draft' | 'post' | null>(null)
   const ready = subject.trim() && message.trim()
 
   return (
-    <form
-      className="flex max-w-3xl flex-col gap-6"
-      onSubmit={(event) => {
-        event.preventDefault()
-        setPosted(true)
-      }}
-    >
+    <form action={formAction} className="flex max-w-3xl flex-col gap-6">
+      <input type="hidden" name="courseSlug" value={courseSlug} />
+      {announcementId && <input type="hidden" name="announcementId" value={announcementId} />}
       <Field>
         <FieldLabel htmlFor="audience">Audience</FieldLabel>
-        <Select items={audiences} value={audience} onValueChange={(value) => setAudience(String(value))} disabled={posted}>
+        <Select
+          items={audiences}
+          value={audience}
+          onValueChange={(value) => setAudience(String(value))}
+          disabled={pending}
+        >
           <SelectTrigger id="audience" className="h-9 w-full max-w-sm">
             <SelectValue />
           </SelectTrigger>
@@ -64,9 +84,11 @@ export function AnnouncementForm({
         <FieldLabel htmlFor="subject">Subject</FieldLabel>
         <Input
           id="subject"
+          name="subject"
           className="h-9"
+          maxLength={150}
           value={subject}
-          disabled={posted}
+          disabled={pending}
           onChange={(event) => {
             setSubject(event.target.value)
             setEdited(true)
@@ -78,9 +100,11 @@ export function AnnouncementForm({
         <FieldLabel htmlFor="message">Message</FieldLabel>
         <Textarea
           id="message"
+          name="message"
           rows={6}
+          maxLength={5000}
           value={message}
-          disabled={posted}
+          disabled={pending}
           onChange={(event) => {
             setMessage(event.target.value)
             setEdited(true)
@@ -105,22 +129,43 @@ export function AnnouncementForm({
         </div>
       )}
 
-      {posted ? (
-        <div className="flex flex-col gap-3">
-          <Notice live tone="success" title="Announcement posted">
-            Learners see it in the course. Email isn’t connected in this demo.
-          </Notice>
-          <Link href={listHref} className={buttonVariants({ variant: 'outline', className: 'w-fit' })}>
-            All announcements
-          </Link>
-        </div>
-      ) : (
-        <PageActions start={edited ? <span>Unsaved changes</span> : savedLabel && <SaveState>{savedLabel}</SaveState>}>
-          <Button type="submit" size="lg" disabled={!ready}>
-            Post announcement
-          </Button>
-        </PageActions>
-      )}
+      {state?.error && <Notice live tone="warning" title={state.error} />}
+      {justSaved && !edited && !state && <Notice live tone="success" title="Draft saved" />}
+
+      <PageActions
+        start={
+          edited ? (
+            <span>Unsaved changes</span>
+          ) : (
+            savedLabel && <SaveState>{savedLabel}</SaveState>
+          )
+        }
+      >
+        <Link href={listHref} className={buttonVariants({ variant: 'ghost', size: 'lg' })}>
+          All announcements
+        </Link>
+        <Button
+          type="submit"
+          name="intent"
+          value="draft"
+          variant="outline"
+          size="lg"
+          disabled={pending || !subject.trim()}
+          onClick={() => setIntent('draft')}
+        >
+          {pending && intent === 'draft' ? 'Saving…' : 'Save draft'}
+        </Button>
+        <Button
+          type="submit"
+          name="intent"
+          value="post"
+          size="lg"
+          disabled={pending || !ready}
+          onClick={() => setIntent('post')}
+        >
+          {pending && intent === 'post' ? 'Posting…' : 'Post announcement'}
+        </Button>
+      </PageActions>
     </form>
   )
 }

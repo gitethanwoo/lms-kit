@@ -1,7 +1,7 @@
 import { ClipboardListIcon } from 'lucide-react'
 import Link from 'next/link'
 
-import { at, enrolledCourses, itemHref, LEARNER_ID } from '@/components/learn/course-data'
+import { itemHref } from '@/components/learn/course-data'
 import { SubmissionStatusBadge } from '@/components/lms/status-badge'
 import { Page, PageHeader } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
@@ -15,81 +15,90 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { formatDayTime } from '@/lms/format'
-import { momentFrom, type ScreenProps } from '@/lms/page-props'
-import { getAssignment, getSubmission, learnerItems } from '@/lms/queries'
+import { effectiveDue, findAssignment, getSubmission, learnerItems } from '@/lms/queries'
+import { enrolledCourses, requireViewer } from '@/lms/viewer'
+
+function hrefOf(courseSlug: string, assignmentSlug: string) {
+  return itemHref(courseSlug, { kind: 'assignment', slug: assignmentSlug })
+}
 
 /** Every assignment across the learner's courses, with where each stands. */
-export default async function AssignmentsPage({ searchParams }: ScreenProps) {
-  const moment = await momentFrom(searchParams, 'watching')
-  const rows = enrolledCourses(moment).flatMap((course) =>
-    learnerItems(course)
-      .filter((item) => item.kind === 'assignment')
-      .map((item) => {
-        const submission = getSubmission(item.slug, LEARNER_ID, { moment })
-        return { course, assignment: getAssignment(course.slug, item.slug), submission }
-      }),
-  )
+export default async function AssignmentsPage() {
+  const viewer = await requireViewer('/assignments')
+  const courses = await enrolledCourses(viewer)
+  const rows = (
+    await Promise.all(
+      courses.flatMap((course) =>
+        learnerItems(course)
+          .filter((item) => item.kind === 'assignment')
+          .map(async (item) => {
+            const assignment = await findAssignment(course.slug, item.slug, { view: 'learning' })
+            if (!assignment) return []
+            const submission = await getSubmission(assignment, viewer.person.id)
+            return [{ course, assignment, submission, due: effectiveDue(assignment, submission) }]
+          }),
+      ),
+    )
+  ).flat()
 
   return (
     <>
       <Topbar crumbs={[{ label: 'Assignments' }]} />
       <Page>
         <PageHeader title="Assignments" />
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Assignment</TableHead>
-              <TableHead className="hidden sm:table-cell">Due</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="hidden sm:table-cell">
-                <span className="sr-only">Open</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map(({ course, assignment, submission }) => (
-              <TableRow key={`${course.slug}-${assignment.slug}`}>
-                <TableCell>
-                  <span className="flex items-center gap-3">
-                    <ClipboardListIcon
-                      aria-hidden
-                      className="size-5 shrink-0 text-muted-foreground"
-                    />
-                    <span className="flex min-w-0 flex-col">
-                      <Link
-                        href={at(
-                          itemHref(course.slug, { kind: 'assignment', slug: assignment.slug }),
-                          moment,
-                        )}
-                        className="font-medium hover:underline"
-                      >
-                        {assignment.title}
-                      </Link>
-                      <span className="text-sm text-muted-foreground">{course.title}</span>
-                    </span>
-                  </span>
-                </TableCell>
-                <TableCell className="hidden sm:table-cell">
-                  {formatDayTime(submission.extendedTo ?? assignment.dueAt)}
-                </TableCell>
-                <TableCell>
-                  <SubmissionStatusBadge status={submission.status} />
-                </TableCell>
-                <TableCell className="hidden text-right sm:table-cell">
-                  <Link
-                    href={at(
-                      itemHref(course.slug, { kind: 'assignment', slug: assignment.slug }),
-                      moment,
-                    )}
-                    className={buttonVariants({ variant: 'outline' })}
-                  >
-                    {submission.status === 'graded' ? 'View feedback' : 'Open'}
-                  </Link>
-                </TableCell>
+        {rows.length === 0 ? (
+          <p className="text-muted-foreground">No assignments yet.</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Assignment</TableHead>
+                <TableHead className="hidden sm:table-cell">Due</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="hidden sm:table-cell">
+                  <span className="sr-only">Open</span>
+                </TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {rows.map(({ course, assignment, submission, due }) => (
+                <TableRow key={`${course.slug}-${assignment.slug}`}>
+                  <TableCell>
+                    <span className="flex items-center gap-3">
+                      <ClipboardListIcon
+                        aria-hidden
+                        className="size-5 shrink-0 text-muted-foreground"
+                      />
+                      <span className="flex min-w-0 flex-col">
+                        <Link
+                          href={hrefOf(course.slug, assignment.slug)}
+                          className="font-medium hover:underline"
+                        >
+                          {assignment.title}
+                        </Link>
+                        <span className="text-sm text-muted-foreground">{course.title}</span>
+                      </span>
+                    </span>
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">
+                    {due ? formatDayTime(due) : 'No due date'}
+                  </TableCell>
+                  <TableCell>
+                    <SubmissionStatusBadge status={submission.status} />
+                  </TableCell>
+                  <TableCell className="hidden text-right sm:table-cell">
+                    <Link
+                      href={hrefOf(course.slug, assignment.slug)}
+                      className={buttonVariants({ variant: 'outline' })}
+                    >
+                      {submission.status === 'graded' ? 'View feedback' : 'Open'}
+                    </Link>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </Page>
     </>
   )

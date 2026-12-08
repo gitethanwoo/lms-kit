@@ -2,7 +2,7 @@ import { CheckIcon, CircleIcon, LockIcon, PlayIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { at, currentItem, itemHref, itemProgress, LEARNER_ID } from '@/components/learn/course-data'
+import { currentItem, itemHref, itemProgress } from '@/components/learn/course-data'
 import { DownloadButton } from '@/components/learn/download-button'
 import { FileRow } from '@/components/lms/file-row'
 import { ItemIcon } from '@/components/lms/item-icon'
@@ -13,24 +13,24 @@ import { Page, PageHeader, Section } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { buttonVariants } from '@/components/ui/button'
 import { formatDue, formatScore } from '@/lms/format'
-import { momentFrom, param, type ScreenProps } from '@/lms/page-props'
+import { param, type ScreenProps } from '@/lms/page-props'
 import {
   attemptScore,
   currentRubric,
-  findCourse,
+  effectiveDue,
+  findAssignment,
+  findFile,
   findLesson,
-  getAssignment,
-  getFile,
-  getPersona,
   getProgress,
   getSubmission,
   latestAttempt,
   learnerItems,
   lockReason,
   rubricTotal,
+  type PlacedItem,
 } from '@/lms/queries'
-import type { Course, LearnerProgress } from '@/lms/types'
-import type { Moment } from '@/lms/demo/moments'
+import type { Course, FileAsset, LearnerProgress, OutlineItem, Person } from '@/lms/types'
+import { requireEnrollment } from '@/lms/viewer'
 
 /** 12 · Enroll and start, and 18 · Course complete once every requirement is met. */
 export default async function CourseHomePage({
@@ -39,54 +39,63 @@ export default async function CourseHomePage({
 }: ScreenProps<{ course: string }>) {
   const { course: slug } = await params
   const query = await searchParams
-  const moment = await momentFrom(searchParams, 'watching')
-  const course = findCourse(slug, { moment })
-  if (!course || course.state !== 'published') notFound()
+  const { viewer, course } = await requireEnrollment(slug)
+  if (!course) notFound()
 
-  const progress = getProgress(LEARNER_ID, course.slug, { moment })
-  const crumbs = [{ label: 'My learning', href: at('/learning', moment) }, { label: course.title }]
+  const progress = await getProgress(viewer.person.id, course.slug)
+  const crumbs = [{ label: 'My learning', href: '/learning' }, { label: course.title }]
+  const welcome = param(query.welcome)
 
   return (
     <>
       <Topbar crumbs={crumbs} />
       {progress.completedAt ? (
-        <CourseComplete course={course} moment={moment} />
+        <CourseComplete course={course} learner={viewer.person} />
       ) : (
         <CourseHome
           course={course}
           progress={progress}
-          moment={moment}
-          welcome={param(query.welcome) === '1'}
+          learner={viewer.person}
+          welcome={welcome === 'invited' ? 'invited' : welcome === '1' ? 'enrolled' : undefined}
         />
       )}
     </>
   )
 }
 
-function CourseHome({
+async function CourseHome({
   course,
   progress,
-  moment,
+  learner,
   welcome,
 }: {
   course: Course
   progress: LearnerProgress
-  moment: Moment
-  welcome: boolean
+  learner: Person
+  welcome?: 'enrolled' | 'invited'
 }) {
-  const learner = getPersona('learner')
   const next = currentItem(course, progress)
-  const nextLesson = next?.kind === 'lesson' ? findLesson(course.slug, next.slug) : undefined
+  const nextLesson =
+    next?.kind === 'lesson'
+      ? await findLesson(course.slug, next.slug, { view: 'learning' })
+      : undefined
   const isFirst = progress.completed.length === 0
   const items = learnerItems(course)
+  const states = await Promise.all(
+    items.map((item) => itemState(course, item, progress, learner.id)),
+  )
+  const stateOf = new Map(items.map((item, index) => [item.slug, states[index]]))
 
   return (
     <Page>
       <PageHeader title={course.title}>
-        {welcome && (
+        {welcome === 'invited' && (
           <Notice tone="success" title="Invitation accepted" live>
             You’re enrolled, {learner.firstName}.
           </Notice>
+        )}
+        {welcome === 'enrolled' && (
+          <Notice tone="success" title={`You’re enrolled, ${learner.firstName}.`} live />
         )}
       </PageHeader>
 
@@ -96,16 +105,13 @@ function CourseHome({
           <div className="flex min-w-0 flex-col justify-center gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-col gap-1">
               <p className="text-sm text-muted-foreground">
-                {isFirst ? 'First lesson' : 'Up next'}
+                {isFirst ? `First ${next.kind}` : 'Up next'}
               </p>
               <h2 className="text-xl font-semibold tracking-tight">{next.title}</h2>
               {nextLesson && <p className="text-muted-foreground">{nextLesson.intro}</p>}
             </div>
-            <Link
-              href={at(itemHref(course.slug, next), moment)}
-              className={buttonVariants({ size: 'lg' })}
-            >
-              {isFirst ? 'Start first lesson' : 'Continue'}
+            <Link href={itemHref(course.slug, next)} className={buttonVariants({ size: 'lg' })}>
+              {isFirst ? `Start first ${next.kind}` : 'Continue'}
             </Link>
           </div>
         </article>
@@ -120,7 +126,7 @@ function CourseHome({
               {moduleItems.map((item) => {
                 const state = itemProgress(course, item, progress)
                 const reason = lockReason(course, item, progress)
-                const href = at(itemHref(course.slug, item), moment)
+                const href = itemHref(course.slug, item)
                 return (
                   <li key={item.slug} className="flex items-center gap-4 py-3">
                     <ItemIcon
@@ -138,7 +144,7 @@ function CourseHome({
                       )}
                       {reason && <span className="text-sm text-muted-foreground">{reason}</span>}
                     </div>
-                    <ItemState course={course} item={item} state={state} moment={moment} />
+                    {stateOf.get(item.slug)}
                   </li>
                 )
               })}
@@ -150,26 +156,28 @@ function CourseHome({
   )
 }
 
-function ItemState({
-  course,
-  item,
-  state,
-  moment,
-}: {
-  course: Course
-  item: { kind: string; slug: string }
-  state: ReturnType<typeof itemProgress>
-  moment: Moment
-}) {
+/** An item's state in words: the assignment's status or due date, else progress. */
+async function itemState(
+  course: Course,
+  item: OutlineItem,
+  progress: LearnerProgress,
+  learnerId: string,
+) {
+  const state = itemProgress(course, item, progress)
   if (item.kind === 'assignment' && state !== 'completed') {
-    const submission = getSubmission(item.slug, LEARNER_ID, { moment })
-    if (submission.status !== 'not-started')
-      return <SubmissionStatusBadge status={submission.status} />
-    return (
-      <span className="text-sm text-muted-foreground">
-        {formatDue(getAssignment(course.slug, item.slug).dueAt)}
-      </span>
-    )
+    const assignment = await findAssignment(course.slug, item.slug, { view: 'learning' })
+    if (assignment) {
+      const submission = await getSubmission(assignment, learnerId)
+      if (submission.status !== 'not-started') {
+        return <SubmissionStatusBadge status={submission.status} />
+      }
+      const due = effectiveDue(assignment, submission)
+      return (
+        <span className="text-sm text-muted-foreground">
+          {due ? formatDue(due) : 'Not started'}
+        </span>
+      )
+    }
   }
   const label = {
     completed: 'Completed',
@@ -188,27 +196,19 @@ function ItemState({
   )
 }
 
-function CourseComplete({ course, moment }: { course: Course; moment: Moment }) {
-  const learner = getPersona('learner')
+async function CourseComplete({ course, learner }: { course: Course; learner: Person }) {
   const items = learnerItems(course)
   const finalItem = [...items].reverse().find((item) => item.kind === 'assignment')
-  const assignment = finalItem && getAssignment(course.slug, finalItem.slug)
-  const submission = finalItem && getSubmission(finalItem.slug, LEARNER_ID, { moment })
+  const assignment = finalItem
+    ? await findAssignment(course.slug, finalItem.slug, { view: 'learning' })
+    : undefined
+  const submission = assignment ? await getSubmission(assignment, learner.id) : undefined
   const last = submission && latestAttempt(submission)
   const total = assignment ? rubricTotal(currentRubric(assignment).criteria) : 0
 
   // Materials learners can open again: published video lessons and the files they hand out.
   const videoLessons = items.filter((item) => item.kind === 'lesson' && item.format === 'video')
-  const fileIds = [
-    ...new Set(
-      videoLessons.flatMap(
-        (item) =>
-          findLesson(course.slug, item.slug)
-            ?.published?.blocks.filter((block) => block.type === 'file')
-            .map((block) => (block.type === 'file' ? block.fileId : '')) ?? [],
-      ),
-    ),
-  ]
+  const files = await materialsOf(course, videoLessons)
 
   return (
     <Page>
@@ -234,10 +234,7 @@ function CourseComplete({ course, moment }: { course: Course; moment: Moment }) 
             <SubmissionStatusBadge status={submission.status} />
             <span className="tabular-nums">{formatScore(attemptScore(last?.review), total)}</span>
             <Link
-              href={at(
-                itemHref(course.slug, { kind: 'assignment', slug: assignment.slug }),
-                moment,
-              )}
+              href={itemHref(course.slug, { kind: 'assignment', slug: assignment.slug })}
               className={buttonVariants({ variant: 'outline' })}
             >
               View feedback
@@ -253,7 +250,7 @@ function CourseComplete({ course, moment }: { course: Course; moment: Moment }) 
               <ItemIcon kind="lesson" format="video" className="size-5 text-muted-foreground" />
               <span className="flex-1 text-sm font-medium">{item.title}</span>
               <Link
-                href={at(itemHref(course.slug, item), moment)}
+                href={itemHref(course.slug, item)}
                 className={buttonVariants({ variant: 'ghost', size: 'icon' })}
                 aria-label={`Play ${item.title}`}
               >
@@ -261,19 +258,27 @@ function CourseComplete({ course, moment }: { course: Course; moment: Moment }) 
               </Link>
             </div>
           ))}
-          {fileIds.map((id) => {
-            const file = getFile(id)
-            return (
-              <FileRow
-                key={id}
-                name={file.name}
-                className="bg-transparent"
-                actions={<DownloadButton fileName={file.name} />}
-              />
-            )
-          })}
+          {files.map((file) => (
+            <FileRow
+              key={file.id}
+              name={file.name}
+              className="bg-transparent"
+              actions={<DownloadButton file={file} />}
+            />
+          ))}
         </div>
       </Section>
     </Page>
   )
+}
+
+/** The files the given lessons hand out, once each. */
+async function materialsOf(course: Course, lessons: PlacedItem[]): Promise<FileAsset[]> {
+  const loaded = await Promise.all(
+    lessons.map((item) => findLesson(course.slug, item.slug, { view: 'learning' })),
+  )
+  const blocks = loaded.flatMap((lesson) => lesson?.published?.blocks ?? [])
+  const ids = [...new Set(blocks.flatMap((block) => (block.type === 'file' ? [block.fileId] : [])))]
+  const files = await Promise.all(ids.map((id) => findFile(id)))
+  return files.filter((file): file is FileAsset => Boolean(file))
 }

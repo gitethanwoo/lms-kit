@@ -3,6 +3,11 @@ import Image from 'next/image'
 import type { ImageAsset } from '@/lms/types'
 import { cn } from '@/lib/utils'
 
+/** Files only some people may open, which the image optimizer can't fetch for them. */
+export function isPrivate(src: string) {
+  return src.startsWith('/api/submission-files/') || src.startsWith('/api/documents/')
+}
+
 /**
  * A photograph in a fixed-ratio frame. `fit="contain"` letterboxes the whole
  * image, as grading and submission views require; `cover` crops for thumbnails.
@@ -43,6 +48,8 @@ export function Photo({
         fill
         sizes={sizes}
         priority={priority}
+        // Handed-in work is private: the browser fetches it with the viewer's session.
+        unoptimized={isPrivate(image.src)}
         className={fit === 'contain' ? 'object-contain' : 'object-cover'}
       />
     </div>

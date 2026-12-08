@@ -2,50 +2,65 @@
 
 import * as React from 'react'
 
+import { Notice } from '@/components/lms/notice'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Textarea } from '@/components/ui/textarea'
 
-/** Invite by email. Sending isn't wired yet, so the popover says so. */
-export function InviteLearners({ courseTitle }: { courseTitle: string }) {
+import { inviteLearnersAction } from './actions'
+
+/**
+ * Invite by email. Invitations are saved to the roster; email isn't connected
+ * yet, so the result says nothing was sent.
+ */
+export function InviteLearners({ courseSlug, courseTitle }: { courseSlug: string; courseTitle: string }) {
+  const [state, formAction, pending] = React.useActionState(inviteLearnersAction, undefined)
   const [emails, setEmails] = React.useState('')
-  const [queued, setQueued] = React.useState<number | null>(null)
+  // The last result stays until it's dismissed; a new submit brings a new one.
+  const [dismissed, setDismissed] = React.useState<typeof state>(undefined)
+  const shown = state === dismissed ? undefined : state
   const count = emails.split(/[\s,;]+/).filter((value) => value.includes('@')).length
 
+  const reset = () => {
+    setDismissed(state)
+    if (state?.done) setEmails('')
+  }
+
   return (
-    <Popover onOpenChange={(open) => !open && setQueued(null)}>
+    <Popover onOpenChange={(open) => !open && shown?.done && reset()}>
       <PopoverTrigger className={buttonVariants({ size: 'lg' })}>Invite learners</PopoverTrigger>
       <PopoverContent align="end" className="w-80 gap-3 p-4">
-        {queued === null ? (
-          <form
-            className="flex flex-col gap-3"
-            onSubmit={(event) => {
-              event.preventDefault()
-              setQueued(count)
-              setEmails('')
-            }}
-          >
+        {shown?.done ? (
+          <div className="flex flex-col gap-3">
+            <p role="status" className="text-sm">
+              {shown.done}
+            </p>
+            <Button variant="outline" className="w-fit" onClick={reset}>
+              Invite more
+            </Button>
+          </div>
+        ) : (
+          <form action={formAction} className="flex flex-col gap-3">
+            <input type="hidden" name="courseSlug" value={courseSlug} />
             <Field>
               <FieldLabel htmlFor="invite-emails">Email addresses</FieldLabel>
               <Textarea
                 id="invite-emails"
+                name="emails"
                 rows={3}
                 value={emails}
+                disabled={pending}
                 onChange={(event) => setEmails(event.target.value)}
                 placeholder="One per line"
               />
               <FieldDescription>They join {courseTitle} when they accept.</FieldDescription>
             </Field>
-            <Button type="submit" disabled={count === 0} className="w-fit">
-              Send {count > 1 ? `${count} invitations` : 'invitation'}
+            {shown?.error && <Notice live tone="warning" title={shown.error} />}
+            <Button type="submit" disabled={count === 0 || pending} className="w-fit">
+              {pending ? 'Saving…' : count > 1 ? `Invite ${count} people` : 'Invite'}
             </Button>
           </form>
-        ) : (
-          <p role="status" className="text-sm">
-            {queued} {queued === 1 ? 'invitation is' : 'invitations are'} ready. Email isn’t connected in this
-            demo, so nothing was sent.
-          </p>
         )}
       </PopoverContent>
     </Popover>

@@ -157,6 +157,17 @@ export interface Config {
   blocks: {};
   collections: {
     users: User;
+    courses: Course;
+    lessons: Lesson;
+    quizzes: Quiz;
+    assignments: Assignment;
+    documents: Document;
+    enrollments: Enrollment;
+    'course-team': CourseTeam;
+    submissions: Submission;
+    'submission-files': SubmissionFile;
+    'quiz-attempts': QuizAttempt;
+    announcements: Announcement;
     media: Media;
     folders: Folder;
     tags: Tag;
@@ -169,6 +180,17 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
+    courses: CoursesSelect<false> | CoursesSelect<true>;
+    lessons: LessonsSelect<false> | LessonsSelect<true>;
+    quizzes: QuizzesSelect<false> | QuizzesSelect<true>;
+    assignments: AssignmentsSelect<false> | AssignmentsSelect<true>;
+    documents: DocumentsSelect<false> | DocumentsSelect<true>;
+    enrollments: EnrollmentsSelect<false> | EnrollmentsSelect<true>;
+    'course-team': CourseTeamSelect<false> | CourseTeamSelect<true>;
+    submissions: SubmissionsSelect<false> | SubmissionsSelect<true>;
+    'submission-files': SubmissionFilesSelect<false> | SubmissionFilesSelect<true>;
+    'quiz-attempts': QuizAttemptsSelect<false> | QuizAttemptsSelect<true>;
+    announcements: AnnouncementsSelect<false> | AnnouncementsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     folders: FoldersSelect<false> | FoldersSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
@@ -237,6 +259,59 @@ export interface User {
   updatedAt: string;
   createdAt: string;
   collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courses".
+ */
+export interface Course {
+  id: number;
+  title: string;
+  slug: string;
+  instructor: number | User;
+  summary?: string | null;
+  outcomes?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  prerequisite?: string | null;
+  cover?: (number | null) | Media;
+  modules?:
+    | {
+        title: string;
+        items?:
+          | (
+              | {
+                  relationTo: 'lessons';
+                  value: number | Lesson;
+                }
+              | {
+                  relationTo: 'quizzes';
+                  value: number | Quiz;
+                }
+              | {
+                  relationTo: 'assignments';
+                  value: number | Assignment;
+                }
+            )[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  changeNote?: string | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -326,6 +401,461 @@ export interface Tag {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lessons".
+ */
+export interface Lesson {
+  id: number;
+  title: string;
+  /**
+   * Filled from the title when left empty.
+   */
+  slug: string;
+  course: number | Course;
+  intro?: string | null;
+  format: 'reading' | 'video';
+  blocks?: (LessonTextBlock | LessonVideoBlock | LessonFileBlock)[] | null;
+  release: {
+    rule: 'immediately' | 'after';
+    after?: (number | null) | Lesson;
+  };
+  completion: 'learner-marks-complete' | 'after-video';
+  transcript?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Archived lessons leave the course. Learners who follow an old link are told why.
+   */
+  archived?: boolean | null;
+  changeNote?: string | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LessonTextBlock".
+ */
+export interface LessonTextBlock {
+  body: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'text';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LessonVideoBlock".
+ */
+export interface LessonVideoBlock {
+  poster: number | Media;
+  durationSeconds: number;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'video';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LessonFileBlock".
+ */
+export interface LessonFileBlock {
+  document: number | Document;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'file';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents".
+ */
+export interface Document {
+  id: number;
+  pages?: number | null;
+  /**
+   * An image of the first page.
+   */
+  preview?: (number | null) | Media;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  _stored?: boolean | null;
+  _transforms?: UploadTransforms;
+  original?: {
+    filename?: string | null;
+    url?: string | null;
+    mimeType?: string | null;
+    filesize?: number | null;
+    width?: number | null;
+    height?: number | null;
+    prefix?: string | null;
+    _objectKey?: string | null;
+    _stored?: boolean | null;
+  };
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quizzes".
+ */
+export interface Quiz {
+  id: number;
+  title: string;
+  /**
+   * Filled from the title when left empty.
+   */
+  slug: string;
+  course: number | Course;
+  attemptsAllowed: number;
+  /**
+   * Correct answers needed to pass.
+   */
+  passMark: number;
+  showExplanations?: boolean | null;
+  questions?:
+    | {
+        label: string;
+        prompt: string;
+        image?: (number | null) | Media;
+        choices?:
+          | {
+              text: string;
+              correct?: boolean | null;
+              id?: string | null;
+            }[]
+          | null;
+        explanation?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "assignments".
+ */
+export interface Assignment {
+  id: number;
+  title: string;
+  /**
+   * Filled from the title when left empty.
+   */
+  slug: string;
+  course: number | Course;
+  prompt: string;
+  /**
+   * For example, "One photograph".
+   */
+  requirement?: string | null;
+  /**
+   * For example, "JPG or PNG".
+   */
+  accepts?: string | null;
+  revisions: 'when-requested' | 'never';
+  dueAt?: string | null;
+  rubric?:
+    | {
+        title: string;
+        points: number;
+        id?: string | null;
+      }[]
+    | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enrollments".
+ */
+export interface Enrollment {
+  id: number;
+  course: number | Course;
+  /**
+   * Empty until an invited person signs up.
+   */
+  learner?: (number | null) | User;
+  /**
+   * Where the invitation went.
+   */
+  email?: string | null;
+  status: 'enrolled' | 'invited';
+  completed?:
+    | (
+        | {
+            relationTo: 'lessons';
+            value: number | Lesson;
+          }
+        | {
+            relationTo: 'quizzes';
+            value: number | Quiz;
+          }
+        | {
+            relationTo: 'assignments';
+            value: number | Assignment;
+          }
+      )[]
+    | null;
+  /**
+   * Where the learner is now.
+   */
+  current?: {
+    item?:
+      | ({
+          relationTo: 'lessons';
+          value: number | Lesson;
+        } | null)
+      | ({
+          relationTo: 'quizzes';
+          value: number | Quiz;
+        } | null)
+      | ({
+          relationTo: 'assignments';
+          value: number | Assignment;
+        } | null);
+    positionSeconds?: number | null;
+  };
+  completedAt?: string | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-team".
+ */
+export interface CourseTeam {
+  id: number;
+  course: number | Course;
+  member: number | User;
+  role: 'instructor' | 'editor' | 'grader';
+  createdBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "submissions".
+ */
+export interface Submission {
+  id: number;
+  assignment: number | Assignment;
+  learner: number | User;
+  status: 'not-started' | 'draft' | 'submitted' | 'revision-requested' | 'resubmitted' | 'graded';
+  /**
+   * Work the learner has saved but not sent.
+   */
+  draft?: {
+    file?: (number | null) | SubmissionFile;
+    note?: string | null;
+    savedAt?: string | null;
+  };
+  attempts?:
+    | {
+        number: number;
+        file: number | SubmissionFile;
+        note?: string | null;
+        submittedAt: string;
+        review?: {
+          reviewer?: (number | null) | User;
+          at?: string | null;
+          outcome?: ('revision-requested' | 'graded') | null;
+          scores?:
+            | {
+                /**
+                 * The rubric row this score is for.
+                 */
+                criterion: string;
+                score: number;
+                id?: string | null;
+              }[]
+            | null;
+          feedback?: string | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * An individual deadline for this learner.
+   */
+  extension?: {
+    until?: string | null;
+    reason?: string | null;
+    grantedBy?: (number | null) | User;
+  };
+  createdBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "submission-files".
+ */
+export interface SubmissionFile {
+  id: number;
+  /**
+   * What the photograph shows.
+   */
+  alt?: string | null;
+  owner?: (number | null) | User;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  _stored?: boolean | null;
+  _transforms?: UploadTransforms;
+  original?: {
+    filename?: string | null;
+    url?: string | null;
+    mimeType?: string | null;
+    filesize?: number | null;
+    width?: number | null;
+    height?: number | null;
+    prefix?: string | null;
+    _objectKey?: string | null;
+    _stored?: boolean | null;
+  };
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-attempts".
+ */
+export interface QuizAttempt {
+  id: number;
+  quiz: number | Quiz;
+  learner: number | User;
+  number: number;
+  /**
+   * The chosen choice for each question, by position; null when unanswered.
+   */
+  answers:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  submittedAt?: string | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "announcements".
+ */
+export interface Announcement {
+  id: number;
+  subject: string;
+  course: number | Course;
+  message: string;
+  audience: 'all-enrolled';
+  linkedAssignment?: (number | null) | Assignment;
+  postedAt?: string | null;
+  createdBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -351,6 +881,50 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'courses';
+        value: number | Course;
+      } | null)
+    | ({
+        relationTo: 'lessons';
+        value: number | Lesson;
+      } | null)
+    | ({
+        relationTo: 'quizzes';
+        value: number | Quiz;
+      } | null)
+    | ({
+        relationTo: 'assignments';
+        value: number | Assignment;
+      } | null)
+    | ({
+        relationTo: 'documents';
+        value: number | Document;
+      } | null)
+    | ({
+        relationTo: 'enrollments';
+        value: number | Enrollment;
+      } | null)
+    | ({
+        relationTo: 'course-team';
+        value: number | CourseTeam;
+      } | null)
+    | ({
+        relationTo: 'submissions';
+        value: number | Submission;
+      } | null)
+    | ({
+        relationTo: 'submission-files';
+        value: number | SubmissionFile;
+      } | null)
+    | ({
+        relationTo: 'quiz-attempts';
+        value: number | QuizAttempt;
+      } | null)
+    | ({
+        relationTo: 'announcements';
+        value: number | Announcement;
       } | null)
     | ({
         relationTo: 'media';
@@ -441,6 +1015,356 @@ export interface UsersSelect<T extends boolean = true> {
   updatedBy?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courses_select".
+ */
+export interface CoursesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  instructor?: T;
+  summary?: T;
+  outcomes?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  prerequisite?: T;
+  cover?: T;
+  modules?:
+    | T
+    | {
+        title?: T;
+        items?: T;
+        id?: T;
+      };
+  changeNote?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lessons_select".
+ */
+export interface LessonsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  course?: T;
+  intro?: T;
+  format?: T;
+  blocks?:
+    | T
+    | {
+        text?: T | LessonTextBlockSelect<T>;
+        video?: T | LessonVideoBlockSelect<T>;
+        file?: T | LessonFileBlockSelect<T>;
+      };
+  release?:
+    | T
+    | {
+        rule?: T;
+        after?: T;
+      };
+  completion?: T;
+  transcript?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  archived?: T;
+  changeNote?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LessonTextBlock_select".
+ */
+export interface LessonTextBlockSelect<T extends boolean = true> {
+  body?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LessonVideoBlock_select".
+ */
+export interface LessonVideoBlockSelect<T extends boolean = true> {
+  poster?: T;
+  durationSeconds?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LessonFileBlock_select".
+ */
+export interface LessonFileBlockSelect<T extends boolean = true> {
+  document?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quizzes_select".
+ */
+export interface QuizzesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  course?: T;
+  attemptsAllowed?: T;
+  passMark?: T;
+  showExplanations?: T;
+  questions?:
+    | T
+    | {
+        label?: T;
+        prompt?: T;
+        image?: T;
+        choices?:
+          | T
+          | {
+              text?: T;
+              correct?: T;
+              id?: T;
+            };
+        explanation?: T;
+        id?: T;
+      };
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "assignments_select".
+ */
+export interface AssignmentsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  course?: T;
+  prompt?: T;
+  requirement?: T;
+  accepts?: T;
+  revisions?: T;
+  dueAt?: T;
+  rubric?:
+    | T
+    | {
+        title?: T;
+        points?: T;
+        id?: T;
+      };
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents_select".
+ */
+export interface DocumentsSelect<T extends boolean = true> {
+  pages?: T;
+  preview?: T;
+  prefix?: T;
+  _objectKey?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  _stored?: T;
+  _transforms?: T;
+  original?:
+    | T
+    | {
+        filename?: T;
+        url?: T;
+        mimeType?: T;
+        filesize?: T;
+        width?: T;
+        height?: T;
+        prefix?: T;
+        _objectKey?: T;
+        _stored?: T;
+      };
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enrollments_select".
+ */
+export interface EnrollmentsSelect<T extends boolean = true> {
+  course?: T;
+  learner?: T;
+  email?: T;
+  status?: T;
+  completed?: T;
+  current?:
+    | T
+    | {
+        item?: T;
+        positionSeconds?: T;
+      };
+  completedAt?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-team_select".
+ */
+export interface CourseTeamSelect<T extends boolean = true> {
+  course?: T;
+  member?: T;
+  role?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "submissions_select".
+ */
+export interface SubmissionsSelect<T extends boolean = true> {
+  assignment?: T;
+  learner?: T;
+  status?: T;
+  draft?:
+    | T
+    | {
+        file?: T;
+        note?: T;
+        savedAt?: T;
+      };
+  attempts?:
+    | T
+    | {
+        number?: T;
+        file?: T;
+        note?: T;
+        submittedAt?: T;
+        review?:
+          | T
+          | {
+              reviewer?: T;
+              at?: T;
+              outcome?: T;
+              scores?:
+                | T
+                | {
+                    criterion?: T;
+                    score?: T;
+                    id?: T;
+                  };
+              feedback?: T;
+            };
+        id?: T;
+      };
+  extension?:
+    | T
+    | {
+        until?: T;
+        reason?: T;
+        grantedBy?: T;
+      };
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "submission-files_select".
+ */
+export interface SubmissionFilesSelect<T extends boolean = true> {
+  alt?: T;
+  owner?: T;
+  prefix?: T;
+  _objectKey?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  _stored?: T;
+  _transforms?: T;
+  original?:
+    | T
+    | {
+        filename?: T;
+        url?: T;
+        mimeType?: T;
+        filesize?: T;
+        width?: T;
+        height?: T;
+        prefix?: T;
+        _objectKey?: T;
+        _stored?: T;
+      };
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-attempts_select".
+ */
+export interface QuizAttemptsSelect<T extends boolean = true> {
+  quiz?: T;
+  learner?: T;
+  number?: T;
+  answers?: T;
+  submittedAt?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "announcements_select".
+ */
+export interface AnnouncementsSelect<T extends boolean = true> {
+  subject?: T;
+  course?: T;
+  message?: T;
+  audience?: T;
+  linkedAssignment?: T;
+  postedAt?: T;
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -592,7 +1516,22 @@ export interface CollectionsWidget {
 export interface CollectionQueryWidget {
   data?: {
     title?: string | null;
-    relatedCollection: 'users' | 'media' | 'folders' | 'tags';
+    relatedCollection:
+      | 'users'
+      | 'courses'
+      | 'lessons'
+      | 'quizzes'
+      | 'assignments'
+      | 'documents'
+      | 'enrollments'
+      | 'course-team'
+      | 'submissions'
+      | 'submission-files'
+      | 'quiz-attempts'
+      | 'announcements'
+      | 'media'
+      | 'folders'
+      | 'tags';
     where?:
       | {
           [k: string]: unknown;
@@ -614,7 +1553,25 @@ export interface CollectionQueryWidget {
  */
 export interface ActivityWidget {
   data?: {
-    excludedCollections?: ('users' | 'media' | 'folders' | 'tags')[] | null;
+    excludedCollections?:
+      | (
+          | 'users'
+          | 'courses'
+          | 'lessons'
+          | 'quizzes'
+          | 'assignments'
+          | 'documents'
+          | 'enrollments'
+          | 'course-team'
+          | 'submissions'
+          | 'submission-files'
+          | 'quiz-attempts'
+          | 'announcements'
+          | 'media'
+          | 'folders'
+          | 'tags'
+        )[]
+      | null;
   };
   width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
 }
@@ -624,7 +1581,7 @@ export interface ActivityWidget {
  */
 export interface UploadDropzoneWidget {
   data?: {
-    excludedCollections?: 'media'[] | null;
+    excludedCollections?: ('documents' | 'submission-files' | 'media')[] | null;
   };
   width: 'x-small' | 'small' | 'medium' | 'large' | 'x-large' | 'full';
 }

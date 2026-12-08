@@ -7,22 +7,25 @@ export function ChoiceCard({
   title,
   description,
   children,
+  disabled,
   className,
 }: {
   value: string
   title: React.ReactNode
   description?: React.ReactNode
   children?: React.ReactNode
+  disabled?: boolean
   className?: string
 }) {
   return (
     <label
       className={cn(
         'flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-muted/40',
+        disabled && 'cursor-not-allowed opacity-60 hover:bg-transparent',
         className,
       )}
     >
-      <RadioGroupItem value={value} className="mt-0.5" />
+      <RadioGroupItem value={value} disabled={disabled} className="mt-0.5" />
       <span className="flex min-w-0 flex-col gap-1">
         <span className="text-sm font-medium">{title}</span>
         {description && <span className="text-sm text-muted-foreground">{description}</span>}

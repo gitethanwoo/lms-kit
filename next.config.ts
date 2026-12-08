@@ -8,14 +8,14 @@ const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  experimental: {
+    // Learners hand in photographs through server actions.
+    serverActions: { bodySizeLimit: '20mb' },
+  },
   images: {
     localPatterns: [
       {
         pathname: '/api/media/file/**',
-      },
-      // Demo photographs for the screens, until media comes from Payload.
-      {
-        pathname: '/demo/**',
       },
     ],
   },

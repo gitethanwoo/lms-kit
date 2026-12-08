@@ -7,10 +7,11 @@ import * as React from 'react'
 import { Notice } from '@/components/lms/notice'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Field, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Textarea } from '@/components/ui/textarea'
+
+import { grantExtensionAction } from './actions'
 
 function dateLabel(day: string, time: string) {
   const weekday = new Date(`${day}T12:00:00`).toLocaleDateString('en-US', {
@@ -26,36 +27,46 @@ function dateLabel(day: string, time: string) {
  * the instructor picks the day.
  */
 export function ExtensionForm({
+  courseSlug,
+  learnerId,
+  assignmentId,
   learnerFirstName,
   courseDeadlineLabel,
   courseDeadlineDay,
   deadlineTime,
   initialDay,
   initialReason,
+  extended,
   backHref,
 }: {
+  courseSlug: string
+  learnerId: string
+  assignmentId: string
   learnerFirstName: string
   courseDeadlineLabel: string
   courseDeadlineDay: string
   deadlineTime: string
   initialDay: string
   initialReason: string
+  /** An extension is already in place; the form changes it. */
+  extended: boolean
   backHref: string
 }) {
+  const [state, formAction, pending] = React.useActionState(grantExtensionAction, undefined)
   const [day, setDay] = React.useState(initialDay)
   const [open, setOpen] = React.useState(false)
   const [reason, setReason] = React.useState(initialReason)
-  const [notify, setNotify] = React.useState(true)
-  const [granted, setGranted] = React.useState(false)
+  const granted = Boolean(state?.done)
+  // The page re-renders with the new extension; keep the wording from before it.
+  const [wasExtended] = React.useState(extended)
 
   return (
-    <form
-      className="flex flex-col gap-6"
-      onSubmit={(event) => {
-        event.preventDefault()
-        setGranted(true)
-      }}
-    >
+    <form action={formAction} className="flex flex-col gap-6">
+      <input type="hidden" name="courseSlug" value={courseSlug} />
+      <input type="hidden" name="learnerId" value={learnerId} />
+      <input type="hidden" name="assignmentId" value={assignmentId} />
+      <input type="hidden" name="day" value={day} />
+
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">Course deadline</span>
         <span>{courseDeadlineLabel}</span>
@@ -66,8 +77,12 @@ export function ExtensionForm({
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger
             id="individual-deadline"
-            disabled={granted}
-            className={buttonVariants({ variant: 'outline', size: 'lg', className: 'w-full max-w-xs justify-between font-normal' })}
+            disabled={granted || pending}
+            className={buttonVariants({
+              variant: 'outline',
+              size: 'lg',
+              className: 'w-full max-w-xs justify-between font-normal',
+            })}
           >
             {dateLabel(day, deadlineTime)}
             <CalendarIcon className="text-muted-foreground" />
@@ -92,38 +107,33 @@ export function ExtensionForm({
         <FieldLabel htmlFor="extension-reason">Reason</FieldLabel>
         <Textarea
           id="extension-reason"
+          name="reason"
           rows={3}
+          maxLength={200}
           value={reason}
-          disabled={granted}
+          disabled={granted || pending}
           onChange={(event) => setReason(event.target.value)}
         />
+        <FieldDescription>
+          {learnerFirstName} sees the new deadline on the assignment. Email isn’t connected yet,
+          so no message is sent.
+        </FieldDescription>
       </Field>
 
-      <Field orientation="horizontal">
-        <Checkbox
-          id="notify-learner"
-          checked={notify}
-          disabled={granted}
-          onCheckedChange={(checked) => setNotify(checked === true)}
-        />
-        <FieldLabel htmlFor="notify-learner" className="font-normal">
-          Notify {learnerFirstName}
-        </FieldLabel>
-      </Field>
+      {state?.error && <Notice live tone="warning" title={state.error} />}
 
       {granted ? (
         <div className="flex flex-col gap-3">
-          <Notice live tone="success" title="Extension granted">
-            {learnerFirstName}’s deadline is now {dateLabel(day, deadlineTime)}.
-            {notify && ` ${learnerFirstName} will be told when email is connected.`}
+          <Notice live tone="success" title={wasExtended ? 'Extension updated' : 'Extension granted'}>
+            {state?.done}
           </Notice>
           <Link href={backHref} className={buttonVariants({ variant: 'outline', className: 'w-fit' })}>
             Back to roster
           </Link>
         </div>
       ) : (
-        <Button type="submit" size="lg" className="w-fit">
-          Grant extension
+        <Button type="submit" size="lg" className="w-fit" disabled={pending}>
+          {pending ? 'Saving…' : wasExtended ? 'Update extension' : 'Grant extension'}
         </Button>
       )}
     </form>

@@ -8,24 +8,39 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
 
+import { ActionMessage } from './action-message'
+import { idle } from './action-state'
+import { resolveConflictAction } from './actions'
+
 /** 31 · Resolve overlapping edits by writing one paragraph from both versions. */
 export function ConflictResolver({
+  courseSlug,
+  lessonSlug,
+  theirVersionId,
   yours,
   theirs,
   otherFirstName,
   suggested,
   lessonHref,
 }: {
+  courseSlug: string
+  lessonSlug: string
+  /** The save being resolved; saving fails if the lesson changed again since. */
+  theirVersionId: string
   yours: string
   theirs: string
   otherFirstName: string
-  suggested: string
+  suggested?: string
   lessonHref: string
 }) {
-  const [resolved, setResolved] = React.useState(suggested)
+  const [resolved, setResolved] = React.useState(suggested ?? yours)
+  const [state, action, pending] = React.useActionState(resolveConflictAction, idle)
 
   return (
-    <div className="flex flex-col gap-8">
+    <form action={action} className="flex flex-col gap-8">
+      <input type="hidden" name="course" value={courseSlug} />
+      <input type="hidden" name="lesson" value={lessonSlug} />
+      <input type="hidden" name="theirVersion" value={theirVersionId} />
       <div className="grid gap-4 md:grid-cols-2">
         <Version heading="Your draft" text={yours} onUse={() => setResolved(yours)} useLabel="Use your draft" />
         <Version
@@ -39,26 +54,27 @@ export function ConflictResolver({
         <FieldLabel htmlFor="resolved-paragraph">Resolved paragraph</FieldLabel>
         <Textarea
           id="resolved-paragraph"
+          name="text"
           value={resolved}
           rows={3}
+          required
           onChange={(event) => setResolved(event.target.value)}
           className="text-base"
         />
-        <FieldDescription>This replaces both versions in the draft. Learners see it after you publish.</FieldDescription>
+        <FieldDescription>
+          This replaces both versions in the draft. Learners see it after the lesson is published.
+        </FieldDescription>
       </Field>
+      <ActionMessage state={state} />
       <PageActions>
         <Link href={lessonHref} className={buttonVariants({ variant: 'ghost', size: 'lg' })}>
           Cancel
         </Link>
-        <Link
-          href={lessonHref}
-          aria-disabled={!resolved.trim()}
-          className={buttonVariants({ size: 'lg', className: !resolved.trim() ? 'pointer-events-none opacity-50' : undefined })}
-        >
-          Save resolved draft
-        </Link>
+        <Button type="submit" size="lg" disabled={pending || !resolved.trim()}>
+          {pending ? 'Saving…' : 'Save resolved draft'}
+        </Button>
       </PageActions>
-    </div>
+    </form>
   )
 }
 
@@ -77,7 +93,7 @@ function Version({
     <section className="flex flex-col gap-3 rounded-lg border p-4">
       <h2 className="text-sm font-medium text-muted-foreground">{heading}</h2>
       <p className="flex-1 text-base">{text}</p>
-      <Button variant="outline" size="sm" className="w-fit" onClick={onUse}>
+      <Button type="button" variant="outline" size="sm" className="w-fit" onClick={onUse}>
         {useLabel}
       </Button>
     </section>

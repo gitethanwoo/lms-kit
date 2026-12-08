@@ -1,27 +1,7 @@
-import type { Moment } from '@/lms/demo/moments'
-import {
-  findOutlineItem,
-  getPerson,
-  learnerItems,
-  listCourses,
-  listRoster,
-  lockReason,
-  type PlacedItem,
-} from '@/lms/queries'
-import type { Course, LearnerProgress, OutlineItem } from '@/lms/types'
+import { findPerson, learnerItems, lockReason, outlineItems, type PlacedItem } from '@/lms/queries'
+import type { Course, LearnerProgress, OutlineItem, Person, QuizQuestion } from '@/lms/types'
 
 /** Learner-side helpers built on the shared queries. */
-
-export const LEARNER_ID = 'maya-chen'
-
-/** Adds `?moment=` (and any extra params) to a learner link so the demo stays coherent. */
-export function at(href: string, moment: Moment, extra: Record<string, string> = {}) {
-  const [path, query] = href.split('?')
-  const search = new URLSearchParams(query)
-  search.set('moment', moment)
-  for (const [key, value] of Object.entries(extra)) search.set(key, value)
-  return `${path}?${search.toString()}`
-}
 
 export function itemHref(courseSlug: string, item: Pick<OutlineItem, 'kind' | 'slug'>) {
   const base = `/learning/${courseSlug}`
@@ -36,19 +16,21 @@ export function openLabel(item: Pick<OutlineItem, 'kind'>) {
   return 'Open lesson'
 }
 
-/** Courses Maya is enrolled in. */
-export function enrolledCourses(moment: Moment): Course[] {
-  return listCourses({ moment }).filter(
-    (course) =>
-      course.state === 'published' &&
-      listRoster(course.slug).some(
-        (enrollment) => enrollment.learnerId === LEARNER_ID && enrollment.status === 'enrolled',
-      ),
+/** The course's instructor, or a stand-in when the account is gone. */
+export async function instructorOf(course: Course): Promise<Person> {
+  return (
+    (await findPerson(course.instructorId)) ?? {
+      id: '',
+      name: 'Your instructor',
+      firstName: 'your instructor',
+      initials: '?',
+    }
   )
 }
 
-export function instructorOf(course: Course) {
-  return getPerson(course.instructorId)
+/** A person's name, or a neutral word when the account is gone. */
+export async function nameOf(personId: string) {
+  return (await findPerson(personId))?.name ?? 'Your instructor'
 }
 
 export type ItemProgress = 'completed' | 'current' | 'locked' | 'open'
@@ -66,33 +48,27 @@ export function itemProgress(
 
 /** The next item a learner can see after `slug`, archived items skipped. */
 export function nextLearnerItem(course: Course, slug: string): PlacedItem | undefined {
-  const all = course.modules.flatMap((module) =>
-    module.items.map((item) => ({
-      ...item,
-      moduleTitle: module.title,
-      moduleNumber: module.number,
-    })),
-  )
+  const all = outlineItems(course)
   const index = all.findIndex((item) => item.slug === slug)
   return all.slice(index + 1).find((item) => item.state === 'published')
 }
 
-/** Where Maya is: the current item, else the first item she hasn't completed. */
+/** Where the learner is: the current item, else the first item they haven't completed. */
 export function currentItem(course: Course, progress: LearnerProgress) {
-  if (progress.current) return findOutlineItem(course, progress.current.slug)
-  return learnerItems(course).find((item) => !progress.completed.includes(item.slug))
+  const items = learnerItems(course)
+  const current = progress.current && items.find((item) => item.slug === progress.current?.slug)
+  return current ?? items.find((item) => !progress.completed.includes(item.slug))
 }
 
-/**
- * The demo moment that follows finishing an item, so "Complete lesson" moves
- * the journey forward. Unknown items keep the current moment.
- */
-export function momentAfterCompleting(slug: string, moment: Moment): Moment {
-  const next: Record<string, Moment> = {
-    'getting-started': 'watching',
-    'finding-light': 'quiz',
-    'reading-light': 'quiz-done',
-    'working-with-shadow': 'drafting',
-  }
-  return next[slug] ?? moment
+/** A quiz question as the learner sees it while answering: no answer key, no explanation. */
+export type OpenQuestion = Omit<QuizQuestion, 'correct' | 'explanation'>
+
+export function openQuestions(questions: QuizQuestion[]): OpenQuestion[] {
+  return questions.map(({ id, label, prompt, image, choices }) => ({
+    id,
+    label,
+    prompt,
+    image,
+    choices,
+  }))
 }

@@ -1,0 +1,32 @@
+'use client'
+
+import * as React from 'react'
+
+import { Button } from '@/components/ui/button'
+
+import { ActionMessage } from './action-message'
+import { idle } from './action-state'
+import { publishAssignmentAction } from './actions'
+
+/** 30 · Publishes the assignment's draft, rubric included. */
+export function PublishAssignmentButton({
+  courseSlug,
+  assignmentSlug,
+  children,
+}: {
+  courseSlug: string
+  assignmentSlug: string
+  children: React.ReactNode
+}) {
+  const [state, action, pending] = React.useActionState(publishAssignmentAction, idle)
+  return (
+    <form action={action} className="flex flex-wrap items-center justify-end gap-3">
+      <input type="hidden" name="course" value={courseSlug} />
+      <input type="hidden" name="assignment" value={assignmentSlug} />
+      <ActionMessage state={state} />
+      <Button type="submit" size="lg" disabled={pending}>
+        {pending ? 'Publishing…' : children}
+      </Button>
+    </form>
+  )
+}

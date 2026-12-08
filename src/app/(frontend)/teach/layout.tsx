@@ -1,9 +1,12 @@
 import { AppShell } from '@/components/shell/app-shell'
-import { getPersona } from '@/lms/queries'
+import { shellProps } from '@/components/shell/shell-props'
+import { requireTeacher } from '@/lms/viewer'
 
-export default function TeachLayout({ children }: { children: React.ReactNode }) {
+/** The instructor workspace: for people who teach at least one course. */
+export default async function TeachLayout({ children }: { children: React.ReactNode }) {
+  const viewer = await requireTeacher()
   return (
-    <AppShell role="instructor" viewer={getPersona('instructor')}>
+    <AppShell role="instructor" {...shellProps(viewer)}>
       {children}
     </AppShell>
   )

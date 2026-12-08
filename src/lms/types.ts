@@ -1,9 +1,11 @@
 /**
  * Domain types for the Folio screens.
  *
- * The screens read these shapes through `@/lms/queries`. Today the queries
- * return demo data; when the Payload collections land, the queries change and
- * the screens don't.
+ * The screens read these shapes through `@/lms/queries`, which builds them from
+ * the Payload collections. Ids are Payload document ids as strings; courses and
+ * their content are addressed by slug in URLs.
+ *
+ * Dates are ISO strings in UTC. `@/lms/format` shows them in the app's time zone.
  */
 
 export type Role = 'instructor' | 'learner'
@@ -26,9 +28,10 @@ export type ImageAsset = {
 export type FileAsset = {
   id: string
   name: string
-  pages: number
-  /** Worksheet look, used by the document thumbnail. */
-  variant: 'v1' | 'v2'
+  url: string
+  pages?: number
+  /** An image of the first page, when one was uploaded. */
+  preview?: ImageAsset
 }
 
 export type PublishState = 'draft' | 'published' | 'archived'
@@ -38,6 +41,7 @@ export type ItemKind = 'lesson' | 'quiz' | 'assignment'
 export type LessonFormat = 'video' | 'reading'
 
 export type OutlineItem = {
+  id: string
   slug: string
   title: string
   kind: ItemKind
@@ -46,6 +50,8 @@ export type OutlineItem = {
   state: PublishState
   /** A published item with unpublished edits. */
   hasDraft?: boolean
+  /** Lessons only: the lesson that must be completed first. */
+  releaseAfter?: string
 }
 
 export type Module = {
@@ -56,6 +62,7 @@ export type Module = {
 }
 
 export type Course = {
+  id: string
   slug: string
   title: string
   instructorId: string
@@ -64,6 +71,9 @@ export type Course = {
   prerequisite: string
   cover?: ImageAsset
   state: 'draft' | 'published'
+  /** Published, with outline or page edits waiting to be published. */
+  hasDraft?: boolean
+  updatedAt: string
   /** Lesson the instructor edited last, for "Continue editing". */
   lastEditedLesson?: string
   /** Outline changes waiting to be published. */
@@ -79,6 +89,7 @@ export type LessonBlock =
 export type ReleaseRule = { type: 'immediately' } | { type: 'after'; lessonSlug: string }
 
 export type Lesson = {
+  id: string
   slug: string
   courseSlug: string
   title: string
@@ -91,6 +102,7 @@ export type Lesson = {
   release: ReleaseRule
   completion: 'learner-marks-complete' | 'after-video'
   transcript?: string[]
+  archived?: boolean
 }
 
 export type RubricCriterion = { id: string; title: string; points: number }
@@ -102,6 +114,7 @@ export type AssignmentVersion = {
 }
 
 export type Assignment = {
+  id: string
   slug: string
   courseSlug: string
   title: string
@@ -109,7 +122,8 @@ export type Assignment = {
   requirement: string
   accepts: string
   revisions: 'when-requested' | 'never'
-  dueAt: string
+  dueAt?: string
+  /** The published rubric, then a newer draft if there is one. */
   versions: AssignmentVersion[]
 }
 
@@ -124,6 +138,7 @@ export type QuizQuestion = {
 }
 
 export type Quiz = {
+  id: string
   slug: string
   courseSlug: string
   title: string
@@ -134,6 +149,7 @@ export type Quiz = {
 }
 
 export type QuizAttempt = {
+  id: string
   quizSlug: string
   learnerId: string
   number: number
@@ -141,7 +157,7 @@ export type QuizAttempt = {
   submittedAt?: string
 }
 
-export type SubmissionFile = { name: string; image: ImageAsset }
+export type SubmissionFile = { id: string; name: string; image: ImageAsset }
 
 export type Review = {
   reviewerId: string
@@ -173,8 +189,11 @@ export type SubmissionStatus =
   | 'missing'
 
 export type Submission = {
-  id: string
+  /** Empty until the learner first saves or sends work, or gets an extension. */
+  id?: string
+  assignmentId: string
   assignmentSlug: string
+  courseSlug: string
   learnerId: string
   status: SubmissionStatus
   /** Unsent work, kept while the learner prepares it. */
@@ -182,10 +201,14 @@ export type Submission = {
   attempts: Attempt[]
   /** Individual deadline, when an extension was granted. */
   extendedTo?: string
+  extensionReason?: string
 }
 
 export type Enrollment = {
-  learnerId: string
+  id: string
+  /** Empty for an invitation to someone who hasn't signed up yet. */
+  learnerId?: string
+  email?: string
   courseSlug: string
   status: 'enrolled' | 'invited'
 }
@@ -217,13 +240,30 @@ export type Announcement = {
 }
 
 export type LessonRevision = {
+  /** The Payload version id. */
   id: string
   lessonSlug: string
   label: string
-  authorId: string
+  authorId?: string
   at: string
   kind: 'draft' | 'published' | 'earlier'
-  fileId: string
+  /** The worksheet this version links to, if any. */
+  fileId?: string
+  blocks: LessonBlock[]
+  intro: string
 }
 
 export type GradeEvent = { at: string; label: string; detail: string }
+
+/** Two people saved the same lesson one after the other with different text. */
+export type EditConflict = {
+  lessonSlug: string
+  otherAuthorId: string
+  yours: string
+  theirs: string
+  /** A merged suggestion, when one is available. */
+  suggested?: string
+  /** The versions compared. */
+  yourVersionId: string
+  theirVersionId: string
+}

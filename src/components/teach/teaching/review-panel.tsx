@@ -1,53 +1,80 @@
 'use client'
 
-import Link from 'next/link'
 import * as React from 'react'
 
 import { Notice } from '@/components/lms/notice'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
-import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/components/ui/input-group'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from '@/components/ui/input-group'
 import { Textarea } from '@/components/ui/textarea'
 import type { RubricCriterion } from '@/lms/types'
+
+import { reviewSubmissionAction } from './actions'
 
 type Outcome = 'revision-requested' | 'graded'
 
 /**
- * Rubric scores and feedback for one attempt. Nothing is saved yet: the
- * actions confirm locally and link to where the demo goes next.
+ * Rubric scores and feedback for the latest attempt. Requesting a revision
+ * needs feedback; returning a grade needs a score on every rubric row.
  */
 export function ReviewPanel({
+  submissionId,
   mode,
   criteria,
   initialScores = {},
   initialFeedback = '',
-  learnerFirstName,
-  next,
 }: {
+  submissionId: string
   /** `review`: first look, revision is the main action. `grade`: a resubmission. */
   mode: 'review' | 'grade'
   criteria: RubricCriterion[]
   initialScores?: Record<string, number>
   initialFeedback?: string
-  learnerFirstName: string
-  next: Record<Outcome, { queue: string; learner: string }>
 }) {
+  const [state, formAction, pending] = React.useActionState(reviewSubmissionAction, undefined)
   const [scores, setScores] = React.useState<Record<string, string>>(() =>
-    Object.fromEntries(criteria.map((criterion) => [criterion.id, initialScores[criterion.id]?.toString() ?? ''])),
+    Object.fromEntries(
+      criteria.map((criterion) => [criterion.id, initialScores[criterion.id]?.toString() ?? '']),
+    ),
   )
   const [feedback, setFeedback] = React.useState(initialFeedback)
-  const [done, setDone] = React.useState<Outcome | null>(null)
+  const [sending, setSending] = React.useState<Outcome | null>(null)
 
   const max = criteria.reduce((sum, criterion) => sum + criterion.points, 0)
   const values = criteria.map((criterion) => Number.parseInt(scores[criterion.id] ?? '', 10))
-  const complete = values.every((value, index) => Number.isFinite(value) && value >= 0 && value <= criteria[index].points)
+  const complete = values.every(
+    (value, index) => Number.isFinite(value) && value >= 0 && value <= criteria[index].points,
+  )
   const total = complete ? values.reduce((sum, value) => sum + value, 0) : undefined
   const hasFeedback = feedback.trim().length > 0
-  const locked = done !== null
+
+  const submitButton = (outcome: Outcome, label: string, props: React.ComponentProps<typeof Button>) => (
+    <Button
+      type="submit"
+      name="outcome"
+      value={outcome}
+      size="lg"
+      disabled={pending || (outcome === 'graded' ? !complete : !hasFeedback)}
+      onClick={() => setSending(outcome)}
+      {...props}
+    >
+      {pending && sending === outcome
+        ? outcome === 'graded'
+          ? 'Returning grade…'
+          : 'Sending…'
+        : label}
+    </Button>
+  )
 
   return (
-    <form className="flex flex-col gap-8" onSubmit={(event) => event.preventDefault()}>
-      <fieldset className="flex flex-col gap-3" disabled={locked}>
+    <form action={formAction} className="flex flex-col gap-8">
+      <input type="hidden" name="submissionId" value={submissionId} />
+      <fieldset className="flex flex-col gap-3" disabled={pending}>
         <legend className="mb-3 text-base font-semibold">Rubric</legend>
         <div className="divide-y rounded-lg border">
           {criteria.map((criterion) => {
@@ -60,13 +87,17 @@ export function ReviewPanel({
                 <InputGroup className="w-24">
                   <InputGroupInput
                     id={id}
+                    name={`score:${criterion.id}`}
                     inputMode="numeric"
                     type="number"
                     min={0}
                     max={criterion.points}
+                    step={1}
                     placeholder="—"
                     value={scores[criterion.id]}
-                    onChange={(event) => setScores((current) => ({ ...current, [criterion.id]: event.target.value }))}
+                    onChange={(event) =>
+                      setScores((current) => ({ ...current, [criterion.id]: event.target.value }))
+                    }
                     className="text-right tabular-nums"
                   />
                   <InputGroupAddon align="inline-end">
@@ -91,51 +122,31 @@ export function ReviewPanel({
         </FieldLabel>
         <Textarea
           id="feedback"
+          name="feedback"
           rows={5}
           value={feedback}
-          disabled={locked}
+          disabled={pending}
           onChange={(event) => setFeedback(event.target.value)}
         />
       </Field>
 
-      {done ? (
-        <div className="flex flex-col gap-3">
-          <Notice
-            live
-            tone="success"
-            title={done === 'graded' ? `Grade returned: ${total} / ${max}` : 'Revision requested'}
-          >
-            {done === 'graded'
-              ? `${learnerFirstName} can now read the grade and your feedback.`
-              : `${learnerFirstName} can now read your feedback and send a revision.`}
-          </Notice>
-          <div className="flex flex-wrap gap-2">
-            <Link href={next[done].queue} className={buttonVariants({ variant: 'outline' })}>
-              Back to queue
-            </Link>
-            <Link href={next[done].learner} className={buttonVariants({ variant: 'ghost' })}>
-              See {learnerFirstName}’s view
-            </Link>
-          </div>
-        </div>
-      ) : mode === 'review' ? (
+      {state?.error && <Notice live tone="warning" title={state.error} />}
+
+      {mode === 'review' ? (
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="lg" disabled={!hasFeedback} onClick={() => setDone('revision-requested')}>
-            Request revision
-          </Button>
-          <Button size="lg" variant="outline" disabled={!complete} onClick={() => setDone('graded')}>
-            Return grade
-          </Button>
+          {submitButton('revision-requested', 'Request revision', {})}
+          {submitButton('graded', 'Return grade', { variant: 'outline' })}
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="lg" disabled={!complete} onClick={() => setDone('graded')}>
-            Return grade
-          </Button>
-          <Button size="lg" variant="ghost" disabled={!hasFeedback} onClick={() => setDone('revision-requested')}>
-            Request another revision
-          </Button>
+          {submitButton('graded', 'Return grade', {})}
+          {submitButton('revision-requested', 'Request another revision', { variant: 'ghost' })}
         </div>
+      )}
+      {!complete && !hasFeedback && (
+        <p className="-mt-5 text-sm text-muted-foreground">
+          Write feedback to request a revision, or score every row to return a grade.
+        </p>
       )}
     </form>
   )

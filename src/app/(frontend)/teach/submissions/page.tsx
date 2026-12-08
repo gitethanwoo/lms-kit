@@ -6,29 +6,36 @@ import { PersonName } from '@/components/lms/person-avatar'
 import { SubmissionStatusBadge } from '@/components/lms/status-badge'
 import { Page, PageHeader } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
-import { courseSubmissions, teachingCourse, withMoment } from '@/components/teach/teaching/data'
+import { CourseSwitcher } from '@/components/teach/teaching/course-switcher'
+import { courseSubmissions, teachingWorkspace } from '@/components/teach/teaching/data'
+import { withCourse } from '@/components/teach/teaching/links'
+import { NoAccess } from '@/components/teach/teaching/no-access'
 import { UrlSelect } from '@/components/teach/teaching/url-select'
 import { buttonVariants } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDateTime } from '@/lms/format'
-import { momentFrom, param, type ScreenProps } from '@/lms/page-props'
+import { param, type ScreenProps } from '@/lms/page-props'
 import { attemptLabel, latestAttempt, needsReview } from '@/lms/queries'
 import { cn } from '@/lib/utils'
 
 /** 20 · Triage submissions: work waiting for review, newest first. */
 export default async function SubmissionsPage({ searchParams }: ScreenProps) {
   const query = await searchParams
-  const moment = await momentFrom(searchParams)
+  const { courses, course } = await teachingWorkspace(param(query.course), 'grade')
+  if (!course) return <NoAccess crumb="Submissions" need="grade" />
+
   const tab = param(query.tab) === 'returned' ? 'returned' : 'review'
   const attempts = param(query.attempts) ?? 'all'
-  const course = teachingCourse(moment)
 
-  const all = courseSubmissions(course, moment)
+  const all = await courseSubmissions(course)
   const assignmentOptions = [
     ...new Map(all.map((row) => [row.assignment.slug, row.assignment])).values(),
   ].map((assignment) => ({ value: assignment.slug, label: assignment.title }))
-  const assignment = param(query.assignment) ?? assignmentOptions[0]?.value ?? ''
+  const assignment =
+    assignmentOptions.find((option) => option.value === param(query.assignment))?.value ??
+    assignmentOptions[0]?.value ??
+    ''
 
   const inTab = (row: (typeof all)[number]) =>
     tab === 'review'
@@ -36,7 +43,7 @@ export default async function SubmissionsPage({ searchParams }: ScreenProps) {
       : row.submission.status === 'revision-requested' || row.submission.status === 'graded'
 
   const rows = all
-    .filter((row) => row.submission.attempts.length > 0)
+    .filter((row) => row.submission.id && row.submission.attempts.length > 0)
     .filter((row) => row.assignment.slug === assignment)
     .filter((row) => {
       const latest = latestAttempt(row.submission)
@@ -44,14 +51,21 @@ export default async function SubmissionsPage({ searchParams }: ScreenProps) {
       if (attempts === 'revisions') return latest.number > 1
       return true
     })
-    .sort((a, b) => latestAttempt(b.submission).submittedAt.localeCompare(latestAttempt(a.submission).submittedAt))
+    .sort((a, b) =>
+      latestAttempt(b.submission).submittedAt.localeCompare(
+        latestAttempt(a.submission).submittedAt,
+      ),
+    )
 
   const shown = rows.filter(inTab)
   const waiting = rows.filter((row) => needsReview(row.submission))
   const next = waiting[0]
 
   const tabHref = (value: 'review' | 'returned') =>
-    withMoment(`/teach/submissions?${new URLSearchParams({ tab: value, assignment, attempts })}`, moment)
+    withCourse(
+      `/teach/submissions?${new URLSearchParams({ tab: value, assignment, attempts })}`,
+      course.slug,
+    )
 
   return (
     <>
@@ -63,7 +77,7 @@ export default async function SubmissionsPage({ searchParams }: ScreenProps) {
           actions={
             next ? (
               <Link
-                href={withMoment(`/teach/submissions/${next.submission.id}`, moment)}
+                href={`/teach/submissions/${next.submission.id}`}
                 className={buttonVariants({ size: 'lg' })}
               >
                 Review next
@@ -74,7 +88,12 @@ export default async function SubmissionsPage({ searchParams }: ScreenProps) {
           <LinkTabs
             label="Queue"
             items={[
-              { label: 'Needs review', href: tabHref('review'), active: tab === 'review', count: waiting.length },
+              {
+                label: 'Needs review',
+                href: tabHref('review'),
+                active: tab === 'review',
+                count: waiting.length,
+              },
               {
                 label: 'Returned',
                 href: tabHref('returned'),
@@ -83,7 +102,15 @@ export default async function SubmissionsPage({ searchParams }: ScreenProps) {
             ]}
           />
           <div className="flex flex-wrap gap-2">
-            <UrlSelect name="assignment" label="Assignment" value={assignment} options={assignmentOptions} />
+            <CourseSwitcher courses={courses} current={course} />
+            {assignmentOptions.length > 0 && (
+              <UrlSelect
+                name="assignment"
+                label="Assignment"
+                value={assignment}
+                options={assignmentOptions}
+              />
+            )}
             <UrlSelect
               name="attempts"
               label="Attempts"
@@ -100,11 +127,19 @@ export default async function SubmissionsPage({ searchParams }: ScreenProps) {
         {shown.length === 0 ? (
           <Empty className="border">
             <EmptyHeader>
-              <EmptyTitle>{tab === 'review' ? 'Nothing waiting for review' : 'Nothing returned yet'}</EmptyTitle>
+              <EmptyTitle>
+                {assignmentOptions.length === 0
+                  ? 'No published assignments'
+                  : tab === 'review'
+                    ? 'Nothing waiting for review'
+                    : 'Nothing returned yet'}
+              </EmptyTitle>
               <EmptyDescription>
-                {tab === 'review'
-                  ? 'New submissions and revisions appear here.'
-                  : 'Work you grade or send back for revision appears here.'}
+                {assignmentOptions.length === 0
+                  ? 'Work appears here once an assignment is published and learners submit.'
+                  : tab === 'review'
+                    ? 'New submissions and revisions appear here.'
+                    : 'Work you grade or send back for revision appears here.'}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -124,17 +159,25 @@ export default async function SubmissionsPage({ searchParams }: ScreenProps) {
             <TableBody>
               {shown.map((row) => {
                 const latest = latestAttempt(row.submission)
-                const href = withMoment(`/teach/submissions/${row.submission.id}`, moment)
+                const href = `/teach/submissions/${row.submission.id}`
                 const isNext = tab === 'review' && row === next
                 return (
-                  <TableRow key={row.submission.id} className={cn('relative', isNext && 'bg-muted/60')}>
+                  <TableRow
+                    key={row.submission.id}
+                    className={cn('relative', isNext && 'bg-muted/60')}
+                  >
                     <TableCell className="py-3">
-                      <Link href={href} className="after:absolute after:inset-0 focus-visible:outline-none">
+                      <Link
+                        href={href}
+                        className="after:absolute after:inset-0 focus-visible:outline-none"
+                      >
                         <PersonName person={row.learner} />
                       </Link>
                     </TableCell>
                     <TableCell>{attemptLabel(latest.number)}</TableCell>
-                    <TableCell className="text-muted-foreground">{formatDateTime(latest.submittedAt)}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {formatDateTime(latest.submittedAt)}
+                    </TableCell>
                     {tab === 'returned' && (
                       <TableCell>
                         <SubmissionStatusBadge status={row.submission.status} />

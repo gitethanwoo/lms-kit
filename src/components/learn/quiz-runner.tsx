@@ -1,6 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
 import * as React from 'react'
 
 import { Notice } from '@/components/lms/notice'
@@ -8,7 +7,9 @@ import { Photo } from '@/components/lms/photo'
 import { PageActions } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import type { QuizQuestion } from '@/lms/types'
+
+import { answerQuestionAction, submitQuizAction } from './actions'
+import type { OpenQuestion } from './course-data'
 
 /**
  * Where to resume. After an interruption the learner returns to the last
@@ -23,38 +24,87 @@ function startIndex(answers: (number | null)[], restored: boolean) {
     if (lastAnswered !== -1) return lastAnswered
   }
   const firstOpen = answers.findIndex((answer) => answer === null)
-  return firstOpen === -1 ? 0 : firstOpen
+  // Everything answered: the last question, where Submit is.
+  return firstOpen === -1 ? answers.length - 1 : firstOpen
+}
+
+type SaveState = 'idle' | 'saving' | 'saved' | 'failed'
+
+const saveLabels: Record<SaveState, string> = {
+  idle: '',
+  saving: 'Saving answer…',
+  saved: 'Answer saved',
+  failed: 'Answer not saved',
 }
 
 /**
- * One quiz attempt, a question at a time. Answers live in local state (the
- * demo doesn't save them); it resumes at the first unanswered question.
+ * One quiz attempt, a question at a time. Each answer is saved as it's chosen;
+ * submitting sends them all, and the server grades them. The questions carry
+ * no answer key.
  */
 export function QuizRunner({
+  courseSlug,
+  quizSlug,
   questions,
   initialAnswers,
   attemptNumber,
   attemptsAllowed,
-  restored,
-  resultsHref,
+  restored: restoredByLink,
 }: {
-  questions: QuizQuestion[]
+  courseSlug: string
+  quizSlug: string
+  questions: OpenQuestion[]
   initialAnswers: (number | null)[]
   attemptNumber: number
   attemptsAllowed: number
   restored: boolean
-  resultsHref: string
 }) {
-  const router = useRouter()
   const [answers, setAnswers] = React.useState(initialAnswers)
-  const [index, setIndex] = React.useState(() => startIndex(initialAnswers, restored))
+  const [index, setIndex] = React.useState(() => startIndex(initialAnswers, restoredByLink))
+  const [saveState, setSaveState] = React.useState<SaveState>('idle')
+  const [restored, setRestored] = React.useState(restoredByLink)
+  const [error, setError] = React.useState<string>()
+  const [submitting, startSubmit] = React.useTransition()
+  const saves = React.useRef(0)
+
+  React.useEffect(() => {
+    const onOnline = () => setRestored(true)
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+  }, [])
+
   const question = questions[index]
   const last = index === questions.length - 1
   const answer = answers[index]
   const unanswered = answers.filter((value) => value === null).length
 
-  function choose(value: string) {
-    setAnswers((current) => current.map((existing, i) => (i === index ? Number(value) : existing)))
+  async function choose(value: string) {
+    const choice = Number(value)
+    const at = index
+    setAnswers((current) => current.map((existing, i) => (i === at ? choice : existing)))
+    setError(undefined)
+    setSaveState('saving')
+    const save = ++saves.current
+    const result = await answerQuestionAction(courseSlug, quizSlug, at, choice).catch(() => ({
+      error: 'Your answer isn’t saved yet. Check your connection; it’s sent when you submit.',
+    }))
+    if (save !== saves.current) return
+    if (result.error) {
+      setSaveState('failed')
+      setError(result.error)
+    } else {
+      setSaveState('saved')
+    }
+  }
+
+  function submit() {
+    setError(undefined)
+    startSubmit(async () => {
+      const result = await submitQuizAction(courseSlug, quizSlug, answers).catch(() => ({
+        error: 'The quiz wasn’t submitted. Check your connection and try again.',
+      }))
+      if (result?.error) setError(result.error)
+    })
   }
 
   return (
@@ -70,15 +120,18 @@ export function QuizRunner({
         <span aria-live="polite">
           Question {index + 1} of {questions.length}
         </span>
+        <span aria-live="polite">
+          {saveLabels[saveState]}
+        </span>
       </p>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {question.image && <Photo image={question.image} sizes="(min-width: 1024px) 45vw, 100vw" />}
-        <fieldset className="flex min-w-0 flex-col gap-4" key={question.id}>
+        <fieldset className="flex min-w-0 flex-col gap-4" key={question.id} disabled={submitting}>
           <legend className="mb-4 text-xl font-semibold tracking-tight">{question.prompt}</legend>
           <RadioGroup
             value={answer === null ? '' : String(answer)}
-            onValueChange={(value) => choose(String(value))}
+            onValueChange={(value) => void choose(String(value))}
             className="gap-3"
           >
             {question.choices.map((choice, choiceIndex) => {
@@ -98,18 +151,24 @@ export function QuizRunner({
         </fieldset>
       </div>
 
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+
       <PageActions start={last && unanswered > 0 ? `${unanswered} unanswered` : undefined}>
         <Button
           variant="outline"
           size="lg"
-          disabled={index === 0}
+          disabled={index === 0 || submitting}
           onClick={() => setIndex(index - 1)}
         >
           Previous
         </Button>
         {last ? (
-          <Button size="lg" disabled={unanswered > 0} onClick={() => router.push(resultsHref)}>
-            Submit quiz
+          <Button size="lg" disabled={unanswered > 0 || submitting} onClick={submit}>
+            {submitting ? 'Submitting…' : 'Submit quiz'}
           </Button>
         ) : (
           <Button size="lg" onClick={() => setIndex(index + 1)}>

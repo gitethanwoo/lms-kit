@@ -1,0 +1,242 @@
+'use client'
+
+import { PlusIcon } from 'lucide-react'
+import * as React from 'react'
+
+import { PageHeader } from '@/components/shell/page'
+import { Button } from '@/components/ui/button'
+import type { PublishState, Quiz } from '@/lms/types'
+import { cn } from '@/lib/utils'
+
+import { ActionMessage } from './action-message'
+import { idle } from './action-state'
+import { saveQuizAction } from './actions'
+import { QuizQuestionEditor, type EditableQuestion } from './quiz-question-editor'
+import { QuizSettings } from './quiz-settings'
+
+function editable(quiz: Quiz): EditableQuestion[] {
+  return quiz.questions.map((question) => ({
+    key: question.id,
+    id: question.id,
+    label: question.label,
+    prompt: question.prompt,
+    image: question.image,
+    choices: question.choices,
+    correct: question.choices.length ? question.correct : -1,
+    explanation: question.explanation,
+  }))
+}
+
+/** The quiz as the save action takes it, plus new images to upload with it. */
+function toInput(
+  questions: EditableQuestion[],
+  settings: { attempts: number; passMark: number; showExplanations: boolean },
+) {
+  const uploads: [string, File][] = []
+  const input = {
+    attemptsAllowed: settings.attempts,
+    passMark: settings.passMark,
+    showExplanations: settings.showExplanations,
+    questions: questions.map((question) => {
+      if (question.newImage) uploads.push([question.key, question.newImage])
+      return {
+        id: question.id,
+        label: question.label,
+        prompt: question.prompt,
+        keepImage: Boolean(question.image) && !question.newImage,
+        upload: question.newImage ? question.key : undefined,
+        choices: question.choices.map((text, index) => ({ text, correct: index === question.correct })),
+        explanation: question.explanation,
+      }
+    }),
+  }
+  return { json: JSON.stringify(input), uploads }
+}
+
+/**
+ * 34 · Build a quiz: questions on the left, the selected question on the
+ * right, quiz-wide settings below. Saving writes a draft; learners take the
+ * published quiz until this one is published.
+ */
+export function QuizEditor({
+  courseSlug,
+  quiz,
+  version,
+  initialQuestion,
+  status,
+  canEdit,
+  canPublish,
+  notice,
+}: {
+  courseSlug: string
+  quiz: Quiz
+  /** Changes whenever the saved quiz changes; the editor then starts over from it. */
+  version: string
+  initialQuestion: number
+  status: { state: PublishState; hasDraft: boolean }
+  canEdit: boolean
+  canPublish: boolean
+  notice?: React.ReactNode
+}) {
+  const startSettings = () => ({
+    attempts: quiz.attemptsAllowed,
+    passMark: quiz.passMark,
+    showExplanations: quiz.showExplanations,
+  })
+  const [questions, setQuestions] = React.useState(() => editable(quiz))
+  const [settings, setSettings] = React.useState(startSettings)
+  const [selected, setSelected] = React.useState(initialQuestion)
+  const [shown, setShown] = React.useState(version)
+  if (shown !== version) {
+    setShown(version)
+    setQuestions(editable(quiz))
+    setSettings(startSettings())
+    setSelected((current) => Math.min(current, Math.max(0, quiz.questions.length - 1)))
+  }
+  const nextId = React.useRef(1)
+  const [state, action, pending] = React.useActionState(saveQuizAction, idle)
+
+  const { json, uploads } = toInput(questions, settings)
+  const dirty = json !== toInput(editable(quiz), startSettings()).json || uploads.length > 0
+  const question = questions[selected]
+
+  function update(key: string, next: Partial<EditableQuestion>) {
+    setQuestions((current) =>
+      current.map((item) => (item.key === key ? { ...item, ...next } : item)),
+    )
+  }
+
+  function addQuestion() {
+    const key = `new-${nextId.current++}`
+    setQuestions((current) => [
+      ...current,
+      {
+        key,
+        label: `Question ${current.length + 1}`,
+        prompt: '',
+        choices: ['', ''],
+        correct: 0,
+        explanation: '',
+      },
+    ])
+    setSelected(questions.length)
+  }
+
+  function removeQuestion(key: string) {
+    setQuestions((current) => current.filter((item) => item.key !== key))
+    setSelected((current) => Math.max(0, Math.min(current, questions.length - 2)))
+    setSettings((current) => ({
+      ...current,
+      passMark: Math.min(current.passMark, questions.length - 1),
+    }))
+  }
+
+  const statusText = dirty
+    ? 'Unsaved changes'
+    : status.state === 'draft'
+      ? 'Draft · not published'
+      : status.hasDraft
+        ? 'Published · changes in draft'
+        : 'Published'
+
+  return (
+    <form
+      action={(form) => {
+        for (const [key, file] of uploads) form.set(`image:${key}`, file)
+        return action(form)
+      }}
+      className="flex flex-col gap-6"
+    >
+      <input type="hidden" name="course" value={courseSlug} />
+      <input type="hidden" name="quiz" value={quiz.slug} />
+      <input type="hidden" name="data" value={json} />
+      <PageHeader
+        title={quiz.title}
+        status={<span className="text-sm text-muted-foreground">{statusText}</span>}
+        actions={
+          canEdit && (
+            <>
+              <Button
+                type="submit"
+                name="intent"
+                value="draft"
+                variant={canPublish ? 'outline' : 'default'}
+                size="lg"
+                disabled={pending || !dirty}
+              >
+                {pending ? 'Saving…' : 'Save quiz draft'}
+              </Button>
+              {canPublish && (dirty || status.state === 'draft' || status.hasDraft) && (
+                <Button type="submit" name="intent" value="publish" size="lg" disabled={pending}>
+                  {status.state === 'draft' ? 'Publish quiz' : 'Publish changes'}
+                </Button>
+              )}
+            </>
+          )
+        }
+      />
+      {notice}
+      <ActionMessage state={state} pending={pending} />
+      <div className="grid gap-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
+        <nav aria-label="Questions" className="flex flex-col gap-1">
+          <ol className="flex flex-col gap-1">
+            {questions.map((item, index) => {
+              const active = index === selected
+              return (
+                <li key={item.key}>
+                  <button
+                    type="button"
+                    aria-current={active ? 'true' : undefined}
+                    onClick={() => setSelected(index)}
+                    className={cn(
+                      'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-muted',
+                      active && 'bg-muted font-medium',
+                    )}
+                  >
+                    <span className="w-4 text-muted-foreground tabular-nums">{index + 1}</span>
+                    <span className="truncate">{item.label || `Question ${index + 1}`}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+          {canEdit && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-fit text-muted-foreground"
+              disabled={questions.length >= 100}
+              onClick={addQuestion}
+            >
+              <PlusIcon data-icon="inline-start" />
+              Add question
+            </Button>
+          )}
+        </nav>
+        <div className="flex max-w-3xl flex-col gap-8 lg:border-l lg:pl-8">
+          {question ? (
+            <fieldset disabled={!canEdit} className="contents">
+              <QuizQuestionEditor
+                key={question.key}
+                question={question}
+                number={selected + 1}
+                onChange={(next) => update(question.key, next)}
+                onRemove={() => removeQuestion(question.key)}
+              />
+            </fieldset>
+          ) : (
+            <p className="text-muted-foreground">Add a question to start the quiz.</p>
+          )}
+          <QuizSettings
+            attempts={settings.attempts}
+            passMark={settings.passMark}
+            questionCount={questions.length}
+            showExplanations={settings.showExplanations}
+            disabled={!canEdit}
+            onChange={(next) => setSettings((current) => ({ ...current, ...next }))}
+          />
+        </div>
+      </div>
+    </form>
+  )
+}

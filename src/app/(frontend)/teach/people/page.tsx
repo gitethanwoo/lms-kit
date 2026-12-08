@@ -1,52 +1,103 @@
-import { SearchIcon } from 'lucide-react'
+import { MailIcon, SearchIcon } from 'lucide-react'
 
 import { PersonName } from '@/components/lms/person-avatar'
 import { StateBadge } from '@/components/lms/status-badge'
 import { Page, PageHeader } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
-import { courseAssignments, learnerActivity, teachingCourse, withMoment } from '@/components/teach/teaching/data'
+import { CourseSwitcher } from '@/components/teach/teaching/course-switcher'
+import {
+  courseAssignments,
+  learnerActivity,
+  teachingWorkspace,
+} from '@/components/teach/teaching/data'
 import { InviteLearners } from '@/components/teach/teaching/invite-learners'
+import { withCourse } from '@/components/teach/teaching/links'
+import { NoAccess } from '@/components/teach/teaching/no-access'
 import { PeopleTabs } from '@/components/teach/teaching/people-tabs'
 import { RosterRowActions } from '@/components/teach/teaching/roster-row-actions'
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { momentFrom, param, type ScreenProps } from '@/lms/page-props'
+import { param, type ScreenProps } from '@/lms/page-props'
 import { listRoster } from '@/lms/queries'
 
 /** 19 · Manage the roster. */
 export default async function RosterPage({ searchParams }: ScreenProps) {
   const query = await searchParams
-  const moment = await momentFrom(searchParams)
-  const search = param(query.q)?.trim() ?? ''
-  const course = teachingCourse(moment)
-  const assignment = courseAssignments(course)[0]
+  const { courses, course } = await teachingWorkspace(param(query.course), 'instruct')
+  if (!course) return <NoAccess crumb="People" need="instruct" />
 
-  const roster = listRoster(course.slug).filter(
-    (row) => !search || row.person.name.toLowerCase().includes(search.toLowerCase()),
+  const search = param(query.q)?.trim() ?? ''
+  const [assignment] = await courseAssignments(course)
+  const everyone = await listRoster(course.slug)
+  const roster = everyone.filter((row) => {
+    if (!search) return true
+    const needle = search.toLowerCase()
+    return (
+      row.person?.name.toLowerCase().includes(needle) ||
+      row.email?.toLowerCase().includes(needle)
+    )
+  })
+  const activity = new Map(
+    await Promise.all(
+      roster.map(
+        async (row) =>
+          [
+            row.id,
+            row.status === 'enrolled' && row.learnerId
+              ? await learnerActivity(course, row.learnerId)
+              : row.learnerId
+                ? 'Hasn’t accepted yet'
+                : 'No account yet',
+          ] as const,
+      ),
+    ),
   )
 
   return (
     <>
-      <Topbar crumbs={[{ label: 'People', href: '/teach/people' }, { label: 'Course roster' }]} />
+      <Topbar
+        crumbs={[
+          { label: 'People', href: withCourse('/teach/people', course.slug) },
+          { label: 'Course roster' },
+        ]}
+      />
       <Page>
         <PageHeader
           title="Course roster"
           description={course.title}
-          actions={<InviteLearners courseTitle={course.title} />}
+          actions={
+            <>
+              <CourseSwitcher courses={courses} current={course} />
+              <InviteLearners courseSlug={course.slug} courseTitle={course.title} />
+            </>
+          }
         >
-          <PeopleTabs active="learners" />
+          <PeopleTabs active="learners" courseSlug={course.slug} />
           <form action="/teach/people" role="search" className="max-w-sm">
-            <input type="hidden" name="moment" value={moment} />
+            <input type="hidden" name="course" value={course.slug} />
             <InputGroup className="h-9">
               <InputGroupAddon>
                 <SearchIcon />
               </InputGroupAddon>
-              <InputGroupInput name="q" defaultValue={search} placeholder="Find a learner" aria-label="Find a learner" />
+              <InputGroupInput
+                name="q"
+                defaultValue={search}
+                placeholder="Find a learner"
+                aria-label="Find a learner"
+              />
             </InputGroup>
           </form>
         </PageHeader>
 
-        {roster.length === 0 ? (
+        {everyone.length === 0 ? (
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyTitle>No learners yet</EmptyTitle>
+              <EmptyDescription>Invite learners by email to fill the roster.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : roster.length === 0 ? (
           <p className="text-muted-foreground">No learners match “{search}”.</p>
         ) : (
           <Table className="min-w-xl">
@@ -61,33 +112,59 @@ export default async function RosterPage({ searchParams }: ScreenProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {roster.map((row) => (
-                <TableRow key={row.learnerId}>
-                  <TableCell className="py-3">
-                    <PersonName person={row.person} />
-                  </TableCell>
-                  <TableCell>
-                    {row.status === 'enrolled' ? (
-                      <StateBadge tone="progress">Enrolled</StateBadge>
-                    ) : (
-                      <StateBadge>Invite pending</StateBadge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {row.status === 'enrolled' ? learnerActivity(course, row.learnerId, moment) : 'Resend invitation'}
-                  </TableCell>
-                  <TableCell>
-                    <RosterRowActions
-                      learnerName={row.person.name}
-                      recordHref={withMoment(
-                        `/teach/gradebook?learner=${row.learnerId}&item=${assignment?.slug ?? ''}`,
-                        moment,
+              {roster.map((row) => {
+                const name = row.person?.name ?? row.email ?? 'Invited learner'
+                const enrolled = row.status === 'enrolled' && row.learnerId
+                return (
+                  <TableRow key={row.id}>
+                    <TableCell className="py-3">
+                      {row.person ? (
+                        <PersonName person={row.person} />
+                      ) : (
+                        <span className="flex items-center gap-3">
+                          <span className="flex size-8 items-center justify-center rounded-full bg-muted">
+                            <MailIcon aria-hidden className="size-4 text-muted-foreground" />
+                          </span>
+                          <span className="font-medium">{name}</span>
+                        </span>
                       )}
-                      extensionHref={`/teach/people/${row.learnerId}/extension?assignment=${assignment?.slug ?? ''}`}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
+                    </TableCell>
+                    <TableCell>
+                      {row.status === 'enrolled' ? (
+                        <StateBadge tone="progress">Enrolled</StateBadge>
+                      ) : (
+                        <StateBadge>Invite pending</StateBadge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{activity.get(row.id)}</TableCell>
+                    <TableCell>
+                      <RosterRowActions
+                        courseSlug={course.slug}
+                        courseTitle={course.title}
+                        enrollmentId={row.id}
+                        learnerName={name}
+                        invited={row.status === 'invited'}
+                        recordHref={
+                          enrolled && assignment
+                            ? withCourse(
+                                `/teach/gradebook?learner=${row.learnerId}&item=${assignment.slug}`,
+                                course.slug,
+                              )
+                            : undefined
+                        }
+                        extensionHref={
+                          enrolled && assignment
+                            ? withCourse(
+                                `/teach/people/${row.learnerId}/extension?assignment=${assignment.slug}`,
+                                course.slug,
+                              )
+                            : undefined
+                        }
+                      />
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
             </TableBody>
           </Table>
         )}

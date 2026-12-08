@@ -1,16 +1,13 @@
 'use client'
 
-import { CheckIcon, ClockIcon, PauseIcon } from 'lucide-react'
-import Link from 'next/link'
 import * as React from 'react'
 
 import { Notice } from '@/components/lms/notice'
-import { Button, buttonVariants } from '@/components/ui/button'
 
 /**
- * Connection state for a draft submission. Follows the browser's online
- * status; `simulateOffline` starts offline so the recovery state can be
- * reviewed (screen 29). Retry restores the simulated connection.
+ * Connection state for unsent work. Follows the browser's online status;
+ * `simulateOffline` starts offline so the recovery state can be reviewed
+ * (screen 29). Retry restores the simulated connection.
  */
 type Connection = { offline: boolean; restored: boolean; retry: () => void }
 
@@ -19,6 +16,10 @@ const ConnectionContext = React.createContext<Connection>({
   restored: false,
   retry: () => {},
 })
+
+export function useConnection() {
+  return React.useContext(ConnectionContext)
+}
 
 export function ConnectionProvider({
   simulateOffline = false,
@@ -65,7 +66,7 @@ export function ConnectionProvider({
 }
 
 export function ConnectionNotice() {
-  const { offline, restored } = React.useContext(ConnectionContext)
+  const { offline, restored } = useConnection()
   if (offline) {
     return (
       <Notice tone="offline" title="You’re offline" live>
@@ -76,56 +77,4 @@ export function ConnectionNotice() {
   if (restored)
     return <Notice tone="success" title="Connection restored. Your draft is saved." live />
   return null
-}
-
-/** Draft status beside the attachment: one line online, the full stack offline. */
-export function DraftStatus({ savedLabel }: { savedLabel: string }) {
-  const { offline } = React.useContext(ConnectionContext)
-  if (!offline) {
-    return (
-      <span className="inline-flex items-center gap-1.5">
-        <CheckIcon aria-hidden className="size-3.5" />
-        {savedLabel}
-      </span>
-    )
-  }
-  return (
-    <ul className="flex flex-col gap-1">
-      <li className="flex items-center gap-2">
-        <CheckIcon aria-hidden className="size-3.5" />
-        Draft saved on this device
-      </li>
-      <li className="flex items-center gap-2">
-        <PauseIcon aria-hidden className="size-3.5" />
-        Upload paused
-      </li>
-      <li className="flex items-center gap-2">
-        <ClockIcon aria-hidden className="size-3.5" />
-        Submission pending
-      </li>
-    </ul>
-  )
-}
-
-/** The page's primary action: submit online, retry when offline. */
-export function SubmitOrRetry({
-  submitHref,
-  submitLabel,
-}: {
-  submitHref: string
-  submitLabel: string
-}) {
-  const { offline, retry } = React.useContext(ConnectionContext)
-  if (offline) {
-    return (
-      <Button size="lg" onClick={retry}>
-        Retry connection
-      </Button>
-    )
-  }
-  return (
-    <Link href={submitHref} className={buttonVariants({ size: 'lg' })}>
-      {submitLabel}
-    </Link>
-  )
 }

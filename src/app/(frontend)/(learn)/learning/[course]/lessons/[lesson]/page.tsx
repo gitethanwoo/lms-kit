@@ -2,76 +2,67 @@ import { CheckIcon, LockIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import {
-  at,
-  itemHref,
-  LEARNER_ID,
-  momentAfterCompleting,
-  nextLearnerItem,
-  openLabel,
-} from '@/components/learn/course-data'
+import { CompleteLessonButton } from '@/components/learn/action-buttons'
+import { itemHref, nextLearnerItem, openLabel } from '@/components/learn/course-data'
 import { DownloadButton } from '@/components/learn/download-button'
+import { LessonVideo } from '@/components/learn/lesson-video'
 import { FileRow } from '@/components/lms/file-row'
 import { Notice } from '@/components/lms/notice'
 import { Photo } from '@/components/lms/photo'
 import { StateBadge } from '@/components/lms/status-badge'
-import { VideoPlayer } from '@/components/lms/video-player'
 import { Page, PageActions, PageHeader, Section } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { buttonVariants } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { itemKindLabels, lessonFormatLabels } from '@/lms/format'
-import { momentFrom, type ScreenProps } from '@/lms/page-props'
+import type { ScreenProps } from '@/lms/page-props'
 import {
-  findCourse,
+  findFile,
   findLesson,
   findOutlineItem,
-  getFile,
   getProgress,
   learnerItems,
   lockReason,
 } from '@/lms/queries'
-import type { Course, Lesson } from '@/lms/types'
+import type { Course, FileAsset, Lesson } from '@/lms/types'
+import { requireEnrollment } from '@/lms/viewer'
 
 /** 14 · Resume a lesson, and 32 · Follow an old link to an archived lesson. */
 export default async function LessonPage({
   params,
-  searchParams,
 }: ScreenProps<{ course: string; lesson: string }>) {
   const { course: courseSlug, lesson: lessonSlug } = await params
-  const moment = await momentFrom(searchParams, 'watching')
-  const course = findCourse(courseSlug, { moment })
-  if (!course || course.state !== 'published') notFound()
+  const { viewer, course } = await requireEnrollment(courseSlug)
+  if (!course) notFound()
   const item = findOutlineItem(course, lessonSlug)
-  const lesson = findLesson(course.slug, lessonSlug)
-  if (!item || item.kind !== 'lesson' || !lesson || item.state === 'draft') notFound()
+  if (!item || item.kind !== 'lesson' || item.state === 'draft') notFound()
+  // The published lesson only: nothing from an unpublished draft reaches learners.
+  const lesson = await findLesson(course.slug, item.slug, { view: 'learning' })
+  if (!lesson) notFound()
 
   const crumbs = [
-    { label: 'My learning', href: at('/learning', moment) },
-    { label: course.title, href: at(`/learning/${course.slug}`, moment) },
+    { label: 'My learning', href: '/learning' },
+    { label: course.title, href: `/learning/${course.slug}` },
     { label: lesson.title },
   ]
 
-  if (item.state === 'archived') {
+  if (item.state === 'archived' || lesson.archived) {
     return (
       <>
         <Topbar crumbs={crumbs} />
-        <ArchivedLesson course={course} lesson={lesson} moment={moment} />
+        <ArchivedLesson course={course} lesson={lesson} />
       </>
     )
   }
 
-  const progress = getProgress(LEARNER_ID, course.slug, { moment })
+  const progress = await getProgress(viewer.person.id, course.slug)
   const locked = lockReason(course, item, progress)
   const completed = progress.completed.includes(lesson.slug)
   const next = nextLearnerItem(course, lesson.slug)
   // A later lesson that opens only once this one is complete.
-  const unlocks = learnerItems(course).find((candidate) => {
-    const release = findLesson(course.slug, candidate.slug)?.release
-    return (
-      candidate.kind === 'lesson' && release?.type === 'after' && release.lessonSlug === lesson.slug
-    )
-  })
+  const unlocks = learnerItems(course).find(
+    (candidate) => candidate.kind === 'lesson' && candidate.releaseAfter === lesson.slug,
+  )
 
   if (locked) {
     const prerequisite =
@@ -89,7 +80,7 @@ export default async function LessonPage({
           {prerequisite && (
             <div>
               <Link
-                href={at(itemHref(course.slug, prerequisite), moment)}
+                href={itemHref(course.slug, prerequisite)}
                 className={buttonVariants({ size: 'lg' })}
               >
                 Open {prerequisite.title}
@@ -104,9 +95,11 @@ export default async function LessonPage({
   const blocks = lesson.published?.blocks ?? []
   const video = blocks.find((block) => block.type === 'video')
   const texts = blocks.filter((block) => block.type === 'text' && block.text !== lesson.intro)
-  const resources = blocks.flatMap((block) =>
-    block.type === 'file' ? [getFile(block.fileId)] : [],
-  )
+  const resources = (
+    await Promise.all(
+      blocks.flatMap((block) => (block.type === 'file' ? [findFile(block.fileId)] : [])),
+    )
+  ).filter((file): file is FileAsset => Boolean(file))
   const startAt =
     !completed && progress.current?.slug === lesson.slug
       ? (progress.current.positionSeconds ?? 0)
@@ -121,16 +114,11 @@ export default async function LessonPage({
           <FileRow
             key={file.id}
             name={file.name}
-            actions={<DownloadButton fileName={file.name} />}
+            actions={<DownloadButton file={file} />}
           />
         ))}
       </div>
     )
-
-  const nextMoment = momentAfterCompleting(lesson.slug, moment)
-  const completeHref = next
-    ? at(itemHref(course.slug, next), nextMoment)
-    : at(`/learning/${course.slug}`, nextMoment)
 
   return (
     <>
@@ -149,7 +137,12 @@ export default async function LessonPage({
         />
 
         {video?.type === 'video' && (
-          <VideoPlayer
+          <LessonVideo
+            courseSlug={course.slug}
+            lessonSlug={lesson.slug}
+            trackPosition={!completed}
+            completeOnEnd={lesson.completion === 'after-video'}
+            captions={lesson.transcript}
             poster={video.poster}
             durationSeconds={video.durationSeconds}
             startAt={startAt}
@@ -198,19 +191,13 @@ export default async function LessonPage({
         >
           {completed ? (
             <Link
-              href={
-                next
-                  ? at(itemHref(course.slug, next), moment)
-                  : at(`/learning/${course.slug}`, moment)
-              }
+              href={next ? itemHref(course.slug, next) : `/learning/${course.slug}`}
               className={buttonVariants({ size: 'lg' })}
             >
               {next ? openLabel(next) : 'Back to course'}
             </Link>
           ) : (
-            <Link href={completeHref} className={buttonVariants({ size: 'lg' })}>
-              Complete lesson
-            </Link>
+            <CompleteLessonButton courseSlug={course.slug} lessonSlug={lesson.slug} />
           )}
         </PageActions>
       </Page>
@@ -218,15 +205,7 @@ export default async function LessonPage({
   )
 }
 
-function ArchivedLesson({
-  course,
-  lesson,
-  moment,
-}: {
-  course: Course
-  lesson: Lesson
-  moment: Parameters<typeof at>[1]
-}) {
+function ArchivedLesson({ course, lesson }: { course: Course; lesson: Lesson }) {
   const next = nextLearnerItem(course, lesson.slug)
 
   return (
@@ -250,10 +229,7 @@ function ArchivedLesson({
                     : itemKindLabels[next.kind]}
                 </p>
               </div>
-              <Link
-                href={at(itemHref(course.slug, next), moment)}
-                className={buttonVariants({ size: 'lg' })}
-              >
+              <Link href={itemHref(course.slug, next)} className={buttonVariants({ size: 'lg' })}>
                 {openLabel(next)}
               </Link>
             </div>
@@ -261,7 +237,7 @@ function ArchivedLesson({
         )}
 
         <Link
-          href={at(`/learning/${course.slug}`, moment)}
+          href={`/learning/${course.slug}`}
           className={buttonVariants({ variant: 'link', className: 'w-fit px-0' })}
         >
           View course outline

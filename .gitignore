@@ -41,6 +41,8 @@ next-env.d.ts
 .env
 
 /media
+/documents
+/submission-files
 
 # Playwright
 node_modules/

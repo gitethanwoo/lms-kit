@@ -1,80 +1,94 @@
-import type { Moment } from '@/lms/demo/moments'
 import {
   currentRubric,
+  findAssignment,
   findOutlineItem,
-  getAssignment,
-  getCourse,
+  findQuiz,
   getProgress,
   getSubmission,
+  learnerItems,
   listQuizAttempts,
+  listRoster,
   listSubmissions,
-  outlineItems,
-  getQuiz,
-  type PlacedItem,
 } from '@/lms/queries'
-import type { Assignment, Course, Quiz, Review, Submission } from '@/lms/types'
+import type { Assignment, Course, Quiz } from '@/lms/types'
+import { can, courseRole, requireTeacher, teachingCourses, type Viewer } from '@/lms/viewer'
 
 /**
- * Helpers for the instructor teaching screens (submissions, gradebook,
- * people, announcements). Built only on `@/lms/queries`.
+ * Reads for the instructor teaching screens (submissions, gradebook, people,
+ * announcements), built on `@/lms/queries`.
  */
 
-/** The demo has one teaching course; the workspace screens show it. */
-export const teachingCourseSlug = 'photographic-eye'
+/** What a screen lets the viewer do: review work, or run the course. */
+export type Need = 'grade' | 'instruct'
 
-export function teachingCourse(moment: Moment): Course {
-  return getCourse(teachingCourseSlug, { moment })
+export function allows(viewer: Viewer, courseSlug: string, need: Need) {
+  return need === 'grade'
+    ? can(viewer, courseSlug, 'gradeSubmissions')
+    : courseRole(viewer, courseSlug) === 'instructor'
 }
 
-/** Keep the demo moment on links between screens. */
-export function withMoment(href: string, moment: Moment) {
-  const [path, query = ''] = href.split('?')
-  const params = new URLSearchParams(query)
-  params.set('moment', moment)
-  return `${path}?${params.toString()}`
-}
-
-export function courseAssignments(course: Course): Assignment[] {
-  return outlineItems(course)
-    .filter((item) => item.kind === 'assignment')
-    .map((item) => getAssignment(course.slug, item.slug))
-}
-
-export function courseQuizzes(course: Course): Quiz[] {
-  return outlineItems(course)
-    .filter((item) => item.kind === 'quiz')
-    .map((item) => getQuiz(course.slug, item.slug))
-}
-
-/** Every learner's work on every assignment in the course. */
-export function courseSubmissions(course: Course, moment: Moment) {
-  return courseAssignments(course).flatMap((assignment) =>
-    listSubmissions(assignment.slug, { moment }).map((row) => ({ ...row, assignment })),
+/**
+ * The viewer and the course a workspace screen shows: `?course=` when given,
+ * else the first course with enrolled learners, else the first course. Only
+ * courses where the viewer may do what the screen does are offered; `course`
+ * is empty when there are none (or `?course=` names another).
+ */
+export async function teachingWorkspace(
+  courseSlug: string | undefined,
+  need: Need,
+  prefer?: (course: Course) => Promise<boolean>,
+) {
+  const viewer = await requireTeacher()
+  const courses = (await teachingCourses(viewer)).filter((course) =>
+    allows(viewer, course.slug, need),
   )
-}
-
-export function findSubmissionRow(course: Course, id: string, moment: Moment) {
-  return courseSubmissions(course, moment).find((row) => row.submission.id === id)
-}
-
-/**
- * Demo prefill for a review form: the review this attempt receives later in
- * the demo journey, so the screen matches the atlas. Real data would start
- * from the grader's saved draft instead.
- */
-export function demoReviewFor(submission: Submission, attemptNumber: number): Review | undefined {
-  for (const point of ['revision-requested', 'graded'] as const) {
-    const later = getSubmission(submission.assignmentSlug, submission.learnerId, { moment: point })
-    const review = later.attempts.find((attempt) => attempt.number === attemptNumber)?.review
-    if (review) return review
+  if (courseSlug) {
+    return { viewer, courses, course: courses.find((course) => course.slug === courseSlug) }
   }
-  return undefined
+  const pick = prefer ?? hasLearners
+  for (const course of courses) if (await pick(course)) return { viewer, courses, course }
+  return { viewer, courses, course: courses[0] }
+}
+
+async function hasLearners(course: Course) {
+  return (await listRoster(course.slug)).some((row) => row.status === 'enrolled')
+}
+
+/** Published assignments, in outline order. */
+export async function courseAssignments(course: Course): Promise<Assignment[]> {
+  const assignments = await Promise.all(
+    learnerItems(course)
+      .filter((item) => item.kind === 'assignment')
+      .map((item) => findAssignment(course.slug, item.slug)),
+  )
+  return assignments.filter((assignment): assignment is Assignment => Boolean(assignment))
+}
+
+/** Published quizzes, in outline order. */
+export async function courseQuizzes(course: Course): Promise<Quiz[]> {
+  const quizzes = await Promise.all(
+    learnerItems(course)
+      .filter((item) => item.kind === 'quiz')
+      .map((item) => findQuiz(course.slug, item.slug)),
+  )
+  return quizzes.filter((quiz): quiz is Quiz => Boolean(quiz))
+}
+
+/** Every enrolled learner's work on every assignment in the course. */
+export async function courseSubmissions(course: Course) {
+  const assignments = await courseAssignments(course)
+  const rows = await Promise.all(
+    assignments.map(async (assignment) =>
+      (await listSubmissions(assignment)).map((row) => ({ ...row, assignment })),
+    ),
+  )
+  return rows.flat()
 }
 
 /** One line on what a learner is doing now, for the roster. */
-export function learnerActivity(course: Course, learnerId: string, moment: Moment) {
-  for (const assignment of courseAssignments(course)) {
-    const submission = getSubmission(assignment.slug, learnerId, { moment })
+export async function learnerActivity(course: Course, learnerId: string) {
+  for (const assignment of await courseAssignments(course)) {
+    const submission = await getSubmission(assignment, learnerId)
     switch (submission.status) {
       case 'submitted':
         return `${assignment.title} submitted`
@@ -84,21 +98,26 @@ export function learnerActivity(course: Course, learnerId: string, moment: Momen
         return `Revising ${assignment.title}`
       case 'graded':
         return `${assignment.title} graded`
+      case 'missing':
+        return `${assignment.title} missing`
     }
   }
-  const progress = getProgress(learnerId, course.slug, { moment })
+  const progress = await getProgress(learnerId, course.slug)
   if (progress.completedAt) return 'Course complete'
-  const current: PlacedItem | undefined = progress.current
-    ? findOutlineItem(course, progress.current.slug)
-    : undefined
+  const current = progress.current ? findOutlineItem(course, progress.current.slug) : undefined
   return current ? current.title : 'Not started'
 }
 
-export function quizResult(quiz: Quiz, learnerId: string, moment: Moment) {
-  const attempts = listQuizAttempts(quiz.slug, learnerId, { moment }).filter((attempt) => attempt.submittedAt)
+/** A learner's finished quiz attempts and the latest score, if any. */
+export async function quizResult(quiz: Quiz, learnerId: string) {
+  const attempts = (await listQuizAttempts(quiz, learnerId)).filter(
+    (attempt) => attempt.submittedAt,
+  )
   const latest = attempts[attempts.length - 1]
   if (!latest) return undefined
-  const correct = quiz.questions.filter((question, index) => latest.answers[index] === question.correct).length
+  const correct = quiz.questions.filter(
+    (question, index) => latest.answers[index] === question.correct,
+  ).length
   return { attempts, latest, correct, total: quiz.questions.length }
 }
 

@@ -2,14 +2,15 @@ import { CheckCircle2Icon, ChevronLeftIcon, ChevronRightIcon, XCircleIcon } from
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 
-import { at, itemHref, LEARNER_ID, nextLearnerItem } from '@/components/learn/course-data'
+import { itemHref, nextLearnerItem } from '@/components/learn/course-data'
 import { Photo } from '@/components/lms/photo'
 import { StateBadge } from '@/components/lms/status-badge'
 import { Page, PageActions, PageHeader } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { buttonVariants } from '@/components/ui/button'
-import { momentFrom, param, type ScreenProps } from '@/lms/page-props'
-import { findCourse, findQuiz, listQuizAttempts, quizScore } from '@/lms/queries'
+import { param, type ScreenProps } from '@/lms/page-props'
+import { findOutlineItem, findQuiz, listQuizAttempts, quizScore } from '@/lms/queries'
+import { requireEnrollment } from '@/lms/viewer'
 import { cn } from '@/lib/utils'
 
 /** 26 · Quiz results, reviewing one question at a time. */
@@ -19,17 +20,17 @@ export default async function QuizResultsPage({
 }: ScreenProps<{ course: string; quiz: string }>) {
   const { course: courseSlug, quiz: quizSlug } = await params
   const query = await searchParams
-  const moment = await momentFrom(searchParams, 'quiz-done')
-  const course = findCourse(courseSlug, { moment })
-  const quiz = course && findQuiz(course.slug, quizSlug)
-  if (!course || !quiz) notFound()
+  const { viewer, course } = await requireEnrollment(courseSlug)
+  const item = course && findOutlineItem(course, quizSlug)
+  if (!course || !item || item.kind !== 'quiz' || item.state !== 'published') notFound()
+  const quiz = await findQuiz(course.slug, item.slug, { view: 'learning' })
+  if (!quiz || quiz.questions.length === 0) notFound()
 
   const quizHref = `/learning/${course.slug}/quizzes/${quiz.slug}`
-  const attempts = listQuizAttempts(quiz.slug, LEARNER_ID, { moment }).filter(
-    (attempt) => attempt.submittedAt,
-  )
-  const attempt = attempts[attempts.length - 1]
-  if (!attempt) redirect(at(quizHref, moment))
+  const all = await listQuizAttempts(quiz, viewer.person.id)
+  // Answers and explanations show only for an attempt that has been handed in.
+  const attempt = all.filter((candidate) => candidate.submittedAt).at(-1)
+  if (!attempt) redirect(quizHref)
 
   const score = quizScore(quiz, attempt)
   const total = quiz.questions.length
@@ -38,16 +39,17 @@ export default async function QuizResultsPage({
   const question = quiz.questions[number - 1]
   const chosen = attempt.answers[number - 1]
   const right = chosen === question.correct
-  const remaining = quiz.attemptsAllowed - attempts.length
+  const remaining = quiz.attemptsAllowed - all.length
+  const inProgress = !all[all.length - 1]?.submittedAt
   const next = nextLearnerItem(course, quiz.slug)
-  const resultsHref = (n: number) => at(`${quizHref}/results`, moment, { question: String(n) })
+  const resultsHref = (n: number) => `${quizHref}/results?question=${n}`
 
   return (
     <>
       <Topbar
         crumbs={[
-          { label: 'My learning', href: at('/learning', moment) },
-          { label: course.title, href: at(`/learning/${course.slug}`, moment) },
+          { label: 'My learning', href: '/learning' },
+          { label: course.title, href: `/learning/${course.slug}` },
           { label: quiz.title },
         ]}
       />
@@ -130,25 +132,23 @@ export default async function QuizResultsPage({
 
         <PageActions
           start={
-            remaining > 0
+            inProgress
+              ? 'You have a retake in progress.'
+              : remaining > 0
               ? `${remaining === 1 ? 'One' : remaining} optional attempt${remaining === 1 ? '' : 's'} ${remaining === 1 ? 'remains' : 'remain'}.`
               : 'No attempts remain.'
           }
         >
-          {remaining > 0 && (
+          {(remaining > 0 || inProgress) && (
             <Link
-              href={at(quizHref, moment, { retake: '1' })}
+              href={inProgress ? quizHref : `${quizHref}?retake=1`}
               className={buttonVariants({ variant: 'outline', size: 'lg' })}
             >
-              Retake quiz
+              {inProgress ? 'Continue retake' : 'Retake quiz'}
             </Link>
           )}
           <Link
-            href={
-              next
-                ? at(itemHref(course.slug, next), moment)
-                : at(`/learning/${course.slug}`, moment)
-            }
+            href={next ? itemHref(course.slug, next) : `/learning/${course.slug}`}
             className={buttonVariants({ size: 'lg' })}
           >
             Continue course

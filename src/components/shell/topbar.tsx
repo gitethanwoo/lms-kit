@@ -1,7 +1,8 @@
 'use client'
 
-import { ChevronDownIcon, LayoutGridIcon, LogOutIcon, RepeatIcon } from 'lucide-react'
+import { ChevronDownIcon, LayoutGridIcon, LogOutIcon, RepeatIcon, UserRoundIcon } from 'lucide-react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import * as React from 'react'
 
 import { PersonAvatar } from '@/components/lms/person-avatar'
@@ -32,9 +33,11 @@ export type Crumb = { label: string; href?: string }
 
 /**
  * The page's top bar: breadcrumb on the left, account on the right. Each page
- * renders one, first. `visitor` swaps the account control for Sign in.
+ * renders one, first. Visitors see Sign in instead of the account control.
  */
-export function Topbar({ crumbs, visitor = false }: { crumbs: Crumb[]; visitor?: boolean }) {
+export function Topbar({ crumbs }: { crumbs: Crumb[] }) {
+  const { viewer } = useShell()
+  const pathname = usePathname()
   return (
     <header className="sticky top-0 z-10 flex h-(--topbar-height) shrink-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80 lg:px-8">
       <SidebarTrigger className="-ml-1 md:hidden" />
@@ -57,8 +60,11 @@ export function Topbar({ crumbs, visitor = false }: { crumbs: Crumb[]; visitor?:
           })}
         </BreadcrumbList>
       </Breadcrumb>
-      {visitor ? (
-        <Link href="/sign-in" className={buttonVariants({ variant: 'outline' })}>
+      {!viewer ? (
+        <Link
+          href={`/sign-in?returnTo=${encodeURIComponent(pathname)}`}
+          className={buttonVariants({ variant: 'outline' })}
+        >
           Sign in
         </Link>
       ) : (
@@ -69,8 +75,11 @@ export function Topbar({ crumbs, visitor = false }: { crumbs: Crumb[]; visitor?:
 }
 
 function AccountMenu() {
-  const { role, viewer } = useShell()
+  const { role, viewer, canTeach, demoPeople } = useShell()
+  const pathname = usePathname()
   const workspace = workspaces[role]
+  if (!viewer) return null
+  const canSwitch = role === 'instructor' || canTeach
 
   return (
     <DropdownMenu>
@@ -86,14 +95,39 @@ function AccountMenu() {
         <DropdownMenuGroup>
           <DropdownMenuLabel>{workspace.label}</DropdownMenuLabel>
         </DropdownMenuGroup>
-        <DropdownMenuItem render={<Link href={workspace.switchTo.href} />}>
-          <RepeatIcon />
-          {workspace.switchTo.label}
-        </DropdownMenuItem>
-        <DropdownMenuItem render={<Link href="/screens" />}>
-          <LayoutGridIcon />
-          Screen index
-        </DropdownMenuItem>
+        {canSwitch && (
+          <DropdownMenuItem render={<Link href={workspace.switchTo.href} />}>
+            <RepeatIcon />
+            {workspace.switchTo.label}
+          </DropdownMenuItem>
+        )}
+        {demoPeople && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Demo: sign in as</DropdownMenuLabel>
+              {demoPeople
+                .filter((person) => person.name !== viewer.name)
+                .map((person) => (
+                  <DropdownMenuItem
+                    key={person.key}
+                    render={
+                      <a
+                        href={`/demo?${new URLSearchParams({ as: person.key, to: pathname }).toString()}`}
+                      />
+                    }
+                  >
+                    <UserRoundIcon />
+                    {person.name}
+                  </DropdownMenuItem>
+                ))}
+            </DropdownMenuGroup>
+            <DropdownMenuItem render={<Link href="/screens" />}>
+              <LayoutGridIcon />
+              Screen index
+            </DropdownMenuItem>
+          </>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<a href="/sign-out" />}>
           <LogOutIcon />

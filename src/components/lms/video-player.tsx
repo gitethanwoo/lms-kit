@@ -13,6 +13,9 @@ import { cn } from '@/lib/utils'
  * Lesson video. With `src` it drives a real <video>; without one (the demo
  * has no encoded video yet) it plays a simulated clock over the poster so the
  * controls can be reviewed. HLS from MediaConvert plugs in through `src`.
+ *
+ * Until captions arrive as timed text, `captions` is the lesson's transcript
+ * and the caption shown is the paragraph at the same point in the video.
  */
 export function VideoPlayer({
   poster,
@@ -20,31 +23,57 @@ export function VideoPlayer({
   startAt = 0,
   src,
   title,
+  captions,
   className,
+  onPositionChange,
+  onPlayingChange,
+  onEnded,
 }: {
   poster: ImageAsset
   durationSeconds: number
   startAt?: number
   src?: string
   title: string
+  captions?: string[]
   className?: string
+  /** Called with the position in seconds as it plays or is moved. */
+  onPositionChange?: (seconds: number) => void
+  onPlayingChange?: (playing: boolean) => void
+  onEnded?: () => void
 }) {
   const videoRef = React.useRef<HTMLVideoElement>(null)
   const rootRef = React.useRef<HTMLDivElement>(null)
   const [playing, setPlaying] = React.useState(false)
   const [position, setPosition] = React.useState(startAt)
-  const [captions, setCaptions] = React.useState(false)
+  const [showCaptions, setShowCaptions] = React.useState(false)
+  const ended = position >= durationSeconds
 
+  // Callbacks read through a ref so callers can pass inline functions.
+  const callbacks = React.useRef({ onPositionChange, onPlayingChange, onEnded })
+  React.useEffect(() => {
+    callbacks.current = { onPositionChange, onPlayingChange, onEnded }
+  })
+
+  const positionRef = React.useRef(position)
+  React.useEffect(() => {
+    positionRef.current = position
+    callbacks.current.onPositionChange?.(position)
+  }, [position])
+
+  React.useEffect(() => {
+    callbacks.current.onPlayingChange?.(playing)
+  }, [playing])
+
+  // The simulated clock, which ends when it reaches the duration.
   React.useEffect(() => {
     if (!playing || src) return
     const timer = window.setInterval(() => {
-      setPosition((current) => {
-        if (current >= durationSeconds) {
-          setPlaying(false)
-          return durationSeconds
-        }
-        return current + 1
-      })
+      const next = Math.min(positionRef.current + 1, durationSeconds)
+      setPosition(next)
+      if (next >= durationSeconds) {
+        setPlaying(false)
+        callbacks.current.onEnded?.()
+      }
     }, 1000)
     return () => window.clearInterval(timer)
   }, [playing, src, durationSeconds])
@@ -54,6 +83,8 @@ export function VideoPlayer({
     if (video) {
       if (video.paused) void video.play()
       else video.pause()
+    } else if (ended) {
+      setPosition(0)
     }
     setPlaying((value) => !value)
   }
@@ -62,6 +93,11 @@ export function VideoPlayer({
     setPosition(seconds)
     if (videoRef.current) videoRef.current.currentTime = seconds
   }
+
+  const caption =
+    captions && captions.length > 0
+      ? captions[Math.min(captions.length - 1, Math.floor((position / Math.max(durationSeconds, 1)) * captions.length))]
+      : undefined
 
   return (
     <div
@@ -75,16 +111,19 @@ export function VideoPlayer({
           poster={poster.src}
           className="size-full object-cover"
           onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
-          onEnded={() => setPlaying(false)}
+          onEnded={() => {
+            setPlaying(false)
+            callbacks.current.onEnded?.()
+          }}
           playsInline
         />
       ) : (
         <Image src={poster.src} alt={poster.alt} fill sizes="(min-width: 1024px) 70vw, 100vw" className="object-cover" priority />
       )}
 
-      {captions && (
+      {showCaptions && caption && (
         <p className="absolute inset-x-0 bottom-16 mx-auto w-fit max-w-[80%] rounded bg-black/70 px-2 py-1 text-center text-sm">
-          Walk until you find the line where the sunlight stops.
+          {caption}
         </p>
       )}
 
@@ -109,15 +148,17 @@ export function VideoPlayer({
           format={(value: number) => formatDuration(value)}
           className="min-w-0 flex-1 [&_[data-slot=slider-track]]:bg-white/30"
         />
-        <button
-          type="button"
-          onClick={() => setCaptions((value) => !value)}
-          aria-pressed={captions}
-          aria-label="Captions"
-          className="flex size-8 items-center justify-center rounded-md hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none aria-pressed:bg-white/20"
-        >
-          <CaptionsIcon className="size-5" />
-        </button>
+        {captions && captions.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowCaptions((value) => !value)}
+            aria-pressed={showCaptions}
+            aria-label="Captions"
+            className="flex size-8 items-center justify-center rounded-md hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none aria-pressed:bg-white/20"
+          >
+            <CaptionsIcon className="size-5" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => void rootRef.current?.requestFullscreen?.()}

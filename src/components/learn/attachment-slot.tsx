@@ -7,31 +7,30 @@ import { Photo } from '@/components/lms/photo'
 import { Button } from '@/components/ui/button'
 import type { SubmissionFile } from '@/lms/types'
 
+export const photoAccept = 'image/jpeg,image/png,image/webp,image/heic'
+
 /**
- * A submission photograph with a file picker. Choosing a file previews it
- * locally; uploading isn't wired yet, so nothing leaves the browser.
+ * A submission photograph with a file picker: the saved file, or a photograph
+ * just chosen on this device (`local`), or an empty slot.
  */
 export function AttachmentSlot({
   file,
+  local,
+  onChoose,
   caption,
   chooseLabel = 'Replace file',
+  disabled,
   sizes = '(min-width: 1024px) 55vw, 100vw',
 }: {
   file?: SubmissionFile
+  local?: { name: string; url: string }
+  onChoose: (file: File) => void
   caption?: React.ReactNode
   chooseLabel?: string
+  disabled?: boolean
   sizes?: string
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null)
-  const [local, setLocal] = React.useState<{ name: string; url: string } | null>(null)
-
-  React.useEffect(
-    () => () => {
-      if (local) URL.revokeObjectURL(local.url)
-    },
-    [local],
-  )
-
   const name = local?.name ?? file?.name
 
   return (
@@ -51,34 +50,37 @@ export function AttachmentSlot({
       ) : (
         <button
           type="button"
+          disabled={disabled}
           onClick={() => inputRef.current?.click()}
           className="flex aspect-[3/2] items-center justify-center rounded-lg border border-dashed bg-muted text-sm text-muted-foreground hover:bg-muted/70"
         >
-          Choose a JPG or PNG
+          Choose a photograph (JPG, PNG, WebP or HEIC)
         </button>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           {name && <span className="truncate font-medium">{name}</span>}
-          {local ? (
-            <span className="text-sm text-muted-foreground">Selected on this device</span>
-          ) : (
-            caption && <span className="text-sm text-muted-foreground">{caption}</span>
-          )}
+          {caption && <span className="text-sm text-muted-foreground">{caption}</span>}
         </div>
-        <Button type="button" variant="outline" onClick={() => inputRef.current?.click()}>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={disabled}
+          onClick={() => inputRef.current?.click()}
+        >
           {file || local ? chooseLabel : 'Choose file'}
         </Button>
         <input
           ref={inputRef}
           type="file"
-          accept="image/jpeg,image/png"
+          accept={photoAccept}
           className="sr-only"
           tabIndex={-1}
           aria-hidden
           onChange={(event) => {
             const chosen = event.target.files?.[0]
-            if (chosen) setLocal({ name: chosen.name, url: URL.createObjectURL(chosen) })
+            event.target.value = ''
+            if (chosen) onChoose(chosen)
           }}
         />
       </div>
