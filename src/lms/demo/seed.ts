@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 import type { CollectionSlug, Payload } from 'payload'
 
 import { getAuth } from '@/auth/auth'
+import { mediaConfig } from '@/media/config'
+import { demoFootageSeconds, processDemoFootage } from '@/media/sandbox/demo-footage'
 import type { Media, SubmissionFile, User } from '@/payload-types'
 
 import { zonedToUtc } from '../time'
@@ -248,6 +250,7 @@ async function removeDemoCourses(payload: Payload, users: Record<DemoPerson, Use
         'course-team',
         'announcements',
         'lessons',
+        'videos',
         'quizzes',
         'assignments',
       ] as const) {
@@ -269,6 +272,14 @@ async function removeDemoCourses(payload: Payload, users: Record<DemoPerson, Use
 }
 
 const seededUploads = ['Market corner.jpg', 'Afternoon steps.jpg', 'Afternoon steps v2.jpg']
+
+/** What Nora says in the demo video, which the sandbox turns into captions. */
+const demoNarration = [
+  'Late afternoon is the easiest time to see light. The sun is low, and every wall has an edge.',
+  'Walk until you find the line where the sunlight stops. Stand on it.',
+  'Notice how the stone changes colour across that line. That change is what your camera records.',
+  'Before the next lesson, take three photographs along that line, and hand in your favourite.',
+]
 
 // The courses
 
@@ -336,7 +347,29 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
   }
 
   const text = (body: string) => ({ blockType: 'text' as const, body })
-  const video = { blockType: 'video' as const, poster: media.lessonStill.id, durationSeconds: 272 }
+  // The lesson video. Without the video pipeline it's the still and a length;
+  // in the sandbox, demo footage goes through the same upload and encoding a
+  // teacher's video does.
+  const lessonVideo = await payload.create({
+    collection: 'videos',
+    data: {
+      title: 'Finding light',
+      course: course.id,
+      status: 'ready',
+      poster: media.lessonStill.id,
+      original: { key: 'demo', filename: 'Finding light.mp4', contentType: 'video/mp4', size: 0 },
+      output: { durationSeconds: demoFootageSeconds },
+      encode: { status: 'complete' },
+      captions: { status: 'skipped' },
+    },
+    ...trusted,
+  })
+  if (mediaConfig().encoder === 'ffmpeg') {
+    await processDemoFootage(payload, lessonVideo.id, demoNarration, path.join(dirname, 'assets')).catch((error) =>
+      console.warn(`The demo video wasn't encoded, so the lesson shows its still: ${error}`),
+    )
+  }
+  const video = { blockType: 'video' as const, video: lessonVideo.id }
   const fileBlock = (document: { id: number }) => ({ blockType: 'file' as const, document: document.id })
 
   const gettingStarted = await payload.create({
@@ -362,11 +395,7 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
 
   // Finding light has the longest history: two early drafts, the published
   // version, Nora's worksheet swap, then Jules rewording the opening on top.
-  const transcript = [
-    'Late afternoon is the easiest time to see light. The sun is low, and every wall has an edge.',
-    'Walk until you find the line where the sunlight stops. Stand on it.',
-    'Notice how the stone changes colour across that line. That change is what your camera records.',
-  ].map((paragraph) => ({ text: paragraph }))
+  const transcript = demoNarration.map((paragraph) => ({ text: paragraph }))
   const findingLightBase = {
     title: 'Finding light',
     slug: 'finding-light',

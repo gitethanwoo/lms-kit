@@ -1,5 +1,11 @@
 import type { Where } from 'payload'
 
+import {
+  notifyAnnouncement,
+  notifyExtension,
+  notifyInvited,
+  notifyReviewReturned,
+} from '../notify'
 import { dbId, isDbId, lms, refId } from '../payload'
 import {
   courseIdFor,
@@ -11,6 +17,7 @@ import {
   needsReview,
   outlineItems,
   findAssignment,
+  rubricTotal,
 } from '../queries'
 import { timeZone, zonedToUtc } from '../time'
 import type { TeamRole } from '../types'
@@ -25,8 +32,9 @@ import { as, Invalid, recordCompletion } from './shared'
  * Who may do what: graders and instructors review work; everything else here
  * is for the course's instructors.
  *
- * No email is sent from here yet (there is no email adapter), so invitations,
- * extensions and announcements are saved and shown in the app only.
+ * Email: after a write succeeds, invitations, posted announcements, returned
+ * reviews and extensions (unless the instructor opts out) are emailed through
+ * `../notify`. Sending happens in the background and never fails the write.
  */
 
 const trusted = { overrideAccess: true } as const
@@ -151,6 +159,17 @@ export async function reviewSubmission(
     await completeAssignment(viewer, assignment.courseSlug, assignment.id, submission.learnerId)
   }
 
+  notifyReviewReturned({
+    courseSlug: assignment.courseSlug,
+    assignment: { slug: assignment.slug, title: assignment.title },
+    learnerId: submission.learnerId,
+    outcome: input.outcome,
+    score: scores.reduce((sum, row) => sum + row.score, 0),
+    total: rubricTotal(criteria),
+    feedback,
+    reviewedBy: viewer.person.name,
+  })
+
   return {
     courseSlug: assignment.courseSlug,
     assignmentSlug: assignment.slug,
@@ -207,7 +226,15 @@ function wallClockTime(iso: string) {
  */
 export async function grantExtension(
   viewer: Viewer,
-  input: { courseSlug: string; learnerId: string; assignmentId: string; day: string; reason: string },
+  input: {
+    courseSlug: string
+    learnerId: string
+    assignmentId: string
+    day: string
+    reason: string
+    /** Email the learner their new deadline. On unless turned off. */
+    notify?: boolean
+  },
 ) {
   assertInstructor(viewer, input.courseSlug)
   const roster = await listRoster(input.courseSlug)
@@ -262,7 +289,17 @@ export async function grantExtension(
       ...as(viewer),
     })
   }
-  return { until }
+  const notified = input.notify !== false
+  if (notified) {
+    notifyExtension({
+      courseSlug: input.courseSlug,
+      assignment: { slug: assignment.slug, title: assignment.title },
+      learnerId: entry.learnerId,
+      until,
+      grantedBy: viewer.person.name,
+    })
+  }
+  return { until, notified }
 }
 
 // Roster
@@ -310,7 +347,7 @@ export async function inviteLearners(viewer: Viewer, input: { courseSlug: string
   })
   const userByEmail = new Map(users.docs.map((user) => [user.email.toLowerCase(), user]))
 
-  let invited = 0
+  const invitees: { email: string; userId?: string }[] = []
   let skipped = 0
   for (const email of emails) {
     const user = userByEmail.get(email)
@@ -323,9 +360,10 @@ export async function inviteLearners(viewer: Viewer, input: { courseSlug: string
       data: { course: courseId, email, learner: user?.id ?? null, status: 'invited' },
       ...as(viewer),
     })
-    invited++
+    invitees.push({ email, userId: user ? String(user.id) : undefined })
   }
-  return { invited, skipped }
+  notifyInvited({ courseSlug: input.courseSlug, invitees, invitedBy: viewer.person.name })
+  return { invited: invitees.length, skipped }
 }
 
 /** Take a learner or an invitation off the course. Their submitted work is kept. */
@@ -466,6 +504,13 @@ export async function saveAnnouncement(
   const courseId = await requireCourseId(input.courseSlug)
   const payload = await lms()
   const status = input.intent === 'post' ? { _status: 'published' as const } : {}
+  const announce = () =>
+    notifyAnnouncement({
+      courseSlug: input.courseSlug,
+      subject,
+      message,
+      postedBy: viewer.person.name,
+    })
 
   if (input.announcementId) {
     const existing = isDbId(input.announcementId)
@@ -490,6 +535,7 @@ export async function saveAnnouncement(
       draft: input.intent === 'draft',
       ...as(viewer),
     })
+    if (input.intent === 'post') announce()
     return { id: String(existing.id), posted: input.intent === 'post' }
   }
 
@@ -499,5 +545,6 @@ export async function saveAnnouncement(
     draft: input.intent === 'draft',
     ...as(viewer),
   })
+  if (input.intent === 'post') announce()
   return { id: String(created.id), posted: input.intent === 'post' }
 }

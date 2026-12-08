@@ -8,3 +8,6 @@ tests
 test-results
 playwright-report
 media
+sandbox
+documents
+submission-files

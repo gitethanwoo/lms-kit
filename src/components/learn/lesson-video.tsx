@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import * as React from 'react'
 
+import { prepareVideoAction } from '@/components/lms/video-actions'
 import { VideoPlayer } from '@/components/lms/video-player'
 import type { ImageAsset } from '@/lms/types'
 
@@ -18,20 +19,24 @@ const saveEvery = 15_000
 export function LessonVideo({
   courseSlug,
   lessonSlug,
+  videoId,
   trackPosition,
   completeOnEnd,
   ...player
 }: {
   courseSlug: string
   lessonSlug: string
+  videoId: string
   /** False once the lesson is complete: there's no place to keep. */
   trackPosition: boolean
   completeOnEnd: boolean
-  poster: ImageAsset
+  poster?: ImageAsset
   durationSeconds: number
   startAt: number
   title: string
-  captions?: string[]
+  src?: string
+  captionsSrc?: string
+  transcript?: string[]
 }) {
   const router = useRouter()
   const position = React.useRef(player.startAt)
@@ -62,6 +67,7 @@ export function LessonVideo({
   return (
     <VideoPlayer
       {...player}
+      beforeLoad={() => prepareVideoAction(videoId)}
       onPositionChange={(seconds) => {
         position.current = seconds
         if (Date.now() - saved.current.at >= saveEvery) save()

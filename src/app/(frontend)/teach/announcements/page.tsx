@@ -46,7 +46,7 @@ export default async function AnnouncementsPage({ searchParams }: ScreenProps) {
         />
         {param(query.posted) && (
           <Notice live tone="success" title="Announcement posted">
-            Learners see it in the course. Email isn’t connected yet, so no one was emailed.
+            It’s being emailed to everyone enrolled in {course.title}.
           </Notice>
         )}
         {announcements.length === 0 ? (

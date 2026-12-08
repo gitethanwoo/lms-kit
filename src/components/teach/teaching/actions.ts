@@ -80,11 +80,15 @@ export async function grantExtensionAction(
       assignmentId: text(formData, 'assignmentId'),
       day: text(formData, 'day'),
       reason: text(formData, 'reason'),
+      notify: text(formData, 'notify') === 'on',
     }),
   )
   if (!result.ok) return { error: result.error }
   revalidateCourse(courseSlug)
-  return { done: `The new deadline is ${formatDayTime(result.value.until)}.` }
+  const { until, notified } = result.value
+  return {
+    done: `The new deadline is ${formatDayTime(until)}.${notified ? ' An email with the new deadline is on its way.' : ''}`,
+  }
 }
 
 export async function inviteLearnersAction(
@@ -101,7 +105,9 @@ export async function inviteLearnersAction(
   const parts = [
     invited > 0 ? `${plural(invited, 'invitation')} saved.` : 'No new invitations.',
     skipped > 0 ? `${plural(skipped, 'person was', 'people were')} already on the roster.` : '',
-    invited > 0 ? 'Email isn’t connected yet, so share the course link with them yourself.' : '',
+    invited > 0
+      ? `${invited === 1 ? 'They’re' : 'Each one is'} getting an email with a link to the course.`
+      : '',
   ]
   return { done: parts.filter(Boolean).join(' ') }
 }

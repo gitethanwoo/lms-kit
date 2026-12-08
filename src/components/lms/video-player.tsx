@@ -9,33 +9,46 @@ import { formatDuration } from '@/lms/format'
 import type { ImageAsset } from '@/lms/types'
 import { cn } from '@/lib/utils'
 
+/** The video's caption track, loaded but not drawn: the player shows the cues itself. */
+function hiddenTrack(video: HTMLVideoElement) {
+  const track = video.textTracks[0]
+  if (track) track.mode = 'hidden'
+  return track
+}
+
 /**
- * Lesson video. With `src` it drives a real <video>; without one (the demo
- * has no encoded video yet) it plays a simulated clock over the poster so the
- * controls can be reviewed. HLS from MediaConvert plugs in through `src`.
+ * Lesson video. With `src` (an HLS manifest) it plays the real video: natively
+ * in Safari, through hls.js elsewhere. Without one (a video still processing,
+ * or a demo without the video pipeline) it runs a simulated clock over the
+ * poster so the controls still work.
  *
- * Until captions arrive as timed text, `captions` is the lesson's transcript
- * and the caption shown is the paragraph at the same point in the video.
+ * Captions come from `captionsSrc` (WebVTT) when the video has them. Without
+ * them, `transcript` stands in: the paragraph at the same point in the video.
  */
 export function VideoPlayer({
   poster,
   durationSeconds,
   startAt = 0,
   src,
+  captionsSrc,
   title,
-  captions,
+  transcript,
   className,
+  beforeLoad,
   onPositionChange,
   onPlayingChange,
   onEnded,
 }: {
-  poster: ImageAsset
+  poster?: ImageAsset
   durationSeconds: number
   startAt?: number
   src?: string
+  captionsSrc?: string
   title: string
-  captions?: string[]
+  transcript?: string[]
   className?: string
+  /** Runs before the video's files load, e.g. to get the cookies that let the browser fetch them. */
+  beforeLoad?: () => Promise<unknown>
   /** Called with the position in seconds as it plays or is moved. */
   onPositionChange?: (seconds: number) => void
   onPlayingChange?: (playing: boolean) => void
@@ -45,13 +58,16 @@ export function VideoPlayer({
   const rootRef = React.useRef<HTMLDivElement>(null)
   const [playing, setPlaying] = React.useState(false)
   const [position, setPosition] = React.useState(startAt)
+  const [duration, setDuration] = React.useState(durationSeconds)
   const [showCaptions, setShowCaptions] = React.useState(false)
-  const ended = position >= durationSeconds
+  const [cue, setCue] = React.useState('')
+  const [failed, setFailed] = React.useState(false)
+  const ended = position >= duration && duration > 0
 
   // Callbacks read through a ref so callers can pass inline functions.
-  const callbacks = React.useRef({ onPositionChange, onPlayingChange, onEnded })
+  const callbacks = React.useRef({ onPositionChange, onPlayingChange, onEnded, beforeLoad })
   React.useEffect(() => {
-    callbacks.current = { onPositionChange, onPlayingChange, onEnded }
+    callbacks.current = { onPositionChange, onPlayingChange, onEnded, beforeLoad }
   })
 
   const positionRef = React.useRef(position)
@@ -63,6 +79,49 @@ export function VideoPlayer({
   React.useEffect(() => {
     callbacks.current.onPlayingChange?.(playing)
   }, [playing])
+
+  // Load the stream: native HLS where the browser has it, hls.js elsewhere.
+  React.useEffect(() => {
+    const video = videoRef.current
+    if (!src || !video) return
+    let destroyed = false
+    let hls: { destroy(): void } | undefined
+    void (async () => {
+      await callbacks.current.beforeLoad?.()
+      if (destroyed) return
+      if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = src
+      } else {
+        const { default: Hls } = await import('hls.js')
+        if (destroyed) return
+        if (!Hls.isSupported()) return setFailed(true)
+        const instance = new Hls({ startPosition: positionRef.current })
+        instance.on(Hls.Events.ERROR, (_event, data) => {
+          if (data.fatal) setFailed(true)
+        })
+        instance.loadSource(src)
+        instance.attachMedia(video)
+        hls = instance
+      }
+      video.currentTime = positionRef.current
+    })()
+    return () => {
+      destroyed = true
+      hls?.destroy()
+    }
+  }, [src])
+
+  // Captions from the WebVTT track, drawn by the player rather than the browser.
+  React.useEffect(() => {
+    const track = videoRef.current && hiddenTrack(videoRef.current)
+    if (!track) return
+    const onCue = () => {
+      const active = track.activeCues?.[0] as VTTCue | undefined
+      setCue(active?.text ?? '')
+    }
+    track.addEventListener('cuechange', onCue)
+    return () => track.removeEventListener('cuechange', onCue)
+  }, [captionsSrc])
 
   // The simulated clock, which ends when it reaches the duration.
   React.useEffect(() => {
@@ -80,12 +139,12 @@ export function VideoPlayer({
 
   function toggle() {
     const video = videoRef.current
-    if (video) {
-      if (video.paused) void video.play()
+    if (src && video) {
+      if (video.paused) void video.play().catch(() => setPlaying(false))
       else video.pause()
-    } else if (ended) {
-      setPosition(0)
+      return
     }
+    if (ended) setPosition(0)
     setPlaying((value) => !value)
   }
 
@@ -94,10 +153,14 @@ export function VideoPlayer({
     if (videoRef.current) videoRef.current.currentTime = seconds
   }
 
-  const caption =
-    captions && captions.length > 0
-      ? captions[Math.min(captions.length - 1, Math.floor((position / Math.max(durationSeconds, 1)) * captions.length))]
+  const fallbackCaption =
+    !captionsSrc && transcript && transcript.length > 0
+      ? transcript[Math.min(transcript.length - 1, Math.floor((position / Math.max(duration, 1)) * transcript.length))]
       : undefined
+  const caption = captionsSrc ? cue : fallbackCaption
+  const hasCaptions = Boolean(captionsSrc || transcript?.length)
+  // Files under /video/ need the viewer's cookies, which the image optimizer doesn't have.
+  const posterIsPrivate = poster?.src.startsWith('/video/')
 
   return (
     <div
@@ -107,18 +170,39 @@ export function VideoPlayer({
       {src ? (
         <video
           ref={videoRef}
-          src={src}
-          poster={poster.src}
-          className="size-full object-cover"
+          poster={poster?.src}
+          className="size-full object-contain"
           onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
+          onLoadedMetadata={(event) => {
+            if (Number.isFinite(event.currentTarget.duration)) setDuration(event.currentTarget.duration)
+          }}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
           onEnded={() => {
             setPlaying(false)
             callbacks.current.onEnded?.()
           }}
           playsInline
+          crossOrigin="anonymous"
+        >
+          {captionsSrc && <track kind="captions" src={captionsSrc} srcLang="en" label="English" />}
+        </video>
+      ) : poster ? (
+        <Image
+          src={poster.src}
+          alt={poster.alt}
+          fill
+          sizes="(min-width: 1024px) 70vw, 100vw"
+          className="object-cover"
+          priority
+          unoptimized={posterIsPrivate}
         />
-      ) : (
-        <Image src={poster.src} alt={poster.alt} fill sizes="(min-width: 1024px) 70vw, 100vw" className="object-cover" priority />
+      ) : null}
+
+      {failed && (
+        <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm">
+          This video can’t play right now. Reload the page to try again.
+        </p>
       )}
 
       {showCaptions && caption && (
@@ -137,18 +221,18 @@ export function VideoPlayer({
           {playing ? <PauseIcon className="size-5 fill-current" /> : <PlayIcon className="size-5 fill-current" />}
         </button>
         <span className="shrink-0 text-xs tabular-nums sm:text-sm">
-          {formatDuration(position)} / {formatDuration(durationSeconds)}
+          {formatDuration(position)} / {formatDuration(duration)}
         </span>
         <Slider
           aria-label="Seek"
           min={0}
-          max={durationSeconds}
+          max={Math.max(duration, 1)}
           value={[position]}
           onValueChange={(value) => seek(Array.isArray(value) ? value[0] : value)}
           format={(value: number) => formatDuration(value)}
           className="min-w-0 flex-1 [&_[data-slot=slider-track]]:bg-white/30"
         />
-        {captions && captions.length > 0 && (
+        {hasCaptions && (
           <button
             type="button"
             onClick={() => setShowCaptions((value) => !value)}
@@ -163,7 +247,7 @@ export function VideoPlayer({
           type="button"
           onClick={() => void rootRef.current?.requestFullscreen?.()}
           aria-label="Full screen"
-          className="hidden size-8 sm:flex items-center justify-center rounded-md hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+          className="hidden size-8 items-center justify-center rounded-md hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none sm:flex"
         >
           <MaximizeIcon className="size-5" />
         </button>

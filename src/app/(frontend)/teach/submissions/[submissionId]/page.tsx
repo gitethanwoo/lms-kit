@@ -148,8 +148,8 @@ export default async function SubmissionPage({
                 }
               >
                 {returned === 'graded'
-                  ? `${learner.firstName} can now read the grade and your feedback.`
-                  : `${learner.firstName} can now read your feedback and send a revision.`}
+                  ? `${learner.firstName} can now read the grade and your feedback, and gets an email with both.`
+                  : `${learner.firstName} can now read your feedback and send a revision, and gets an email with your feedback.`}
               </Notice>
               <div className="flex flex-wrap gap-2">
                 {nextHref && (

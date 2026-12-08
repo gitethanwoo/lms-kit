@@ -5,14 +5,12 @@ import {
   FileTextIcon,
   GripVerticalIcon,
   ListChecksIcon,
-  PlayIcon,
   PlusIcon,
   TextIcon,
   Trash2Icon,
   UploadIcon,
   type LucideIcon,
 } from 'lucide-react'
-import Image from 'next/image'
 import Link from 'next/link'
 import * as React from 'react'
 
@@ -20,13 +18,14 @@ import { FileRow } from '@/components/lms/file-row'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { formatDuration, plural } from '@/lms/format'
-import type { FileAsset, LessonBlock } from '@/lms/types'
+import { plural } from '@/lms/format'
+import type { FileAsset, LessonBlock, VideoAsset } from '@/lms/types'
 import { cn } from '@/lib/utils'
 
 import { ActionMessage } from './action-message'
 import { idle } from './action-state'
 import { saveLessonAction } from './actions'
+import { ComposerVideo, VideoUpload } from './video-block'
 
 type NewKind = 'video' | 'file' | 'question'
 
@@ -49,6 +48,8 @@ function toInput(blocks: ComposerBlock[]) {
       case 'text':
         return [{ type: 'text', id: isNew(block.id) ? undefined : block.id, text: block.text }]
       case 'video':
+        // A video uploaded in this session becomes a new block; others keep theirs.
+        return [isNew(block.id) ? { type: 'video', video: block.video.id } : { type: 'video', id: block.id }]
       case 'file':
         return [{ type: block.type, id: block.id }]
       case 'empty':
@@ -131,6 +132,17 @@ export function LessonComposer({
     )
   }
 
+  /** An uploaded video fills its empty block; later status updates replace the video. */
+  function setVideo(id: string, video: VideoAsset) {
+    setBlocks((current) =>
+      current.map((block) =>
+        block.id === id && (block.type === 'video' || (block.type === 'empty' && block.kind === 'video'))
+          ? { type: 'video', id, video, poster: video.poster, durationSeconds: video.durationSeconds }
+          : block,
+      ),
+    )
+  }
+
   function attach(id: string, file: File | undefined) {
     setBlocks((current) =>
       current.map((block) => (block.id === id && block.type === 'empty' ? { ...block, file } : block)),
@@ -183,13 +195,7 @@ export function LessonComposer({
                 />
               )}
               {block.type === 'video' && (
-                <div className="relative aspect-[21/9] overflow-hidden rounded-lg bg-muted">
-                  <Image src={block.poster.src} alt={block.poster.alt} fill sizes="48rem" className="object-cover" />
-                  <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-md bg-background/90 px-2 py-1 text-sm font-medium tabular-nums">
-                    <PlayIcon aria-hidden className="size-3.5 fill-current" />
-                    {formatDuration(block.durationSeconds)}
-                  </span>
-                </div>
+                <ComposerVideo video={block.video} onChange={(video) => setVideo(block.id, video)} />
               )}
               {block.type === 'file' && (
                 <FileRow
@@ -211,7 +217,11 @@ export function LessonComposer({
                 />
               )}
               {block.type === 'empty' && (
-                <EmptyBlock kind={block.kind} file={block.file} onFile={(file) => attach(block.id, file)} />
+                block.kind === 'video' ? (
+                  <VideoUpload courseSlug={courseSlug} onUploaded={(video) => setVideo(block.id, video)} />
+                ) : (
+                  <EmptyBlock kind={block.kind} file={block.file} onFile={(file) => attach(block.id, file)} />
+                )
               )}
             </BlockFrame>
           </React.Fragment>
@@ -403,7 +413,7 @@ function EmptyBlock({
   file,
   onFile,
 }: {
-  kind: NewKind
+  kind: Exclude<NewKind, 'video'>
   file?: File
   onFile: (file: File | undefined) => void
 }) {
@@ -435,10 +445,6 @@ function EmptyBlock({
     )
   }
   const copy = {
-    video: {
-      title: 'Add a video',
-      detail: 'Video uploads aren’t available in the composer yet, so this block won’t be saved.',
-    },
     question: {
       title: 'Add a question',
       detail: 'Check-in questions aren’t available yet, so this block won’t be saved. Use a quiz.',

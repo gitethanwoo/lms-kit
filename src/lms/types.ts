@@ -81,9 +81,26 @@ export type Course = {
   modules: Module[]
 }
 
+/** A lesson video and where it is in processing. `src` is set once it can play. */
+export type VideoAsset = {
+  id: string
+  title: string
+  courseSlug: string
+  status: 'uploading' | 'processing' | 'ready' | 'failed'
+  durationSeconds: number
+  poster?: ImageAsset
+  /** The HLS manifest. */
+  src?: string
+  /** WebVTT captions, once they're made. */
+  captions?: string
+  captionsStatus: 'pending' | 'running' | 'complete' | 'failed' | 'skipped'
+  transcript?: string[]
+  error?: string
+}
+
 export type LessonBlock =
   | { type: 'text'; id: string; text: string }
-  | { type: 'video'; id: string; poster: ImageAsset; durationSeconds: number }
+  | { type: 'video'; id: string; video: VideoAsset; poster?: ImageAsset; durationSeconds: number }
   | { type: 'file'; id: string; fileId: string }
 
 export type ReleaseRule = { type: 'immediately' } | { type: 'after'; lessonSlug: string }

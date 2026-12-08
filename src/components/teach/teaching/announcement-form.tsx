@@ -8,7 +8,7 @@ import { Notice } from '@/components/lms/notice'
 import { SaveState } from '@/components/lms/status-badge'
 import { PageActions } from '@/components/shell/page'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Field, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -23,7 +23,7 @@ import { saveAnnouncementAction } from './actions'
 
 /**
  * Compose an announcement to everyone enrolled: save it as a draft, or post
- * it. Posting shows it in the course; email isn't connected yet.
+ * it. Posting emails it to everyone enrolled; drafts aren't sent.
  */
 export function AnnouncementForm({
   courseSlug,
@@ -78,6 +78,9 @@ export function AnnouncementForm({
             ))}
           </SelectContent>
         </Select>
+        <FieldDescription>
+          Posting emails it to every enrolled learner. Drafts aren’t sent.
+        </FieldDescription>
       </Field>
 
       <Field>

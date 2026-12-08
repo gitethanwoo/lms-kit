@@ -3,7 +3,7 @@
  *
  * The worker service applies Better Auth's schema, then starts Payload immediately
  * instead of on its first request (it gets no traffic), which applies Payload's pending
- * migrations and starts the job queue cron. In development the auth schema is applied
+ * migrations, starts the job queue cron and reads the media events queue. In development the auth schema is applied
  * here too, since Payload pushes its own schema in dev.
  */
 export async function register() {
@@ -18,5 +18,9 @@ export async function register() {
   if (!isWorker) return
   const { getPayload } = await import('payload')
   const { default: config } = await import('@payload-config')
-  await getPayload({ config })
+  const payload = await getPayload({ config })
+
+  // Finished and failed video encodes and captions come back on a queue.
+  const { startMediaEvents } = await import('@/media/events')
+  startMediaEvents(payload)
 }

@@ -2,6 +2,7 @@ import type { Access, CollectionConfig } from 'payload'
 
 import { isStaff } from '@/access/lms'
 import { hasRole } from '@/access/roles'
+import { staticDir } from '../static-dir'
 
 /**
  * Learners may open a document when a published lesson in a course they are
@@ -54,7 +55,7 @@ export const Documents: CollectionConfig = {
     read: readDocuments,
     update: isStaff,
   },
-  upload: { mimeTypes: ['application/pdf'] },
+  upload: { mimeTypes: ['application/pdf'], staticDir: staticDir('documents') },
   fields: [
     { name: 'pages', type: 'number', min: 1 },
     {

@@ -8,6 +8,7 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 
 import { Users } from './collections/Users'
+import { processVideo } from './jobs/process-video'
 import { migrations } from './migrations'
 import { Media } from './collections/Media'
 import { Folders } from './collections/Folders'
@@ -24,6 +25,7 @@ import {
   Quizzes,
   SubmissionFiles,
   Submissions,
+  Videos,
 } from './collections/lms'
 
 const filename = fileURLToPath(import.meta.url)
@@ -46,6 +48,7 @@ export default buildConfig({
     Quizzes,
     Assignments,
     Documents,
+    Videos,
     Enrollments,
     CourseTeam,
     Submissions,
@@ -70,10 +73,11 @@ export default buildConfig({
     prodMigrations: isWorker ? migrations : undefined,
   }),
   jobs: {
-    autoRun: [{ allQueues: true, cron: '* * * * *' }],
+    // Every ten seconds, so a video starts processing soon after it's uploaded.
+    autoRun: [{ allQueues: true, cron: '*/10 * * * * *' }],
     // Web servers never run jobs; the worker service does.
     shouldAutoRun: () => isWorker,
-    tasks: [],
+    tasks: [processVideo],
   },
   localization: {
     locales: [{ code: 'en', label: 'English' }],
@@ -82,12 +86,13 @@ export default buildConfig({
   },
   plugins: [mcpPlugin({})],
   storage: [
-    // Uses S3 when S3_UPLOADS_BUCKET is set (MinIO locally, S3 on AWS); local disk otherwise.
+    // Uses S3 when S3_UPLOADS_BUCKET is set (emulate in the sandbox, S3 on AWS); local disk otherwise.
     // On AWS the ECS task role supplies credentials, so no keys are configured.
     s3Storage({
       enabled: Boolean(process.env.S3_UPLOADS_BUCKET),
       bucket: process.env.S3_UPLOADS_BUCKET || '',
-      clientUploads: true,
+      // Browsers upload straight to S3. The sandbox's stand-in takes uploads through the app instead.
+      clientUploads: process.env.S3_CLIENT_UPLOADS !== 'false',
       collections: { documents: true, media: true, 'submission-files': true },
       signedDownloads: true,
       config: {

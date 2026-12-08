@@ -162,6 +162,7 @@ export interface Config {
     quizzes: Quiz;
     assignments: Assignment;
     documents: Document;
+    videos: Video;
     enrollments: Enrollment;
     'course-team': CourseTeam;
     submissions: Submission;
@@ -172,6 +173,7 @@ export interface Config {
     folders: Folder;
     tags: Tag;
     'payload-kv': PayloadKv;
+    'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -185,6 +187,7 @@ export interface Config {
     quizzes: QuizzesSelect<false> | QuizzesSelect<true>;
     assignments: AssignmentsSelect<false> | AssignmentsSelect<true>;
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
+    videos: VideosSelect<false> | VideosSelect<true>;
     enrollments: EnrollmentsSelect<false> | EnrollmentsSelect<true>;
     'course-team': CourseTeamSelect<false> | CourseTeamSelect<true>;
     submissions: SubmissionsSelect<false> | SubmissionsSelect<true>;
@@ -195,6 +198,7 @@ export interface Config {
     folders: FoldersSelect<false> | FoldersSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -204,8 +208,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: ('false' | 'none' | 'null') | false | null | 'en' | 'en'[];
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'payload-jobs-stats': PayloadJobsStat;
+  };
+  globalsSelect: {
+    'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
+  };
   locale: 'en';
   widgets: {
     welcome: WelcomeWidget;
@@ -216,7 +224,13 @@ export interface Config {
   };
   user: User;
   jobs: {
-    tasks: unknown;
+    tasks: {
+      'process-video': TaskProcessVideo;
+      inline: {
+        input: unknown;
+        output: unknown;
+      };
+    };
     workflows: unknown;
   };
 }
@@ -419,6 +433,9 @@ export interface Lesson {
     after?: (number | null) | Lesson;
   };
   completion: 'learner-marks-complete' | 'after-video';
+  /**
+   * Shown under the video. Filled from the video’s captions when left empty.
+   */
   transcript?:
     | {
         text: string;
@@ -457,11 +474,71 @@ export interface LessonTextBlock {
  * via the `definition` "LessonVideoBlock".
  */
 export interface LessonVideoBlock {
-  poster: number | Media;
-  durationSeconds: number;
+  video: number | Video;
   id?: string | null;
   blockName?: string | null;
   blockType: 'video';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "videos".
+ */
+export interface Video {
+  id: number;
+  title: string;
+  course: number | Course;
+  status: 'uploading' | 'processing' | 'ready' | 'failed';
+  /**
+   * Shown before the video plays. Taken from the video when left empty.
+   */
+  poster?: (number | null) | Media;
+  original: {
+    key: string;
+    filename: string;
+    contentType?: string | null;
+    size?: number | null;
+  };
+  /**
+   * Filled in when encoding finishes.
+   */
+  output?: {
+    /**
+     * Key of the HLS manifest.
+     */
+    hls?: string | null;
+    /**
+     * Key of the frame taken for the poster.
+     */
+    poster?: string | null;
+    durationSeconds?: number | null;
+    width?: number | null;
+    height?: number | null;
+    /**
+     * Key of the WebVTT captions.
+     */
+    captions?: string | null;
+    transcript?: string | null;
+  };
+  encode: {
+    status: 'pending' | 'running' | 'complete' | 'failed';
+    jobId?: string | null;
+    error?: string | null;
+  };
+  captions: {
+    status: 'pending' | 'running' | 'complete' | 'failed' | 'skipped';
+    jobId?: string | null;
+    error?: string | null;
+  };
+  createdBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedBy?: {
+    relationTo: 'users';
+    value: number | User;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -873,6 +950,116 @@ export interface PayloadKv {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs".
+ */
+export interface PayloadJob {
+  id: number;
+  /**
+   * Input data provided to the job
+   */
+  input?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  taskStatus?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  meta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  completedAt?: string | null;
+  totalTried?: number | null;
+  /**
+   * If hasError is true this job will not be retried
+   */
+  hasError?: boolean | null;
+  /**
+   * If hasError is true, this is the error that caused it
+   */
+  error?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Task execution log
+   */
+  log?:
+    | {
+        executedAt: string;
+        completedAt: string;
+        taskSlug: 'inline' | 'process-video';
+        taskID: string;
+        input:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        output?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        state: 'failed' | 'succeeded';
+        error?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        parent?: {
+          taskSlug?: ('inline' | 'process-video') | null;
+          taskID?: string | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  taskSlug?: ('inline' | 'process-video') | null;
+  queue?: string | null;
+  waitUntil?: string | null;
+  processingUntil?: string | null;
+  processingToken?: string | null;
+  /**
+   * Used for concurrency control. Jobs with the same key are subject to exclusive/supersedes rules.
+   */
+  concurrencyKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
@@ -901,6 +1088,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'documents';
         value: number | Document;
+      } | null)
+    | ({
+        relationTo: 'videos';
+        value: number | Video;
       } | null)
     | ({
         relationTo: 'enrollments';
@@ -1099,8 +1290,7 @@ export interface LessonTextBlockSelect<T extends boolean = true> {
  * via the `definition` "LessonVideoBlock_select".
  */
 export interface LessonVideoBlockSelect<T extends boolean = true> {
-  poster?: T;
-  durationSeconds?: T;
+  video?: T;
   id?: T;
   blockName?: T;
 }
@@ -1209,6 +1399,53 @@ export interface DocumentsSelect<T extends boolean = true> {
       };
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "videos_select".
+ */
+export interface VideosSelect<T extends boolean = true> {
+  title?: T;
+  course?: T;
+  status?: T;
+  poster?: T;
+  original?:
+    | T
+    | {
+        key?: T;
+        filename?: T;
+        contentType?: T;
+        size?: T;
+      };
+  output?:
+    | T
+    | {
+        hls?: T;
+        poster?: T;
+        durationSeconds?: T;
+        width?: T;
+        height?: T;
+        captions?: T;
+        transcript?: T;
+      };
+  encode?:
+    | T
+    | {
+        status?: T;
+        jobId?: T;
+        error?: T;
+      };
+  captions?:
+    | T
+    | {
+        status?: T;
+        jobId?: T;
+        error?: T;
+      };
+  createdBy?: T;
+  updatedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1443,6 +1680,46 @@ export interface PayloadKvSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs_select".
+ */
+export interface PayloadJobsSelect<T extends boolean = true> {
+  input?: T;
+  taskStatus?: T;
+  meta?: T;
+  completedAt?: T;
+  totalTried?: T;
+  hasError?: T;
+  error?: T;
+  log?:
+    | T
+    | {
+        executedAt?: T;
+        completedAt?: T;
+        taskSlug?: T;
+        taskID?: T;
+        input?: T;
+        output?: T;
+        state?: T;
+        error?: T;
+        parent?:
+          | T
+          | {
+              taskSlug?: T;
+              taskID?: T;
+            };
+        id?: T;
+      };
+  taskSlug?: T;
+  queue?: T;
+  waitUntil?: T;
+  processingUntil?: T;
+  processingToken?: T;
+  concurrencyKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents_select".
  */
 export interface PayloadLockedDocumentsSelect<T extends boolean = true> {
@@ -1491,6 +1768,34 @@ export interface PayloadLlmInstructionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats".
+ */
+export interface PayloadJobsStat {
+  id: number;
+  stats?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats_select".
+ */
+export interface PayloadJobsStatsSelect<T extends boolean = true> {
+  stats?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "welcome_widget".
  */
 export interface WelcomeWidget {
@@ -1523,6 +1828,7 @@ export interface CollectionQueryWidget {
       | 'quizzes'
       | 'assignments'
       | 'documents'
+      | 'videos'
       | 'enrollments'
       | 'course-team'
       | 'submissions'
@@ -1561,6 +1867,7 @@ export interface ActivityWidget {
           | 'quizzes'
           | 'assignments'
           | 'documents'
+          | 'videos'
           | 'enrollments'
           | 'course-team'
           | 'submissions'
@@ -1584,6 +1891,16 @@ export interface UploadDropzoneWidget {
     excludedCollections?: ('documents' | 'submission-files' | 'media')[] | null;
   };
   width: 'x-small' | 'small' | 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskProcess-video".
+ */
+export interface TaskProcessVideo {
+  input: {
+    videoId: string;
+  };
+  output?: unknown;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

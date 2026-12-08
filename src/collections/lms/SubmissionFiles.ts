@@ -2,6 +2,7 @@ import type { Access, CollectionConfig } from 'payload'
 
 import { isSignedIn, isStaff } from '@/access/lms'
 import { hasRole } from '@/access/roles'
+import { staticDir } from '../static-dir'
 
 /**
  * Learners open their own files. People who grade a course (its instructors and
@@ -50,6 +51,7 @@ export const SubmissionFiles: CollectionConfig = {
     update: isStaff,
   },
   upload: {
+    staticDir: staticDir('submission-files'),
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
   },
   fields: [

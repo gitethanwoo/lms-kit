@@ -1,0 +1,11 @@
+# The AWS services `pnpm sandbox` stands in with emulate (https://emulate.dev):
+# the two buckets and the media events queue the OpenTofu stack makes.
+aws:
+  region: us-east-1
+  s3:
+    buckets:
+      - name: lms-uploads
+      - name: lms-video
+  sqs:
+    queues:
+      - name: lms-media-events

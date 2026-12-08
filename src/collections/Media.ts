@@ -2,6 +2,8 @@ import type { CollectionConfig } from 'payload'
 
 import { createFolderField, createTagField } from 'payload'
 
+import { staticDir } from './static-dir'
+
 export const Media: CollectionConfig = {
   slug: 'media',
   access: {
@@ -16,5 +18,5 @@ export const Media: CollectionConfig = {
     createFolderField({ relationTo: 'folders' }),
     createTagField({ relationTo: 'tags' }),
   ],
-  upload: true,
+  upload: { staticDir: staticDir('media') },
 }

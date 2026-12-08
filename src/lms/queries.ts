@@ -14,9 +14,11 @@ import type {
   Submission as SubmissionDoc,
   SubmissionFile as SubmissionFileDoc,
   User,
+  Video as VideoDoc,
 } from '@/payload-types'
 
 import { appOrigin } from '@/lib/app-url'
+import { videoPath } from '@/media/keys'
 
 import { dbId, isDbId, lms, refId } from './payload'
 import type {
@@ -38,6 +40,7 @@ import type {
   Permission,
   Person,
   Quiz,
+  VideoAsset,
   QuizAttempt,
   Review,
   Submission,
@@ -116,6 +119,41 @@ function toSubmissionFile(
   }
 }
 
+/** A video as screens show it. Its files load from `/video/<id>/…`. */
+export function toVideo(doc: VideoDoc): VideoAsset {
+  const output = doc.output ?? {}
+  const course = doc.course
+  const courseSlug = typeof course === 'object' && course ? course.slug : ''
+  const frame = output.poster
+    ? { src: videoPath(output.poster), alt: doc.title, width: output.width ?? 1280, height: output.height ?? 720 }
+    : undefined
+  return {
+    id: String(doc.id),
+    title: doc.title,
+    courseSlug,
+    status: doc.status,
+    durationSeconds: output.durationSeconds ?? 0,
+    poster: image(doc.poster) ?? frame,
+    src: doc.status === 'ready' && output.hls ? videoPath(output.hls) : undefined,
+    captions: output.captions ? videoPath(output.captions) : undefined,
+    captionsStatus: doc.captions?.status ?? 'pending',
+    transcript: output.transcript ? output.transcript.split(/\n{2,}/).filter(Boolean) : undefined,
+    error: doc.encode?.error || doc.captions?.error || undefined,
+  }
+}
+
+/** A video by id, with the course it belongs to. */
+export async function findVideo(id: string): Promise<VideoAsset | undefined> {
+  if (!isDbId(id)) return undefined
+  const payload = await lms()
+  try {
+    const doc = await payload.findByID({ collection: 'videos', id: dbId(id), depth: 1, ...trusted })
+    return toVideo(doc)
+  } catch {
+    return undefined
+  }
+}
+
 function toBlocks(blocks: LessonDoc['blocks']): LessonBlock[] {
   return (blocks ?? []).flatMap((block): LessonBlock[] => {
     const id = block.id ?? ''
@@ -123,8 +161,9 @@ function toBlocks(blocks: LessonDoc['blocks']): LessonBlock[] {
       case 'text':
         return [{ type: 'text', id, text: block.body }]
       case 'video': {
-        const poster = image(block.poster)
-        return poster ? [{ type: 'video', id, poster, durationSeconds: block.durationSeconds }] : []
+        if (!block.video || typeof block.video !== 'object') return []
+        const video = toVideo(block.video)
+        return [{ type: 'video', id, video, poster: video.poster, durationSeconds: video.durationSeconds }]
       }
       case 'file': {
         const fileId = refId(block.document)
@@ -443,8 +482,9 @@ async function loadItem<C extends OutlineCollection>(
 
 // Lessons
 
+// Depth 2 reaches a video block's video and its poster.
 const loadLesson = cache((courseSlug: string, slug: string) =>
-  loadItem('lessons', courseSlug, slug, 1),
+  loadItem('lessons', courseSlug, slug, 2),
 )
 
 export async function findLesson(
@@ -1114,4 +1154,33 @@ export async function listAnnouncements(courseSlug: string): Promise<Announcemen
 
 function notFound(what: string): never {
   throw new Error(`Not found: ${what}`)
+}
+
+// Email recipients (for `./notify`). Kept to this section so it can move on its own.
+
+/** Who an email goes to: an address and the name to greet them by. */
+export type Recipient = { email: string; name: string; firstName: string }
+
+function toRecipient(user: User): Recipient {
+  const { name, firstName } = toPerson(user)
+  return { email: user.email, name, firstName }
+}
+
+/** A person's email address and name, for notifying them. */
+export async function findRecipient(userId: string): Promise<Recipient | undefined> {
+  const user = await findUser(userId)
+  return user?.email ? toRecipient(user) : undefined
+}
+
+/** Everyone enrolled in a course, with their email address. Invitations are left out. */
+export async function listEnrolledRecipients(courseSlug: string): Promise<Recipient[]> {
+  const seen = new Set<string>()
+  return (await loadEnrollments(courseSlug)).flatMap((doc) => {
+    const learner = doc.learner
+    if (doc.status !== 'enrolled' || !learner || typeof learner !== 'object') return []
+    const email = learner.email?.toLowerCase()
+    if (!email || seen.has(email)) return []
+    seen.add(email)
+    return [toRecipient(learner)]
+  })
 }

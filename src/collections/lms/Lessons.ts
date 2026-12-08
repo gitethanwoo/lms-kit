@@ -18,10 +18,7 @@ const TextBlock: Block = {
 const VideoBlock: Block = {
   slug: 'video',
   interfaceName: 'LessonVideoBlock',
-  fields: [
-    { name: 'poster', type: 'upload', relationTo: 'media', required: true },
-    { name: 'durationSeconds', type: 'number', min: 0, required: true },
-  ],
+  fields: [{ name: 'video', type: 'relationship', relationTo: 'videos', required: true }],
 }
 
 const FileBlock: Block = {
@@ -102,6 +99,7 @@ export const Lessons: CollectionConfig = {
       name: 'transcript',
       type: 'array',
       labels: { singular: 'Paragraph', plural: 'Transcript' },
+      admin: { description: 'Shown under the video. Filled from the video’s captions when left empty.' },
       fields: [{ name: 'text', type: 'textarea', required: true }],
     },
     {

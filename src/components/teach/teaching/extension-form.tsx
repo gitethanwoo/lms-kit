@@ -7,6 +7,7 @@ import * as React from 'react'
 import { Notice } from '@/components/lms/notice'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Textarea } from '@/components/ui/textarea'
@@ -56,6 +57,7 @@ export function ExtensionForm({
   const [day, setDay] = React.useState(initialDay)
   const [open, setOpen] = React.useState(false)
   const [reason, setReason] = React.useState(initialReason)
+  const [notify, setNotify] = React.useState(true)
   const granted = Boolean(state?.done)
   // The page re-renders with the new extension; keep the wording from before it.
   const [wasExtended] = React.useState(extended)
@@ -66,6 +68,7 @@ export function ExtensionForm({
       <input type="hidden" name="learnerId" value={learnerId} />
       <input type="hidden" name="assignmentId" value={assignmentId} />
       <input type="hidden" name="day" value={day} />
+      {notify && <input type="hidden" name="notify" value="on" />}
 
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">Course deadline</span>
@@ -114,9 +117,22 @@ export function ExtensionForm({
           disabled={granted || pending}
           onChange={(event) => setReason(event.target.value)}
         />
+        <FieldDescription>{learnerFirstName} sees the new deadline on the assignment.</FieldDescription>
+      </Field>
+
+      <Field>
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={notify}
+            disabled={granted || pending}
+            onCheckedChange={(checked) => setNotify(checked === true)}
+          />
+          Notify {learnerFirstName}
+        </label>
         <FieldDescription>
-          {learnerFirstName} sees the new deadline on the assignment. Email isn’t connected yet,
-          so no message is sent.
+          {notify
+            ? `${learnerFirstName} gets an email with the new deadline.`
+            : 'No email is sent.'}
         </FieldDescription>
       </Field>
 

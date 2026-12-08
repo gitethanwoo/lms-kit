@@ -25,10 +25,12 @@ import {
   type OutlineInput,
   type QuizInput,
 } from '@/lms/commands/authoring'
+import { createVideoUpload, finishVideoUpload } from '@/lms/commands/media'
 import { Invalid } from '@/lms/commands/shared'
+import { findVideo } from '@/lms/queries'
 import { revalidateCourse } from '@/lms/commands/shared'
-import type { ItemKind } from '@/lms/types'
-import { Forbidden, getViewer, type Viewer } from '@/lms/viewer'
+import type { ItemKind, VideoAsset } from '@/lms/types'
+import { can, Forbidden, getViewer, type Viewer } from '@/lms/viewer'
 import { zonedToUtc } from '@/lms/time'
 
 import type { ActionState } from './action-state'
@@ -341,4 +343,41 @@ export async function saveQuizAction(_: ActionState, form: FormData): Promise<Ac
   return {
     message: publish ? 'Quiz published.' : 'Quiz draft saved. Learners won’t see it until you publish.',
   }
+}
+
+// Videos
+
+type VideoResult<T> = { error: string } | ({ error?: undefined } & T)
+
+/** Starts a video upload: the browser then sends the file to `uploadUrl` itself. */
+export async function startVideoUploadAction(
+  courseSlug: string,
+  file: { name: string; type: string; size: number },
+): Promise<VideoResult<{ videoId: string; uploadUrl: string; contentType: string }>> {
+  let result: { videoId: string; uploadUrl: string; contentType: string } | undefined
+  const failed = await attempt(async (viewer) => {
+    result = await createVideoUpload(viewer, courseSlug, file)
+  })
+  return failed?.error ? { error: failed.error } : result!
+}
+
+/** After the upload: queues the video for encoding and captions. */
+export async function finishVideoUploadAction(
+  courseSlug: string,
+  videoId: string,
+): Promise<VideoResult<{ video: VideoAsset }>> {
+  const failed = await attempt(async (viewer) => {
+    await finishVideoUpload(viewer, courseSlug, videoId)
+  })
+  if (failed?.error) return { error: failed.error }
+  const video = await findVideo(videoId)
+  return video ? { video } : { error: 'That upload wasn’t found. Choose the video again.' }
+}
+
+/** A video's progress through encoding and captions, for the people editing its course. */
+export async function videoStatusAction(videoId: string): Promise<VideoAsset | undefined> {
+  const viewer = await getViewer()
+  const video = await findVideo(videoId)
+  if (!viewer || !video || !video.courseSlug) return undefined
+  return can(viewer, video.courseSlug, 'editContent') ? video : undefined
 }

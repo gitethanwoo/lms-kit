@@ -94,6 +94,8 @@ export default async function LessonPage({
 
   const blocks = lesson.published?.blocks ?? []
   const video = blocks.find((block) => block.type === 'video')
+  // The lesson's own transcript, or the one made from the video's captions.
+  const transcript = lesson.transcript ?? (video?.type === 'video' ? video.video.transcript : undefined)
   const texts = blocks.filter((block) => block.type === 'text' && block.text !== lesson.intro)
   const resources = (
     await Promise.all(
@@ -142,7 +144,10 @@ export default async function LessonPage({
             lessonSlug={lesson.slug}
             trackPosition={!completed}
             completeOnEnd={lesson.completion === 'after-video'}
-            captions={lesson.transcript}
+            videoId={video.video.id}
+            src={video.video.src}
+            captionsSrc={video.video.captions}
+            transcript={transcript}
             poster={video.poster}
             durationSeconds={video.durationSeconds}
             startAt={startAt}
@@ -156,7 +161,7 @@ export default async function LessonPage({
           </div>
         )}
 
-        {lesson.transcript ? (
+        {transcript ? (
           <Tabs defaultValue="resources">
             <TabsList variant="line">
               <TabsTrigger value="resources">Resources</TabsTrigger>
@@ -167,7 +172,7 @@ export default async function LessonPage({
             </TabsContent>
             <TabsContent value="transcript" className="pt-3">
               <div className="flex max-w-prose flex-col gap-3 text-base leading-relaxed">
-                {lesson.transcript.map((line) => (
+                {transcript.map((line) => (
                   <p key={line}>{line}</p>
                 ))}
               </div>

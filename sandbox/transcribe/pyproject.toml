@@ -1,0 +1,9 @@
+[project]
+name = "folio-sandbox-transcribe"
+version = "0.1.0"
+description = "Local stand-in for Amazon Transcribe in the Folio sandbox: Cohere Transcribe 2 Nano on MLX."
+requires-python = ">=3.11,<3.13"
+dependencies = ["mlx-audio==0.6.10"]
+
+[tool.uv]
+package = false

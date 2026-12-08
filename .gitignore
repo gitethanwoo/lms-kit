@@ -57,3 +57,8 @@ infra/**/*.tfstate
 infra/**/*.tfstate.*
 infra/**/backend.hcl
 infra/**/terraform.tfvars
+
+# Sandbox (pnpm sandbox)
+/sandbox/.data/
+/sandbox/.cache/
+/sandbox/transcribe/.venv/

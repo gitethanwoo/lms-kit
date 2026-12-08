@@ -7,7 +7,7 @@ import type {
   Quiz as QuizDoc,
 } from '@/payload-types'
 
-import { dbId, lms, refId } from '../payload'
+import { dbId, isDbId, lms, refId } from '../payload'
 import { courseIdFor, getEditConflict, type OutlineCollection } from '../queries'
 import type { ItemKind } from '../types'
 import { can, canTeach, courseRole, Forbidden, type Viewer } from '../viewer'
@@ -509,6 +509,8 @@ type LessonBlockData = NonNullable<LessonDoc['blocks']>[number]
 export type LessonBlockInput =
   | { type: 'text'; id?: string; text: string }
   | { type: 'video' | 'file'; id: string }
+  /** A new video block: `video` is a video uploaded to this course (see `./media`). */
+  | { type: 'video'; video: string }
   /** A new file block: `upload` names the uploaded PDF in the form. */
   | { type: 'file'; upload: string }
 
@@ -528,6 +530,20 @@ async function createDocument(viewer: Viewer, file: File) {
     file: upload,
     ...as(viewer),
   })
+}
+
+/** A video's id, checked to belong to this course. */
+async function courseVideoId(courseSlug: string, videoId: unknown) {
+  const courseId = await courseIdFor(courseSlug)
+  const payload = await lms()
+  const video =
+    typeof videoId === 'string' && isDbId(videoId)
+      ? await payload.findByID({ collection: 'videos', id: dbId(videoId), depth: 0, disableErrors: true, overrideAccess: true })
+      : null
+  if (!video || refId(video.course) !== String(courseId)) {
+    throw new Invalid('That video isn’t part of this course. Upload it again.')
+  }
+  return video.id
 }
 
 /**
@@ -560,17 +576,20 @@ export async function saveLessonDraft(
       if (!file) throw new Invalid('A file didn’t finish uploading. Choose it again.')
       const document = await createDocument(viewer, file)
       blocks.push({ blockType: 'file', document: document.id })
+    } else if ('video' in block) {
+      blocks.push({ blockType: 'video', video: await courseVideoId(courseSlug, block.video) })
     } else {
       const previous = saved.get(block.id)
       if (previous && previous.blockType === block.type) blocks.push(previous)
     }
   }
 
+  const format = blocks.some((block) => block.blockType === 'video') ? 'video' : 'reading'
   const payload = await lms()
   await payload.update({
     collection: 'lessons',
     id: latest.id,
-    data: { blocks, changeNote },
+    data: { blocks, changeNote, format },
     draft: true,
     ...as(viewer),
   })
@@ -753,12 +772,7 @@ function lessonData(doc: LessonDoc) {
         case 'text':
           return { id: block.id, blockType: 'text', body: block.body }
         case 'video':
-          return {
-            id: block.id,
-            blockType: 'video',
-            poster: dbId(refId(block.poster) as string),
-            durationSeconds: block.durationSeconds,
-          }
+          return { id: block.id, blockType: 'video', video: dbId(refId(block.video) as string) }
         case 'file':
           return { id: block.id, blockType: 'file', document: dbId(refId(block.document) as string) }
       }

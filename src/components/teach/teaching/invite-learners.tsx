@@ -11,8 +11,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { inviteLearnersAction } from './actions'
 
 /**
- * Invite by email. Invitations are saved to the roster; email isn't connected
- * yet, so the result says nothing was sent.
+ * Invite by email. Invitations are saved to the roster and each new address
+ * is emailed a link to the course.
  */
 export function InviteLearners({ courseSlug, courseTitle }: { courseSlug: string; courseTitle: string }) {
   const [state, formAction, pending] = React.useActionState(inviteLearnersAction, undefined)
@@ -54,7 +54,9 @@ export function InviteLearners({ courseSlug, courseTitle }: { courseSlug: string
                 onChange={(event) => setEmails(event.target.value)}
                 placeholder="One per line"
               />
-              <FieldDescription>They join {courseTitle} when they accept.</FieldDescription>
+              <FieldDescription>
+                We email each person a link to {courseTitle}. They join when they enroll.
+              </FieldDescription>
             </Field>
             {shown?.error && <Notice live tone="warning" title={shown.error} />}
             <Button type="submit" disabled={count === 0 || pending} className="w-fit">
