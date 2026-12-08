@@ -856,6 +856,10 @@ export async function listRoster(courseSlug: string) {
   return docs.map((doc) => ({
     ...toEnrollment(doc, courseSlug),
     person: doc.learner && typeof doc.learner === 'object' ? toPerson(doc.learner) : undefined,
+    email:
+      (doc.learner && typeof doc.learner === 'object' ? doc.learner.email : undefined) ??
+      doc.email ??
+      undefined,
   }))
 }
 
@@ -1088,7 +1092,9 @@ export async function gradeHistory(submission: Submission): Promise<GradeEvent[]
 
 // Teaching team
 
-export async function listTeam(courseSlug: string): Promise<(TeamMember & { person: Person })[]> {
+export async function listTeam(
+  courseSlug: string,
+): Promise<(TeamMember & { person: Person; email: string })[]> {
   const courseId = await courseIdFor(courseSlug)
   if (courseId === undefined) return []
   const payload = await lms()
@@ -1103,7 +1109,14 @@ export async function listTeam(courseSlug: string): Promise<(TeamMember & { pers
   })
   return result.docs.flatMap((doc) =>
     typeof doc.member === 'object'
-      ? [{ personId: String(doc.member.id), role: doc.role, person: toPerson(doc.member) }]
+      ? [
+          {
+            personId: String(doc.member.id),
+            role: doc.role,
+            person: toPerson(doc.member),
+            email: doc.member.email,
+          },
+        ]
       : [],
   )
 }

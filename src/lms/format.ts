@@ -1,4 +1,4 @@
-import type { ItemKind, LessonFormat, Permission, SubmissionStatus, TeamRole } from './types'
+import type { ItemKind, LessonFormat, SubmissionStatus, TeamRole } from './types'
 
 import { timeZone } from './time'
 
@@ -96,8 +96,9 @@ export const teamRoleLabels: Record<TeamRole, string> = {
   grader: 'Grader',
 }
 
-export const permissionValueLabels: Record<Permission, string> = {
-  allowed: 'Allowed',
-  'requires-instructor': 'Requires instructor',
-  'not-allowed': 'Not allowed',
+/** What each role can do, shown where a role is picked. */
+export const teamRoleDescriptions: Record<TeamRole, string> = {
+  instructor: 'Edits, publishes and grades everything in the course.',
+  editor: 'Edits lessons. An instructor publishes their changes.',
+  grader: 'Grades submissions. Can’t edit the course.',
 }

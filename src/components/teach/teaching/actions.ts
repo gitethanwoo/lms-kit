@@ -156,7 +156,7 @@ export async function addTeamMemberAction(
   )
   if (!result.ok) return { error: result.error }
   revalidateCourse(courseSlug)
-  redirect(withCourse(`/teach/people/team?member=${result.value.memberId}`, courseSlug))
+  redirect(withCourse(`/teach/people/team?added=${result.value.memberId}`, courseSlug))
 }
 
 /** For confirm dialogs: resolves when removed, or with the reason it wasn't. */

@@ -330,7 +330,7 @@ export const screens: Screen[] = [
     role: 'instructor',
     journey: 'Teach',
     as: 'nora',
-    href: '/teach/people/team?member=:jules',
+    href: '/teach/people/team',
   },
 ]
 

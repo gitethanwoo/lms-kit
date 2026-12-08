@@ -1,5 +1,4 @@
-import Link from 'next/link'
-
+import { Flash } from '@/components/lms/flash'
 import { PersonName } from '@/components/lms/person-avatar'
 import { Page, PageHeader } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
@@ -9,30 +8,40 @@ import { teachingWorkspace } from '@/components/teach/teaching/data'
 import { withCourse } from '@/components/teach/teaching/links'
 import { NoAccess } from '@/components/teach/teaching/no-access'
 import { PeopleTabs } from '@/components/teach/teaching/people-tabs'
-import { TeamAccessForm } from '@/components/teach/teaching/team-access-form'
-import { formatList, permissionValueLabels, teamRoleLabels } from '@/lms/format'
+import { RemoveFromTeam, TeamRoleSelect } from '@/components/teach/teaching/team-member-controls'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { teamRoleDescriptions, teamRoleLabels } from '@/lms/format'
 import { param, type ScreenProps } from '@/lms/page-props'
-import { listTeam, permissionLabels, permissionsFor } from '@/lms/queries'
+import { listTeam } from '@/lms/queries'
 import type { TeamRole } from '@/lms/types'
-import { cn } from '@/lib/utils'
 
 const roles: TeamRole[] = ['instructor', 'editor', 'grader']
-const roleOptions = roles.map((role) => ({ value: role, label: teamRoleLabels[role] }))
+const roleOptions = roles.map((role) => ({
+  value: role,
+  label: teamRoleLabels[role],
+  description: teamRoleDescriptions[role],
+}))
 
-/** 24 · Team access: who helps teach the course and what each can do. */
+/** 24 · Team access: who helps teach the course, and in what role. */
 export default async function TeamPage({ searchParams }: ScreenProps) {
   const query = await searchParams
   const { courses, course } = await teachingWorkspace(param(query.course), 'instruct')
   if (!course) return <NoAccess crumb="People" need="instruct" />
 
   const team = await listTeam(course.slug)
-  const selected = team.find((member) => member.personId === param(query.member)) ?? team[0]
+  const added = team.find((member) => member.personId === param(query.added))
   const instructors = team.filter((member) => member.role === 'instructor')
-  const lockReason = (personId: string) => {
-    if (personId === course.instructorId) return 'The course owner always has full access.'
-    if (instructors.length === 1 && instructors[0].personId === personId) {
-      return 'The only instructor stays an instructor. Make someone else an instructor first.'
-    }
+  /** Why a member's role is fixed, if it is. */
+  const fixedRole = (personId: string) => {
+    if (personId === course.instructorId) return 'Course owner'
+    if (instructors.length === 1 && instructors[0].personId === personId) return 'Only instructor'
     return undefined
   }
 
@@ -45,75 +54,73 @@ export default async function TeamPage({ searchParams }: ScreenProps) {
         ]}
       />
       <Page>
+        {added && (
+          <Flash
+            title={`Added ${added.person.name} as ${teamRoleLabels[added.role].toLowerCase()}`}
+            clear={['added']}
+          />
+        )}
         <PageHeader
-          title="Teaching team"
-          description={course.title}
-          actions={
-            <>
-              <CourseSwitcher courses={courses} current={course} />
-              <AddTeamMember courseSlug={course.slug} roleOptions={roleOptions} />
-            </>
-          }
+          title="People"
+          actions={<AddTeamMember courseSlug={course.slug} roleOptions={roleOptions} />}
         >
           <PeopleTabs active="team" courseSlug={course.slug} />
+          {courses.length > 1 && (
+            <div className="flex flex-wrap gap-2">
+              <CourseSwitcher courses={courses} current={course} />
+            </div>
+          )}
         </PageHeader>
 
-        <div className="grid gap-8 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-0">
-          <nav aria-label="Team members" className="lg:pr-8">
-            <ul className="flex flex-col gap-1">
-              {team.map((member) => {
-                const active = member.personId === selected?.personId
-                return (
-                  <li key={member.personId}>
-                    <Link
-                      href={withCourse(`/teach/people/team?member=${member.personId}`, course.slug)}
-                      aria-current={active ? 'true' : undefined}
-                      className={cn(
-                        'flex rounded-lg px-3 py-2.5 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-                        active && 'bg-accent text-accent-foreground hover:bg-accent',
-                      )}
-                    >
-                      <PersonName person={member.person} detail={teamRoleLabels[member.role]} />
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          </nav>
-
-          {selected && (
-            <section
-              aria-labelledby="member-title"
-              className="flex flex-col gap-6 lg:border-l lg:pl-8"
-            >
-              <div className="flex flex-col gap-0.5">
-                <h2 id="member-title" className="text-xl font-semibold tracking-tight">
-                  {selected.person.name}
-                </h2>
-                <p className="text-sm text-muted-foreground">Course access</p>
-              </div>
-              <TeamAccessForm
-                key={selected.personId}
-                courseSlug={course.slug}
-                courseTitle={course.title}
-                memberId={selected.personId}
-                memberName={selected.person.name}
-                initialRole={selected.role}
-                locked={lockReason(selected.personId)}
-                roleOptions={roleOptions}
-                permissionLabels={permissionLabels}
-                permissionValueLabels={permissionValueLabels}
-                permissionsByRole={
-                  Object.fromEntries(roles.map((role) => [role, permissionsFor(role)])) as Record<
-                    TeamRole,
-                    ReturnType<typeof permissionsFor>
-                  >
-                }
-                instructorNames={formatList(instructors.map((member) => member.person.name))}
-              />
-            </section>
-          )}
-        </div>
+        <Table className="min-w-xl">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Member</TableHead>
+              <TableHead className="w-56">Role</TableHead>
+              <TableHead className="w-28">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {team.map((member) => {
+              const fixed = fixedRole(member.personId)
+              return (
+                <TableRow key={member.personId}>
+                  <TableCell className="py-3">
+                    <PersonName person={member.person} detail={member.email} />
+                  </TableCell>
+                  <TableCell>
+                    {fixed ? (
+                      <span className="flex flex-col">
+                        <span>{teamRoleLabels[member.role]}</span>
+                        <span className="text-sm text-muted-foreground">{fixed}</span>
+                      </span>
+                    ) : (
+                      <TeamRoleSelect
+                        courseSlug={course.slug}
+                        memberId={member.personId}
+                        memberName={member.person.name}
+                        role={member.role}
+                        roleOptions={roleOptions}
+                      />
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {!fixed && (
+                      <RemoveFromTeam
+                        courseSlug={course.slug}
+                        courseTitle={course.title}
+                        memberId={member.personId}
+                        memberName={member.person.name}
+                      />
+                    )}
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
       </Page>
     </>
   )

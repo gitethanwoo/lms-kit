@@ -66,35 +66,32 @@ export default async function RosterPage({ searchParams }: ScreenProps) {
       <Topbar
         crumbs={[
           { label: 'People', href: withCourse('/teach/people', course.slug) },
-          { label: 'Course roster' },
+          { label: 'Learners' },
         ]}
       />
       <Page>
         <PageHeader
-          title="Course roster"
-          description={course.title}
-          actions={
-            <>
-              <CourseSwitcher courses={courses} current={course} />
-              <InviteLearners courseSlug={course.slug} courseTitle={course.title} />
-            </>
-          }
+          title="People"
+          actions={<InviteLearners courseSlug={course.slug} courseTitle={course.title} />}
         >
           <PeopleTabs active="learners" courseSlug={course.slug} />
-          <form action="/teach/people" role="search" className="max-w-sm">
-            <Input type="hidden" name="course" value={course.slug} />
-            <InputGroup className="h-9">
-              <InputGroupAddon>
-                <SearchIcon />
-              </InputGroupAddon>
-              <InputGroupInput
-                name="q"
-                defaultValue={search}
-                placeholder="Find a learner"
-                aria-label="Find a learner"
-              />
-            </InputGroup>
-          </form>
+          <div className="flex flex-wrap items-center gap-2">
+            <form action="/teach/people" role="search" className="w-full max-w-sm">
+              <Input type="hidden" name="course" value={course.slug} />
+              <InputGroup className="h-9">
+                <InputGroupAddon>
+                  <SearchIcon />
+                </InputGroupAddon>
+                <InputGroupInput
+                  name="q"
+                  defaultValue={search}
+                  placeholder="Find a learner"
+                  aria-label="Find a learner"
+                />
+              </InputGroup>
+            </form>
+            <CourseSwitcher courses={courses} current={course} />
+          </div>
         </PageHeader>
 
         {everyone.length === 0 ? (
@@ -111,7 +108,7 @@ export default async function RosterPage({ searchParams }: ScreenProps) {
             <TableHeader>
               <TableRow>
                 <TableHead>Learner</TableHead>
-                <TableHead>Enrollment</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead>Activity</TableHead>
                 <TableHead className="w-12">
                   <span className="sr-only">Actions</span>
@@ -126,7 +123,7 @@ export default async function RosterPage({ searchParams }: ScreenProps) {
                   <TableRow key={row.id}>
                     <TableCell className="py-3">
                       {row.person ? (
-                        <PersonName person={row.person} />
+                        <PersonName person={row.person} detail={row.email} />
                       ) : (
                         <span className="flex items-center gap-3">
                           <span className="flex size-8 items-center justify-center rounded-full bg-muted">
