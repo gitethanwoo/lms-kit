@@ -1133,6 +1133,8 @@ export type QuizInput = {
     keepImage: boolean
     /** A new image: names the uploaded file in the form. */
     upload?: string
+    /** A copy of another saved question: use that question's image. */
+    imageFrom?: string
     choices: { id?: string; text: string; correct: boolean }[]
     explanation: string
   }[]
@@ -1205,8 +1207,9 @@ export async function saveQuiz(
         ...as(viewer),
       })
       image = media.id
-    } else if (question.keepImage && previous?.image) {
-      image = dbId(refId(previous.image) as string)
+    } else if (question.keepImage) {
+      const source = previous ?? (question.imageFrom ? saved.get(question.imageFrom) : undefined)
+      if (source?.image) image = dbId(refId(source.image) as string)
     }
 
     questions.push({

@@ -15,7 +15,8 @@ export default async function QuizEditorPage({ params, searchParams }: ScreenPro
   const { course, quiz, role, canEdit, canPublish } = await loadQuiz(courseSlug, quizSlug)
   const item = findOutlineItem(course, quiz.slug)
 
-  const requested = Number(param((await searchParams).question))
+  const query = await searchParams
+  const requested = Number(param(query.question))
   const fallback = Math.min(2, quiz.questions.length)
   const number =
     requested >= 1 && requested <= quiz.questions.length ? requested : Math.max(1, fallback)
@@ -41,6 +42,8 @@ export default async function QuizEditorPage({ params, searchParams }: ScreenPro
           canEdit={canEdit}
           canPublish={canPublish}
           previewHref={`/learning/${course.slug}/quizzes/${quiz.slug}`}
+          tab={param(query.tab) === 'settings' ? 'settings' : 'questions'}
+          baseHref={`/teach/courses/${course.slug}/quizzes/${quiz.slug}`}
           notice={
             <>
               {attempts.length > 0 && canEdit && (

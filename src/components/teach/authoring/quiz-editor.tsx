@@ -3,6 +3,7 @@
 import { PlusIcon } from 'lucide-react'
 import * as React from 'react'
 
+import { LinkTabs } from '@/components/lms/link-tabs'
 import { PublishStateBadge } from '@/components/lms/status-badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -47,6 +48,7 @@ function toInput(
         prompt: question.prompt,
         keepImage: Boolean(question.image) && !question.newImage,
         upload: question.newImage ? question.key : undefined,
+        imageFrom: question.imageFrom,
         choices: question.choices.map((text, index) => ({
           text,
           correct: index === question.correct,
@@ -59,8 +61,8 @@ function toInput(
 }
 
 /**
- * 34 · Build a quiz: questions on the left, the selected question on the
- * right, quiz-wide settings below. Saving writes a draft; learners take the
+ * 34 · Build a quiz: on the Questions tab, the list on the left and the
+ * selected question on the right; attempts and pass mark on the Settings tab. Saving writes a draft; learners take the
  * published quiz until this one is published.
  */
 export function QuizEditor({
@@ -73,6 +75,8 @@ export function QuizEditor({
   canPublish,
   previewHref,
   notice,
+  tab,
+  baseHref,
 }: {
   courseSlug: string
   quiz: Quiz
@@ -84,6 +88,10 @@ export function QuizEditor({
   canPublish: boolean
   previewHref?: string
   notice?: React.ReactNode
+  /** Which tab is open; the selection lives in the URL, the edits in this form. */
+  tab: 'questions' | 'settings'
+  /** The editor's address, for its tabs. */
+  baseHref: string
 }) {
   const startSettings = () => ({
     attempts: quiz.attemptsAllowed,
@@ -129,6 +137,22 @@ export function QuizEditor({
     setSelected(questions.length)
   }
 
+  /** Copies go at the end: past attempts store answers by question position. */
+  function duplicateQuestion(source: EditableQuestion) {
+    const key = `new-${nextId.current++}`
+    setQuestions((current) => [
+      ...current,
+      {
+        ...source,
+        key,
+        id: undefined,
+        imageFrom: source.id ?? source.imageFrom,
+        label: `${source.label} (copy)`,
+      },
+    ])
+    setSelected(questions.length)
+  }
+
   function removeQuestion(key: string) {
     setQuestions((current) => current.filter((item) => item.key !== key))
     setSelected((current) => Math.max(0, Math.min(current, questions.length - 2)))
@@ -156,6 +180,20 @@ export function QuizEditor({
         state={<PublishStateBadge state={status.state} hasDraft={status.hasDraft} />}
         meta={meta}
         previewHref={previewHref}
+        tabs={
+          <LinkTabs
+            label="Quiz"
+            items={[
+              {
+                label: 'Questions',
+                href: baseHref,
+                active: tab === 'questions',
+                count: questions.length,
+              },
+              { label: 'Settings', href: `${baseHref}?tab=settings`, active: tab === 'settings' },
+            ]}
+          />
+        }
         actions={
           canEdit && (
             <>
@@ -180,66 +218,70 @@ export function QuizEditor({
       />
       {notice}
       <ActionMessage state={state} pending={pending} />
-      <div className="grid gap-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <nav aria-label="Questions" className="flex flex-col gap-1">
-          <ol className="flex flex-col gap-1">
-            {questions.map((item, index) => {
-              const active = index === selected
-              return (
-                <li key={item.key}>
-                  <Button
-                    variant="ghost"
-                    aria-current={active ? 'true' : undefined}
-                    onClick={() => setSelected(index)}
-                    className={cn(
-                      'h-auto w-full justify-start gap-3 px-3 py-2 text-left font-normal',
-                      active && 'bg-muted font-medium',
-                    )}
-                  >
-                    <span className="w-4 text-muted-foreground tabular-nums">{index + 1}</span>
-                    <span className="truncate">{item.label || `Question ${index + 1}`}</span>
-                  </Button>
-                </li>
-              )
-            })}
-          </ol>
-          {canEdit && (
-            <Button
-              type="button"
-              variant="ghost"
-              className="w-fit text-muted-foreground"
-              disabled={questions.length >= 100}
-              onClick={addQuestion}
-            >
-              <PlusIcon data-icon="inline-start" />
-              Add question
-            </Button>
-          )}
-        </nav>
-        <div className="flex max-w-3xl flex-col gap-8 lg:border-l lg:pl-8">
-          {question ? (
-            <fieldset disabled={!canEdit} className="contents">
-              <QuizQuestionEditor
-                key={question.key}
-                question={question}
-                number={selected + 1}
-                onChange={(next) => update(question.key, next)}
-                onRemove={() => removeQuestion(question.key)}
-              />
-            </fieldset>
-          ) : (
-            <p className="text-muted-foreground">Add a question to start the quiz.</p>
-          )}
-          <QuizSettings
-            attempts={settings.attempts}
-            passMark={settings.passMark}
-            questionCount={questions.length}
-            showExplanations={settings.showExplanations}
-            disabled={!canEdit}
-            onChange={(next) => setSettings((current) => ({ ...current, ...next }))}
-          />
+      {tab === 'settings' ? (
+        <QuizSettings
+          attempts={settings.attempts}
+          passMark={settings.passMark}
+          questionCount={questions.length}
+          showExplanations={settings.showExplanations}
+          disabled={!canEdit}
+          onChange={(next) => setSettings((current) => ({ ...current, ...next }))}
+        />
+      ) : (
+        <div className="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-0">
+          <nav aria-label="Questions" className="flex flex-col gap-1 lg:pr-6">
+            <ol className="flex flex-col gap-1">
+              {questions.map((item, index) => {
+                const active = index === selected
+                return (
+                  <li key={item.key}>
+                    <Button
+                      variant="ghost"
+                      aria-current={active ? 'true' : undefined}
+                      onClick={() => setSelected(index)}
+                      className={cn(
+                        'h-auto w-full justify-start gap-3 px-3 py-2 text-left font-normal',
+                        active && 'bg-muted font-medium',
+                      )}
+                    >
+                      <span className="w-4 text-muted-foreground tabular-nums">{index + 1}</span>
+                      <span className="truncate">{item.label || `Question ${index + 1}`}</span>
+                    </Button>
+                  </li>
+                )
+              })}
+            </ol>
+            {canEdit && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-fit text-muted-foreground"
+                disabled={questions.length >= 100}
+                onClick={addQuestion}
+              >
+                <PlusIcon data-icon="inline-start" />
+                Add question
+              </Button>
+            )}
+          </nav>
+          <div className="flex max-w-3xl min-w-0 flex-col gap-8 lg:border-l lg:pl-8">
+            {question ? (
+              <fieldset disabled={!canEdit} className="contents">
+                <QuizQuestionEditor
+                  key={question.key}
+                  question={question}
+                  number={selected + 1}
+                  onChange={(next) => update(question.key, next)}
+                  onDuplicate={() => duplicateQuestion(question)}
+                  onRemove={() => removeQuestion(question.key)}
+                />
+              </fieldset>
+            ) : (
+              <p className="text-muted-foreground">Add a question to start the quiz.</p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </form>
   )
 }

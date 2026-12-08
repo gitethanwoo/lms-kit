@@ -1,7 +1,13 @@
 'use client'
 
 import { Checkbox } from '@/components/ui/checkbox'
-import { Field, FieldLabel } from '@/components/ui/field'
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field'
 import {
   Select,
   SelectContent,
@@ -9,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Label } from '@/components/ui/label'
 
 const attemptOptions = [1, 2, 3].map((count) => ({
   value: String(count),
@@ -41,8 +46,8 @@ export function QuizSettings({
     : [...attemptOptions, { value: String(attempts), label: `${attempts} attempts` }]
 
   return (
-    <div className="flex flex-wrap items-end gap-x-8 gap-y-4 rounded-lg bg-muted px-4 py-4">
-      <Field className="w-auto">
+    <FieldGroup className="max-w-md">
+      <Field>
         <FieldLabel htmlFor="quiz-attempts">Attempts</FieldLabel>
         <Select
           items={attemptItems}
@@ -50,7 +55,7 @@ export function QuizSettings({
           disabled={disabled}
           onValueChange={(next) => onChange({ attempts: Number(next) })}
         >
-          <SelectTrigger id="quiz-attempts" className="h-10 w-40 bg-background">
+          <SelectTrigger id="quiz-attempts" className="h-9 w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -61,8 +66,9 @@ export function QuizSettings({
             ))}
           </SelectContent>
         </Select>
+        <FieldDescription>How many times a learner can take the quiz.</FieldDescription>
       </Field>
-      <Field className="w-auto">
+      <Field>
         <FieldLabel htmlFor="quiz-pass-mark">Pass mark</FieldLabel>
         <Select
           items={passOptions}
@@ -70,7 +76,7 @@ export function QuizSettings({
           disabled={disabled}
           onValueChange={(next) => onChange({ passMark: Number(next) })}
         >
-          <SelectTrigger id="quiz-pass-mark" className="h-10 w-48 bg-background">
+          <SelectTrigger id="quiz-pass-mark" className="h-9 w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -82,14 +88,20 @@ export function QuizSettings({
           </SelectContent>
         </Select>
       </Field>
-      <Label className="h-10 font-normal">
+      <Field orientation="horizontal">
         <Checkbox
+          id="quiz-explanations"
           checked={showExplanations}
           disabled={disabled}
           onCheckedChange={(checked) => onChange({ showExplanations: checked === true })}
         />
-        Show explanations after submission
-      </Label>
-    </div>
+        <FieldContent>
+          <FieldLabel htmlFor="quiz-explanations" className="font-normal">
+            Show explanations after submission
+          </FieldLabel>
+          <FieldDescription>Learners see why each answer is right or wrong.</FieldDescription>
+        </FieldContent>
+      </Field>
+    </FieldGroup>
   )
 }

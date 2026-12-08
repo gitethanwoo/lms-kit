@@ -1,11 +1,25 @@
 'use client'
 
-import { ImagePlusIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react'
+import {
+  CopyIcon,
+  ImagePlusIcon,
+  MoreHorizontalIcon,
+  PlusIcon,
+  Trash2Icon,
+  XIcon,
+} from 'lucide-react'
 import Image from 'next/image'
 import * as React from 'react'
 
 import { StateBadge } from '@/components/lms/status-badge'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {
   Field,
   FieldDescription,
@@ -29,6 +43,8 @@ export type EditableQuestion = {
   image?: ImageAsset
   /** A new image chosen for this question, uploaded on save. */
   newImage?: File
+  /** For a copy: the saved question whose image it shares. */
+  imageFrom?: string
   choices: string[]
   correct: number
   explanation: string
@@ -39,11 +55,13 @@ export function QuizQuestionEditor({
   question,
   number,
   onChange,
+  onDuplicate,
   onRemove,
 }: {
   question: EditableQuestion
   number: number
   onChange: (next: Partial<EditableQuestion>) => void
+  onDuplicate: () => void
   onRemove: () => void
 }) {
   const { choices, correct } = question
@@ -61,22 +79,40 @@ export function QuizQuestionEditor({
 
   return (
     <FieldGroup>
-      <div className="flex flex-wrap items-end gap-3">
-        <Field className="min-w-48 flex-1">
-          <FieldLabel htmlFor="question-label">Name in the question list</FieldLabel>
-          <Input
-            id="question-label"
-            value={question.label}
-            maxLength={80}
-            onChange={(event) => onChange({ label: event.target.value })}
-            className="h-10"
-          />
-        </Field>
-        <Button type="button" variant="ghost" onClick={onRemove}>
-          <Trash2Icon data-icon="inline-start" />
-          Remove question {number}
-        </Button>
+      <div className="flex items-center justify-between gap-3 border-b pb-3">
+        <h2 className="text-base font-semibold">Question {number}</h2>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label={`Actions for question ${number}`}
+            className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+          >
+            <MoreHorizontalIcon />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem onClick={onDuplicate}>
+              <CopyIcon />
+              Duplicate
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={onRemove}>
+              <Trash2Icon />
+              Remove question
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
+
+      <Field>
+        <FieldLabel htmlFor="question-label">Short name</FieldLabel>
+        <Input
+          id="question-label"
+          value={question.label}
+          maxLength={80}
+          onChange={(event) => onChange({ label: event.target.value })}
+          className="h-9"
+        />
+        <FieldDescription>Shown in the question list.</FieldDescription>
+      </Field>
 
       <Field>
         <FieldLabel htmlFor="question-prompt">Question</FieldLabel>
@@ -85,7 +121,7 @@ export function QuizQuestionEditor({
           value={question.prompt}
           maxLength={1000}
           onChange={(event) => onChange({ prompt: event.target.value })}
-          className="h-10 text-base"
+          className="h-9 text-base"
         />
       </Field>
 
