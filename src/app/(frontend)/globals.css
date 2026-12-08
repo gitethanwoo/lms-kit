@@ -49,6 +49,11 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* App layout sizes, kept beside the theme so a redesign can tune them. */
+:root {
+    --topbar-height: 3.5rem;
+}
+
 :root {
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);

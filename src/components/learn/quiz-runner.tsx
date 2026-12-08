@@ -1,0 +1,122 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import * as React from 'react'
+
+import { Notice } from '@/components/lms/notice'
+import { Photo } from '@/components/lms/photo'
+import { PageActions } from '@/components/shell/page'
+import { Button } from '@/components/ui/button'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import type { QuizQuestion } from '@/lms/types'
+
+/**
+ * Where to resume. After an interruption the learner returns to the last
+ * question they answered, to see it was saved; otherwise to the first open one.
+ */
+function startIndex(answers: (number | null)[], restored: boolean) {
+  if (restored) {
+    const lastAnswered = answers.reduce<number>(
+      (last, answer, i) => (answer === null ? last : i),
+      -1,
+    )
+    if (lastAnswered !== -1) return lastAnswered
+  }
+  const firstOpen = answers.findIndex((answer) => answer === null)
+  return firstOpen === -1 ? 0 : firstOpen
+}
+
+/**
+ * One quiz attempt, a question at a time. Answers live in local state (the
+ * demo doesn't save them); it resumes at the first unanswered question.
+ */
+export function QuizRunner({
+  questions,
+  initialAnswers,
+  attemptNumber,
+  attemptsAllowed,
+  restored,
+  resultsHref,
+}: {
+  questions: QuizQuestion[]
+  initialAnswers: (number | null)[]
+  attemptNumber: number
+  attemptsAllowed: number
+  restored: boolean
+  resultsHref: string
+}) {
+  const router = useRouter()
+  const [answers, setAnswers] = React.useState(initialAnswers)
+  const [index, setIndex] = React.useState(() => startIndex(initialAnswers, restored))
+  const question = questions[index]
+  const last = index === questions.length - 1
+  const answer = answers[index]
+  const unanswered = answers.filter((value) => value === null).length
+
+  function choose(value: string) {
+    setAnswers((current) => current.map((existing, i) => (i === index ? Number(value) : existing)))
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {restored && (
+        <Notice tone="success" title="Connection restored. Your answers are saved." live />
+      )}
+
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        <span>
+          Attempt {attemptNumber} of {attemptsAllowed}
+        </span>
+        <span aria-live="polite">
+          Question {index + 1} of {questions.length}
+        </span>
+      </p>
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        {question.image && <Photo image={question.image} sizes="(min-width: 1024px) 45vw, 100vw" />}
+        <fieldset className="flex min-w-0 flex-col gap-4" key={question.id}>
+          <legend className="mb-4 text-xl font-semibold tracking-tight">{question.prompt}</legend>
+          <RadioGroup
+            value={answer === null ? '' : String(answer)}
+            onValueChange={(value) => choose(String(value))}
+            className="gap-3"
+          >
+            {question.choices.map((choice, choiceIndex) => {
+              const id = `${question.id}-${choiceIndex}`
+              return (
+                <label
+                  key={id}
+                  htmlFor={id}
+                  className="flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 has-data-checked:border-primary has-data-checked:bg-accent"
+                >
+                  <RadioGroupItem id={id} value={String(choiceIndex)} />
+                  <span>{choice}</span>
+                </label>
+              )
+            })}
+          </RadioGroup>
+        </fieldset>
+      </div>
+
+      <PageActions start={last && unanswered > 0 ? `${unanswered} unanswered` : undefined}>
+        <Button
+          variant="outline"
+          size="lg"
+          disabled={index === 0}
+          onClick={() => setIndex(index - 1)}
+        >
+          Previous
+        </Button>
+        {last ? (
+          <Button size="lg" disabled={unanswered > 0} onClick={() => router.push(resultsHref)}>
+            Submit quiz
+          </Button>
+        ) : (
+          <Button size="lg" onClick={() => setIndex(index + 1)}>
+            Next question
+          </Button>
+        )}
+      </PageActions>
+    </div>
+  )
+}

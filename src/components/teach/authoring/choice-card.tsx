@@ -1,0 +1,33 @@
+import { RadioGroupItem } from '@/components/ui/radio-group'
+import { cn } from '@/lib/utils'
+
+/** A radio drawn as a bordered option with a title and a line of detail. */
+export function ChoiceCard({
+  value,
+  title,
+  description,
+  children,
+  className,
+}: {
+  value: string
+  title: React.ReactNode
+  description?: React.ReactNode
+  children?: React.ReactNode
+  className?: string
+}) {
+  return (
+    <label
+      className={cn(
+        'flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-muted/40',
+        className,
+      )}
+    >
+      <RadioGroupItem value={value} className="mt-0.5" />
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="text-sm font-medium">{title}</span>
+        {description && <span className="text-sm text-muted-foreground">{description}</span>}
+        {children}
+      </span>
+    </label>
+  )
+}

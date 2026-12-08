@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
       {
         pathname: '/api/media/file/**',
       },
+      // Demo photographs for the screens, until media comes from Payload.
+      {
+        pathname: '/demo/**',
+      },
     ],
   },
   webpack: (webpackConfig) => {

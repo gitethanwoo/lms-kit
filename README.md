@@ -45,6 +45,18 @@ Payload's own email/password login is turned off. Better Auth owns identity (acc
 
 Add components with `npx shadcn@latest add <component>`. They land in `src/components/ui` and use the `ui-sdk` primitives configured in `components.json`. Tailwind is loaded only by the `(frontend)` layout, so it never reaches the Payload admin.
 
+### Screens
+
+Open [/screens](http://localhost:3000/screens) for every screen from the flow atlas, grouped by journey. The instructor workspace lives under `/teach`; the learner workspace is `/discover`, `/learning`, `/assignments` and `/feedback`.
+
+The screens run on demo data for now:
+
+- `src/lms/queries.ts` is the only thing screens read from. It returns the demo course from `src/lms/demo/`; it becomes Payload queries once the collections exist, without touching the screens.
+- The demo follows Maya through the course. Screens that depend on where she is accept `?moment=` (for example `?moment=revision-requested`); the list of moments is in `src/lms/demo/moments.ts`.
+- `src/lms/screens.ts` maps each atlas screen to its route, and `tests/e2e/screens.e2e.spec.ts` loads every one.
+
+Styling is stock shadcn on purpose. Screens use only theme tokens (`bg-muted`, `text-muted-foreground`, `bg-primary`, …) and the layout primitives in `src/components/shell/page.tsx`, so a new theme is a change to `globals.css` and a typeface change is `--font-heading`.
+
 ## Deploying
 
 lms-kit runs on AWS: ECS Fargate, Aurora PostgreSQL, S3, CloudFront, and MediaConvert for video, all defined with OpenTofu in [`infra/`](infra/README.md).

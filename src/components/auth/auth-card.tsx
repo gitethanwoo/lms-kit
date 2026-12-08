@@ -11,7 +11,7 @@ type Props = {
 
 export function AuthCard({ children, description, footer, title }: Props) {
   return (
-    <div className="flex min-h-svh items-center justify-center px-6 py-12">
+    <main className="flex min-h-svh items-center justify-center px-6 py-12">
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-xl">{title}</CardTitle>
@@ -22,6 +22,6 @@ export function AuthCard({ children, description, footer, title }: Props) {
           <CardFooter className="text-muted-foreground justify-center text-sm">{footer}</CardFooter>
         )}
       </Card>
-    </div>
+    </main>
   )
 }

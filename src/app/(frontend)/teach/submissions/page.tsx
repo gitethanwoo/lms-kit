@@ -1,0 +1,155 @@
+import { ChevronRightIcon } from 'lucide-react'
+import Link from 'next/link'
+
+import { LinkTabs } from '@/components/lms/link-tabs'
+import { PersonName } from '@/components/lms/person-avatar'
+import { SubmissionStatusBadge } from '@/components/lms/status-badge'
+import { Page, PageHeader } from '@/components/shell/page'
+import { Topbar } from '@/components/shell/topbar'
+import { courseSubmissions, teachingCourse, withMoment } from '@/components/teach/teaching/data'
+import { UrlSelect } from '@/components/teach/teaching/url-select'
+import { buttonVariants } from '@/components/ui/button'
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { formatDateTime } from '@/lms/format'
+import { momentFrom, param, type ScreenProps } from '@/lms/page-props'
+import { attemptLabel, latestAttempt, needsReview } from '@/lms/queries'
+import { cn } from '@/lib/utils'
+
+/** 20 · Triage submissions: work waiting for review, newest first. */
+export default async function SubmissionsPage({ searchParams }: ScreenProps) {
+  const query = await searchParams
+  const moment = await momentFrom(searchParams)
+  const tab = param(query.tab) === 'returned' ? 'returned' : 'review'
+  const attempts = param(query.attempts) ?? 'all'
+  const course = teachingCourse(moment)
+
+  const all = courseSubmissions(course, moment)
+  const assignmentOptions = [
+    ...new Map(all.map((row) => [row.assignment.slug, row.assignment])).values(),
+  ].map((assignment) => ({ value: assignment.slug, label: assignment.title }))
+  const assignment = param(query.assignment) ?? assignmentOptions[0]?.value ?? ''
+
+  const inTab = (row: (typeof all)[number]) =>
+    tab === 'review'
+      ? needsReview(row.submission)
+      : row.submission.status === 'revision-requested' || row.submission.status === 'graded'
+
+  const rows = all
+    .filter((row) => row.submission.attempts.length > 0)
+    .filter((row) => row.assignment.slug === assignment)
+    .filter((row) => {
+      const latest = latestAttempt(row.submission)
+      if (attempts === 'first') return latest.number === 1
+      if (attempts === 'revisions') return latest.number > 1
+      return true
+    })
+    .sort((a, b) => latestAttempt(b.submission).submittedAt.localeCompare(latestAttempt(a.submission).submittedAt))
+
+  const shown = rows.filter(inTab)
+  const waiting = rows.filter((row) => needsReview(row.submission))
+  const next = waiting[0]
+
+  const tabHref = (value: 'review' | 'returned') =>
+    withMoment(`/teach/submissions?${new URLSearchParams({ tab: value, assignment, attempts })}`, moment)
+
+  return (
+    <>
+      <Topbar crumbs={[{ label: 'Submissions' }]} />
+      <Page>
+        <PageHeader
+          title="Submission queue"
+          description={course.title}
+          actions={
+            next ? (
+              <Link
+                href={withMoment(`/teach/submissions/${next.submission.id}`, moment)}
+                className={buttonVariants({ size: 'lg' })}
+              >
+                Review next
+              </Link>
+            ) : undefined
+          }
+        >
+          <LinkTabs
+            label="Queue"
+            items={[
+              { label: 'Needs review', href: tabHref('review'), active: tab === 'review', count: waiting.length },
+              {
+                label: 'Returned',
+                href: tabHref('returned'),
+                active: tab === 'returned',
+              },
+            ]}
+          />
+          <div className="flex flex-wrap gap-2">
+            <UrlSelect name="assignment" label="Assignment" value={assignment} options={assignmentOptions} />
+            <UrlSelect
+              name="attempts"
+              label="Attempts"
+              value={attempts}
+              options={[
+                { value: 'all', label: 'All attempts' },
+                { value: 'first', label: 'First submissions' },
+                { value: 'revisions', label: 'Revisions' },
+              ]}
+            />
+          </div>
+        </PageHeader>
+
+        {shown.length === 0 ? (
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyTitle>{tab === 'review' ? 'Nothing waiting for review' : 'Nothing returned yet'}</EmptyTitle>
+              <EmptyDescription>
+                {tab === 'review'
+                  ? 'New submissions and revisions appear here.'
+                  : 'Work you grade or send back for revision appears here.'}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <Table className="min-w-xl">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Learner</TableHead>
+                <TableHead>Attempt</TableHead>
+                <TableHead>Received</TableHead>
+                {tab === 'returned' && <TableHead>Status</TableHead>}
+                <TableHead className="w-10">
+                  <span className="sr-only">Open</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {shown.map((row) => {
+                const latest = latestAttempt(row.submission)
+                const href = withMoment(`/teach/submissions/${row.submission.id}`, moment)
+                const isNext = tab === 'review' && row === next
+                return (
+                  <TableRow key={row.submission.id} className={cn('relative', isNext && 'bg-muted/60')}>
+                    <TableCell className="py-3">
+                      <Link href={href} className="after:absolute after:inset-0 focus-visible:outline-none">
+                        <PersonName person={row.learner} />
+                      </Link>
+                    </TableCell>
+                    <TableCell>{attemptLabel(latest.number)}</TableCell>
+                    <TableCell className="text-muted-foreground">{formatDateTime(latest.submittedAt)}</TableCell>
+                    {tab === 'returned' && (
+                      <TableCell>
+                        <SubmissionStatusBadge status={row.submission.status} />
+                      </TableCell>
+                    )}
+                    <TableCell>
+                      <ChevronRightIcon aria-hidden className="size-4 text-muted-foreground" />
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </Page>
+    </>
+  )
+}

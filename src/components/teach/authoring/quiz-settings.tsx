@@ -1,0 +1,42 @@
+'use client'
+
+import * as React from 'react'
+
+import { Checkbox } from '@/components/ui/checkbox'
+import { Field, FieldLabel } from '@/components/ui/field'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+
+const attemptOptions = [1, 2, 3].map((count) => ({
+  value: String(count),
+  label: count === 1 ? '1 attempt' : `${count} attempts`,
+}))
+
+/** Quiz-wide settings: attempts allowed and when explanations show. */
+export function QuizSettings({ attempts, showExplanations }: { attempts: number; showExplanations: boolean }) {
+  const [value, setValue] = React.useState(String(attempts))
+  const [explanations, setExplanations] = React.useState(showExplanations)
+
+  return (
+    <div className="flex flex-wrap items-end gap-x-8 gap-y-4 rounded-lg bg-muted px-4 py-4">
+      <Field className="w-auto">
+        <FieldLabel htmlFor="quiz-attempts">Attempts</FieldLabel>
+        <Select items={attemptOptions} value={value} onValueChange={(next) => setValue(String(next))}>
+          <SelectTrigger id="quiz-attempts" className="h-10 w-40 bg-background">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {attemptOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      <label className="flex h-10 items-center gap-2 text-sm">
+        <Checkbox checked={explanations} onCheckedChange={(checked) => setExplanations(checked === true)} />
+        Show explanations after submission
+      </label>
+    </div>
+  )
+}
