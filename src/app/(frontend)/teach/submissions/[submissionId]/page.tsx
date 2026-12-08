@@ -189,7 +189,7 @@ export default async function SubmissionPage({
   return (
     <>
       <Topbar crumbs={crumbs} />
-      <Page width="wide">
+      <Page>
         {header}
         <SplitLayout
           ratio="main"

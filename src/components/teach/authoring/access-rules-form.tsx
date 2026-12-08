@@ -4,7 +4,7 @@ import { LockIcon, LockOpenIcon } from 'lucide-react'
 import * as React from 'react'
 
 import { PersonAvatar } from '@/components/lms/person-avatar'
-import { PageHeader, SplitLayout } from '@/components/shell/page'
+import { SplitLayout } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -22,6 +22,7 @@ import { ActionMessage } from './action-message'
 import { idle } from './action-state'
 import { saveAccessRulesAction } from './actions'
 import { ChoiceCard } from './choice-card'
+import { EditorHeader } from './editor-header'
 
 type Option = { value: string; label: string }
 
@@ -96,6 +97,8 @@ export function AccessRulesForm({
   initialLesson,
   learners,
   canEdit,
+  title,
+  state: courseState,
   nav,
   notice,
 }: {
@@ -106,6 +109,9 @@ export function AccessRulesForm({
   initialLesson: string
   learners: PreviewLearner[]
   canEdit: boolean
+  /** The course's title and status badge, for the editor header. */
+  title: string
+  state?: React.ReactNode
   nav?: React.ReactNode
   notice?: React.ReactNode
 }) {
@@ -155,15 +161,16 @@ export function AccessRulesForm({
     <form action={action} className="flex flex-col gap-6">
       <Input type="hidden" name="course" value={courseSlug} />
       <Input type="hidden" name="rules" value={payload} />
-      <PageHeader
-        title="Lesson access"
-        status={
-          changed.length > 0 ? (
-            <span className="text-sm text-muted-foreground">
-              Unsaved changes to {changed.map((item) => item.title).join(', ')}
-            </span>
-          ) : undefined
+      <EditorHeader
+        title={title}
+        state={courseState}
+        meta={
+          changed.length > 0
+            ? `Unsaved changes to ${changed.map((item) => item.title).join(', ')}`
+            : undefined
         }
+        tabs={nav}
+        previewHref={`/discover/${courseSlug}`}
         actions={
           canEdit && (
             <Button type="submit" size="lg" disabled={pending || changed.length === 0}>
@@ -171,9 +178,7 @@ export function AccessRulesForm({
             </Button>
           )
         }
-      >
-        {nav}
-      </PageHeader>
+      />
       {notice}
       <ActionMessage state={state} pending={pending} />
 

@@ -198,7 +198,9 @@ export async function publishLessonAction(_: ActionState, form: FormData): Promi
   const courseSlug = text(form, 'course')
   const lessonSlug = text(form, 'lesson')
   const failed = await attempt(async (viewer) => {
-    await publishLesson(viewer, slug(form, 'course'), slug(form, 'lesson'))
+    await publishLesson(viewer, slug(form, 'course'), slug(form, 'lesson'), {
+      changeNote: text(form, 'changeNote'),
+    })
   })
   if (failed) return failed
   revalidateCourse(courseSlug)

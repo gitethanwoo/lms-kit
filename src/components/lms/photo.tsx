@@ -56,7 +56,7 @@ export function Photo({
   )
 }
 
-/** Placeholder for a course without cover art. */
+/** Placeholder for a missing picture: a course without cover art, a video without a poster. */
 export function PhotoPlaceholder({
   ratio = '3/2',
   label,
@@ -76,7 +76,7 @@ export function PhotoPlaceholder({
         className,
       )}
     >
-      No cover yet
+      {label}
     </div>
   )
 }

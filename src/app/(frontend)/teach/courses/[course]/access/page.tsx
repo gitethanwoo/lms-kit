@@ -1,8 +1,10 @@
+import { PublishStateBadge } from '@/components/lms/status-badge'
 import { Page } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { AccessNotice } from '@/components/teach/authoring/access-notice'
 import { AccessRulesForm, type AccessLesson } from '@/components/teach/authoring/access-rules-form'
 import { CourseNav } from '@/components/teach/authoring/course-nav'
+import { EditorHeader } from '@/components/teach/authoring/editor-header'
 import { courseCrumbs, instructorName, loadCourse } from '@/components/teach/authoring/load'
 import { param, type ScreenProps } from '@/lms/page-props'
 import { findLesson, getProgress, listRoster, outlineItems } from '@/lms/queries'
@@ -61,7 +63,7 @@ export default async function LessonAccessPage({
   return (
     <>
       <Topbar crumbs={courseCrumbs(course, { label: 'Lesson access' })} />
-      <Page width="wide">
+      <Page>
         {initialLesson ? (
           <AccessRulesForm
             version={JSON.stringify(lessons)}
@@ -70,6 +72,8 @@ export default async function LessonAccessPage({
             initialLesson={initialLesson}
             learners={learners}
             canEdit={canEdit}
+            title={course.title}
+            state={<PublishStateBadge state={course.state} hasDraft={course.hasDraft} />}
             nav={nav}
             notice={
               <AccessNotice role={role} canEdit={canEdit} canPublish instructor={instructor} />
@@ -77,7 +81,11 @@ export default async function LessonAccessPage({
           />
         ) : (
           <>
-            {nav}
+            <EditorHeader
+              title={course.title}
+              state={<PublishStateBadge state={course.state} hasDraft={course.hasDraft} />}
+              tabs={nav}
+            />
             <p className="text-muted-foreground">
               Add a lesson to the outline to set access rules.
             </p>

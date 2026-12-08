@@ -7,19 +7,22 @@ import { cn } from '@/lib/utils'
  * sections live here, so a redesign changes these and not the screens.
  */
 
+/**
+ * Every page shares one container, so the title and content start at the same
+ * place on every screen. `narrow` keeps a reading column inside it, aligned to
+ * the same left edge, rather than a smaller centred container.
+ */
 export function Page({
   className,
   width = 'default',
   ...props
-}: React.ComponentProps<'div'> & { width?: 'default' | 'narrow' | 'wide' }) {
+}: React.ComponentProps<'div'> & { width?: 'default' | 'narrow' }) {
   return (
     <div
       data-slot="page"
       className={cn(
-        'mx-auto flex w-full flex-col gap-8 px-4 py-8 sm:px-6 lg:px-10 lg:py-10',
-        width === 'narrow' && 'max-w-3xl',
-        width === 'default' && 'max-w-6xl',
-        width === 'wide' && 'max-w-7xl',
+        'mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-10 lg:py-10',
+        width === 'narrow' && '*:max-w-3xl',
         className,
       )}
       {...props}

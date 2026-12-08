@@ -640,16 +640,22 @@ export async function saveLessonDraft(
   })
 }
 
-/** Publishes the lesson's latest draft. */
-export async function publishLesson(viewer: Viewer, courseSlug: string, lessonSlug: string) {
+/** Publishes the lesson's latest draft, with an optional note on what changed. */
+export async function publishLesson(
+  viewer: Viewer,
+  courseSlug: string,
+  lessonSlug: string,
+  input: { changeNote?: string } = {},
+) {
   requirePublish(viewer, courseSlug)
+  const changeNote = cleanText(input.changeNote ?? '', { max: 120, label: 'The note' })
   const { latest, published, hasDraft } = await findItem('lessons', courseSlug, lessonSlug)
   if (published && !hasDraft) throw new Invalid('There are no changes to publish.')
   const payload = await lms()
   await payload.update({
     collection: 'lessons',
     id: latest.id,
-    data: { ...lessonData(latest), changeNote: '', _status: 'published' },
+    data: { ...lessonData(latest), changeNote, _status: 'published' },
     ...as(viewer),
   })
 }

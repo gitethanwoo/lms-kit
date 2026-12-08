@@ -4,7 +4,8 @@ import { PlusIcon, XIcon } from 'lucide-react'
 import Link from 'next/link'
 import * as React from 'react'
 
-import { PageHeader, SplitLayout } from '@/components/shell/page'
+import { PublishStateBadge } from '@/components/lms/status-badge'
+import { SplitLayout } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -22,6 +23,7 @@ import type { RubricCriterion } from '@/lms/types'
 import { ActionMessage } from './action-message'
 import { idle } from './action-state'
 import { saveAssignmentAction } from './actions'
+import { EditorHeader } from './editor-header'
 
 type Option = { value: string; label: string }
 
@@ -144,22 +146,28 @@ export function AssignmentForm({
     )
   }
 
-  const statusText = dirty
+  const meta = dirty
     ? 'Unsaved changes'
-    : !status.published
-      ? 'Draft · not published'
-      : status.hasDraft
-        ? `Published · version ${status.draftNumber} in draft`
-        : 'Published'
+    : status.hasDraft
+      ? `Version ${status.draftNumber} in draft`
+      : undefined
 
   return (
     <form action={action} className="flex flex-col gap-6">
       <Input type="hidden" name="course" value={courseSlug} />
       <Input type="hidden" name="assignment" value={assignmentSlug} />
       <Input type="hidden" name="rubric" value={rubric} />
-      <PageHeader
+      <EditorHeader
         title={title}
-        status={<span className="text-sm text-muted-foreground">{statusText}</span>}
+        state={
+          <PublishStateBadge
+            state={status.published ? 'published' : 'draft'}
+            hasDraft={status.hasDraft}
+          />
+        }
+        meta={meta}
+        tabs={tabs}
+        previewHref={previewHref}
         actions={
           canEdit && (
             <>
@@ -185,9 +193,7 @@ export function AssignmentForm({
             </>
           )
         }
-      >
-        {tabs}
-      </PageHeader>
+      />
       {notice}
       <ActionMessage state={state} pending={pending} />
 
@@ -324,12 +330,6 @@ export function AssignmentForm({
                       Compare versions
                     </Link>
                   )}
-                  <Link
-                    href={previewHref}
-                    className="text-sm text-muted-foreground underline-offset-4 hover:underline"
-                  >
-                    Preview assignment
-                  </Link>
                 </span>
               </div>
               {submissionCount > 0 && status.published && (

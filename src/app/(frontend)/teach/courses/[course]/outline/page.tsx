@@ -1,3 +1,4 @@
+import { Flash } from '@/components/lms/flash'
 import { Notice } from '@/components/lms/notice'
 import { Page } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
@@ -40,7 +41,8 @@ export default async function OutlinePage({
       <Page>
         <OutlineEditor
           courseSlug={course.slug}
-          title="Course outline"
+          title={course.title}
+          previewHref={`/discover/${course.slug}`}
           modules={modules}
           // Archiving changes the items without saving the course, so both count.
           version={JSON.stringify([course.updatedAt, modules])}
@@ -75,7 +77,10 @@ export default async function OutlinePage({
                 </Notice>
               )}
               {unarchived && unarchived.state !== 'archived' && (
-                <Notice tone="success" live title={`${unarchived.title} is back in the outline.`} />
+                <Flash
+                  title={`${unarchived.title} is back in the outline.`}
+                  clear={['unarchived']}
+                />
               )}
             </>
           }

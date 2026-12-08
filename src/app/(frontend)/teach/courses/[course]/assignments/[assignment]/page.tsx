@@ -1,5 +1,5 @@
+import { Flash } from '@/components/lms/flash'
 import { LinkTabs } from '@/components/lms/link-tabs'
-import { Notice } from '@/components/lms/notice'
 import { Page } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { AccessNotice } from '@/components/teach/authoring/access-notice'
@@ -50,7 +50,7 @@ export default async function AssignmentPage({ params, searchParams }: ScreenPro
   return (
     <>
       <Topbar crumbs={courseCrumbs(course, { label: assignment.title })} />
-      <Page width="wide">
+      <Page>
         <AssignmentForm
           courseSlug={course.slug}
           assignmentSlug={assignment.slug}
@@ -72,7 +72,7 @@ export default async function AssignmentPage({ params, searchParams }: ScreenPro
           notice={
             <>
               {justPublished && (
-                <Notice tone="success" live title="Published. Learners see this version." />
+                <Flash title="Published. Learners see this version." clear={['done']} />
               )}
               <AccessNotice
                 role={role}

@@ -14,7 +14,7 @@ export default async function CourseLandingEditor({ params }: ScreenProps<{ cour
   return (
     <>
       <Topbar crumbs={courseCrumbs(course, { label: 'Course page' })} />
-      <Page width="wide">
+      <Page>
         <CoursePageEditor
           courseSlug={course.slug}
           version={course.updatedAt}

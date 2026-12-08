@@ -5,7 +5,8 @@ import * as React from 'react'
 import Image from 'next/image'
 
 import { Photo, PhotoPlaceholder } from '@/components/lms/photo'
-import { PageHeader, SplitLayout } from '@/components/shell/page'
+import { PublishStateBadge } from '@/components/lms/status-badge'
+import { SplitLayout } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import {
   Field,
@@ -24,6 +25,7 @@ import type { ImageAsset } from '@/lms/types'
 import { ActionMessage } from './action-message'
 import { idle } from './action-state'
 import { saveCoursePageAction } from './actions'
+import { EditorHeader } from './editor-header'
 
 type Audience = 'visitor' | 'enrolled'
 
@@ -46,7 +48,7 @@ export function CoursePageEditor({
   /** Changes whenever the saved course changes; the form then starts over from it. */
   version: string
   initial: Values
-  course: { state: 'draft' | 'published'; hasDraft?: boolean; updatedAt: string }
+  course: { title: string; state: 'draft' | 'published'; hasDraft?: boolean; updatedAt: string }
   instructorName: string
   cover?: ImageAsset
   canEdit: boolean
@@ -91,13 +93,11 @@ export function CoursePageEditor({
     JSON.stringify({ ...values, outcomes: outcomes.filter(Boolean) }) !==
       JSON.stringify({ ...initial, outcomes: initial.outcomes })
 
-  const status = dirty
+  const meta = dirty
     ? 'Unsaved changes'
-    : course.state === 'draft'
-      ? `Draft · saved ${formatDateTime(course.updatedAt)}`
-      : course.hasDraft
-        ? `Published · changes in draft, saved ${formatDateTime(course.updatedAt)}`
-        : 'Published'
+    : course.state === 'draft' || course.hasDraft
+      ? `Saved ${formatDateTime(course.updatedAt)}`
+      : undefined
   const shownCover = removeCover ? undefined : cover
 
   return (
@@ -110,9 +110,12 @@ export function CoursePageEditor({
     >
       <Input type="hidden" name="course" value={courseSlug} />
       <Input type="hidden" name="removeCover" value={String(removeCover)} />
-      <PageHeader
-        title="Course page"
-        status={<span className="text-sm text-muted-foreground">{status}</span>}
+      <EditorHeader
+        title={course.title}
+        state={<PublishStateBadge state={course.state} hasDraft={course.hasDraft} />}
+        meta={meta}
+        tabs={nav}
+        previewHref={`/discover/${courseSlug}`}
         actions={
           canEdit && (
             <>
@@ -134,9 +137,7 @@ export function CoursePageEditor({
             </>
           )
         }
-      >
-        {nav}
-      </PageHeader>
+      />
       {notice}
       <ActionMessage state={state} pending={pending} />
 

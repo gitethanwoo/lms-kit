@@ -4,6 +4,7 @@ import { ArrowUpRightIcon, ClipboardListIcon } from 'lucide-react'
 import Link from 'next/link'
 import * as React from 'react'
 
+import { Flash } from '@/components/lms/flash'
 import { Notice } from '@/components/lms/notice'
 import { SaveState } from '@/components/lms/status-badge'
 import { PageActions } from '@/components/shell/page'
@@ -133,7 +134,7 @@ export function AnnouncementForm({
       )}
 
       {state?.error && <Notice live tone="warning" title={state.error} />}
-      {justSaved && !edited && !state && <Notice live tone="success" title="Draft saved" />}
+      {justSaved && !edited && !state && <Flash title="Draft saved" />}
 
       <PageActions
         start={

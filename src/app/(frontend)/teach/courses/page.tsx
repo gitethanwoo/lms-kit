@@ -117,7 +117,7 @@ export default async function CoursesPage({ searchParams }: ScreenProps) {
                     {course.cover ? (
                       <Photo image={course.cover} sizes="16rem" />
                     ) : (
-                      <PhotoPlaceholder label={`${course.title} has no cover`} />
+                      <PhotoPlaceholder label="No cover" />
                     )}
                   </Link>
                   <div className="flex min-w-0 flex-col gap-3">

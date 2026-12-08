@@ -6,7 +6,6 @@ import * as React from 'react'
 
 import { ItemIcon } from '@/components/lms/item-icon'
 import { PublishStateBadge, StateBadge } from '@/components/lms/status-badge'
-import { PageHeader } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -24,6 +23,7 @@ import type { ItemKind, Module, OutlineItem } from '@/lms/types'
 import { ActionMessage } from './action-message'
 import { idle } from './action-state'
 import { addOutlineItemAction, saveOutlineAction } from './actions'
+import { EditorHeader } from './editor-header'
 
 type Row = OutlineItem & { href: string }
 type EditableModule = Omit<Module, 'items'> & { items: Row[]; saved: boolean }
@@ -59,6 +59,7 @@ export function OutlineEditor({
   course,
   title,
   nav,
+  previewHref,
   notice,
   canEdit,
   canPublish,
@@ -71,6 +72,7 @@ export function OutlineEditor({
   course: { state: 'draft' | 'published'; hasDraft?: boolean; updatedAt: string }
   title: string
   nav?: React.ReactNode
+  previewHref?: string
   notice?: React.ReactNode
   canEdit: boolean
   canPublish: boolean
@@ -129,29 +131,26 @@ export function OutlineEditor({
     ])
   }
 
-  const status = dirty
+  const meta = dirty
     ? 'Unsaved changes'
-    : course.state === 'draft'
-      ? `Draft course · saved ${formatDateTime(course.updatedAt)}`
-      : course.hasDraft
-        ? `Published · changes in draft, saved ${formatDateTime(course.updatedAt)}`
-        : 'Published'
+    : course.state === 'draft' || course.hasDraft
+      ? `Saved ${formatDateTime(course.updatedAt)}`
+      : undefined
   const canPublishNow = canPublish && (dirty || course.state === 'draft' || course.hasDraft)
 
   return (
     <>
-      <PageHeader
+      <EditorHeader
         title={title}
-        status={<span className="text-sm text-muted-foreground">{status}</span>}
+        state={<PublishStateBadge state={course.state} hasDraft={course.hasDraft} />}
+        meta={meta}
+        tabs={nav}
+        previewHref={previewHref}
         actions={
           canEdit && (
             <form action={saveAction} className="flex flex-wrap items-center gap-2">
               <Input type="hidden" name="course" value={courseSlug} />
               <Input type="hidden" name="outline" value={outline} />
-              <Button type="button" variant="ghost" size="lg" onClick={addModule}>
-                <PlusIcon data-icon="inline-start" />
-                Add module
-              </Button>
               <Button
                 type="submit"
                 name="intent"
@@ -170,9 +169,7 @@ export function OutlineEditor({
             </form>
           )
         }
-      >
-        {nav}
-      </PageHeader>
+      />
       {notice}
       {canEdit && !canPublish && (
         <p className="text-sm text-muted-foreground">
@@ -242,6 +239,12 @@ export function OutlineEditor({
               ))}
           </section>
         ))}
+        {canEdit && (
+          <Button variant="outline" className="mt-6 w-fit" onClick={addModule}>
+            <PlusIcon data-icon="inline-start" />
+            Add module
+          </Button>
+        )}
       </div>
     </>
   )

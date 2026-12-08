@@ -21,13 +21,13 @@ export function RestoreVersionButton({
 }) {
   const [state, action, pending] = React.useActionState(restoreVersionAction, idle)
   return (
-    <form action={action} className="flex flex-col items-start gap-3">
+    <form action={action} className="flex items-center gap-3">
       <Input type="hidden" name="course" value={courseSlug} />
       <Input type="hidden" name="lesson" value={lessonSlug} />
       <Input type="hidden" name="version" value={versionId} />
       <ActionMessage state={state} />
       <Button type="submit" size="lg" disabled={pending}>
-        {pending ? 'Restoring…' : 'Restore as draft'}
+        {pending ? 'Restoring…' : 'Restore this version'}
       </Button>
     </form>
   )

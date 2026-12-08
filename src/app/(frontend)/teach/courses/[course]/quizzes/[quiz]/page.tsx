@@ -31,7 +31,7 @@ export default async function QuizEditorPage({ params, searchParams }: ScreenPro
   return (
     <>
       <Topbar crumbs={courseCrumbs(course, { label: quiz.title })} />
-      <Page width="wide">
+      <Page>
         <QuizEditor
           courseSlug={course.slug}
           quiz={quiz}
@@ -40,6 +40,7 @@ export default async function QuizEditorPage({ params, searchParams }: ScreenPro
           status={{ state: item?.state ?? 'draft', hasDraft: Boolean(item?.hasDraft) }}
           canEdit={canEdit}
           canPublish={canPublish}
+          previewHref={`/learning/${course.slug}/quizzes/${quiz.slug}`}
           notice={
             <>
               {attempts.length > 0 && canEdit && (

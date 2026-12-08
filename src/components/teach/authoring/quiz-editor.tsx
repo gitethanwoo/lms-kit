@@ -3,7 +3,7 @@
 import { PlusIcon } from 'lucide-react'
 import * as React from 'react'
 
-import { PageHeader } from '@/components/shell/page'
+import { PublishStateBadge } from '@/components/lms/status-badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { PublishState, Quiz } from '@/lms/types'
@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { ActionMessage } from './action-message'
 import { idle } from './action-state'
 import { saveQuizAction } from './actions'
+import { EditorHeader } from './editor-header'
 import { QuizQuestionEditor, type EditableQuestion } from './quiz-question-editor'
 import { QuizSettings } from './quiz-settings'
 
@@ -70,6 +71,7 @@ export function QuizEditor({
   status,
   canEdit,
   canPublish,
+  previewHref,
   notice,
 }: {
   courseSlug: string
@@ -80,6 +82,7 @@ export function QuizEditor({
   status: { state: PublishState; hasDraft: boolean }
   canEdit: boolean
   canPublish: boolean
+  previewHref?: string
   notice?: React.ReactNode
 }) {
   const startSettings = () => ({
@@ -135,13 +138,7 @@ export function QuizEditor({
     }))
   }
 
-  const statusText = dirty
-    ? 'Unsaved changes'
-    : status.state === 'draft'
-      ? 'Draft · not published'
-      : status.hasDraft
-        ? 'Published · changes in draft'
-        : 'Published'
+  const meta = dirty ? 'Unsaved changes' : undefined
 
   return (
     <form
@@ -154,9 +151,11 @@ export function QuizEditor({
       <Input type="hidden" name="course" value={courseSlug} />
       <Input type="hidden" name="quiz" value={quiz.slug} />
       <Input type="hidden" name="data" value={json} />
-      <PageHeader
+      <EditorHeader
         title={quiz.title}
-        status={<span className="text-sm text-muted-foreground">{statusText}</span>}
+        state={<PublishStateBadge state={status.state} hasDraft={status.hasDraft} />}
+        meta={meta}
+        previewHref={previewHref}
         actions={
           canEdit && (
             <>
@@ -168,7 +167,7 @@ export function QuizEditor({
                 size="lg"
                 disabled={pending || !dirty}
               >
-                {pending ? 'Saving…' : 'Save quiz draft'}
+                {pending ? 'Saving…' : 'Save draft'}
               </Button>
               {canPublish && (dirty || status.state === 'draft' || status.hasDraft) && (
                 <Button type="submit" name="intent" value="publish" size="lg" disabled={pending}>

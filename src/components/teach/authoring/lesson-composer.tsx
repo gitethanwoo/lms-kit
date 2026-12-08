@@ -4,7 +4,6 @@ import {
   CirclePlayIcon,
   FileTextIcon,
   GripVerticalIcon,
-  ListChecksIcon,
   PlusIcon,
   TextIcon,
   Trash2Icon,
@@ -16,19 +15,24 @@ import * as React from 'react'
 
 import { FileRow } from '@/components/lms/file-row'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Field, FieldLabel } from '@/components/ui/field'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { plural } from '@/lms/format'
 import type { FileAsset, LessonBlock, VideoAsset } from '@/lms/types'
-import { cn } from '@/lib/utils'
 
 import { ActionMessage } from './action-message'
 import { idle } from './action-state'
 import { saveLessonAction } from './actions'
+import { EditorHeader } from './editor-header'
 import { ComposerVideo, VideoUpload } from './video-block'
 
-type NewKind = 'video' | 'file' | 'question'
+type NewKind = 'video' | 'file'
 
 type ComposerBlock = LessonBlock | { type: 'empty'; id: string; kind: NewKind; file?: File }
 
@@ -36,7 +40,6 @@ const insertChoices: { kind: 'text' | NewKind; label: string; icon: LucideIcon }
   { kind: 'text', label: 'Text', icon: TextIcon },
   { kind: 'video', label: 'Video', icon: CirclePlayIcon },
   { kind: 'file', label: 'File', icon: FileTextIcon },
-  { kind: 'question', label: 'Question', icon: ListChecksIcon },
 ]
 
 const isNew = (id: string) => id.startsWith('new-')
@@ -67,9 +70,10 @@ function toInput(blocks: ComposerBlock[]) {
 }
 
 /**
- * 05 · Compose a lesson: a single column of blocks with an insertion point
- * between any two. Saving writes a draft; learners see the published lesson
- * until it is published from the review screen.
+ * 05 · Compose a lesson: a single column of blocks. A "+" between any two
+ * blocks, or at the end, opens a menu of block types. Saving writes a draft;
+ * learners see the published lesson until it is published from the review
+ * screen.
  */
 export function LessonComposer({
   courseSlug,
@@ -79,6 +83,13 @@ export function LessonComposer({
   files,
   lessonHref,
   canEdit,
+  title,
+  state: lessonState,
+  savedAt,
+  tabs,
+  previewHref,
+  review,
+  notice,
 }: {
   courseSlug: string
   lessonSlug: string
@@ -89,17 +100,21 @@ export function LessonComposer({
   /** The lesson's editor path; file blocks link to its replace flow. */
   lessonHref: string
   canEdit: boolean
+  title: string
+  state: React.ReactNode
+  /** When the draft was last saved, in words; shown while nothing is unsaved. */
+  savedAt?: string
+  tabs?: React.ReactNode
+  previewHref: string
+  /** The review screen, once there is a draft to publish. */
+  review?: { href: string; label: string }
+  notice?: React.ReactNode
 }) {
   const [blocks, setBlocks] = React.useState<ComposerBlock[]>(initial)
   const [shown, setShown] = React.useState(version)
-  const [changeNote, setChangeNote] = React.useState('')
-  // The chooser opens at the end of the lesson, where the next block usually goes.
-  const [insertAt, setInsertAt] = React.useState<number | null>(canEdit ? initial.length : null)
   if (shown !== version) {
     setShown(version)
     setBlocks(initial)
-    setChangeNote('')
-    setInsertAt(null)
   }
   const nextId = React.useRef(1)
   const [state, action, pending] = React.useActionState(saveLessonAction, idle)
@@ -113,7 +128,6 @@ export function LessonComposer({
     const block: ComposerBlock =
       kind === 'text' ? { type: 'text', id, text: '' } : { type: 'empty', id, kind }
     setBlocks((current) => [...current.slice(0, index), block, ...current.slice(index)])
-    setInsertAt(null)
   }
 
   function remove(id: string) {
@@ -171,25 +185,56 @@ export function LessonComposer({
         for (const [key, file] of uploads) form.set(`upload:${key}`, file)
         return action(form)
       }}
-      className="flex max-w-3xl flex-col gap-8"
+      className="flex flex-col gap-8"
     >
       <Input type="hidden" name="course" value={courseSlug} />
       <Input type="hidden" name="lesson" value={lessonSlug} />
       <Input type="hidden" name="blocks" value={json} />
-      <div className="flex flex-col" aria-label="Lesson content" role="group">
+      <Input type="hidden" name="changeNote" value="" />
+      <EditorHeader
+        title={title}
+        state={lessonState}
+        meta={dirty ? 'Unsaved changes' : savedAt}
+        tabs={tabs}
+        previewHref={previewHref}
+        actions={
+          canEdit && (
+            <>
+              <Button type="submit" variant="outline" size="lg" disabled={pending || !dirty}>
+                {pending ? 'Saving…' : 'Save draft'}
+              </Button>
+              {review &&
+                (dirty ? (
+                  <Button size="lg" disabled title="Save the draft first">
+                    {review.label}
+                  </Button>
+                ) : (
+                  <Link href={review.href} className={buttonVariants({ size: 'lg' })}>
+                    {review.label}
+                  </Link>
+                ))}
+            </>
+          )
+        }
+      />
+      {notice}
+      {canEdit && (state.error || unsaved > 0) && (
+        <div aria-live="polite" className="flex flex-col gap-2">
+          <ActionMessage state={state} pending={pending} />
+          {unsaved > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {plural(unsaved, 'empty block')} won’t be saved.
+            </p>
+          )}
+        </div>
+      )}
+      <div className="flex max-w-3xl flex-col" aria-label="Lesson content" role="group">
         {blocks.length === 0 && !canEdit && (
           <p className="text-muted-foreground">This lesson has no content yet.</p>
         )}
         {blocks.map((block, index) => (
           <React.Fragment key={block.id}>
-            {canEdit && (
-              <InsertPoint
-                open={insertAt === index}
-                onOpen={() => setInsertAt(index)}
-                onClose={() => setInsertAt(null)}
-                onInsert={(kind) => insert(index, kind)}
-              />
-            )}
+            {canEdit && <InsertPoint onInsert={(kind) => insert(index, kind)} />}
             <BlockFrame
               label={blockLabel(block, files)}
               canEdit={canEdit}
@@ -253,49 +298,8 @@ export function LessonComposer({
             </BlockFrame>
           </React.Fragment>
         ))}
-        {canEdit && (
-          <InsertPoint
-            open={insertAt === blocks.length}
-            onOpen={() => setInsertAt(blocks.length)}
-            onClose={() => setInsertAt(null)}
-            onInsert={(kind) => insert(blocks.length, kind)}
-          />
-        )}
+        {canEdit && <AddBlock onInsert={(kind) => insert(blocks.length, kind)} />}
       </div>
-
-      {canEdit && (
-        <div className="sticky bottom-0 flex flex-col gap-3 border-t bg-background/95 py-4 backdrop-blur">
-          <div className="flex flex-wrap items-end gap-3">
-            <Field className="min-w-60 flex-1">
-              <FieldLabel htmlFor="change-note">What changed (optional)</FieldLabel>
-              <Input
-                id="change-note"
-                name="changeNote"
-                value={changeNote}
-                maxLength={120}
-                placeholder="For example, Reworded the opening"
-                onChange={(event) => setChangeNote(event.target.value)}
-                className="h-10"
-              />
-            </Field>
-            <Button type="submit" size="lg" disabled={pending || !dirty}>
-              {pending ? 'Saving…' : 'Save draft'}
-            </Button>
-          </div>
-          <div aria-live="polite" className="flex flex-wrap items-center gap-3 text-sm">
-            {!pending && !state.error && dirty ? (
-              <span className="text-muted-foreground">Unsaved changes</span>
-            ) : (
-              <ActionMessage state={state} pending={pending} />
-            )}
-            {unsaved > 0 && (
-              <span className="text-muted-foreground">
-                {plural(unsaved, 'empty block')} won’t be saved.
-              </span>
-            )}
-          </div>
-        </div>
-      )}
     </form>
   )
 }
@@ -371,113 +375,100 @@ function BlockFrame({
   )
 }
 
-function InsertPoint({
-  open,
-  onOpen,
-  onClose,
+function InsertMenu({
+  trigger,
   onInsert,
 }: {
-  open: boolean
-  onOpen: () => void
-  onClose: () => void
+  trigger: React.ReactElement
   onInsert: (kind: 'text' | NewKind) => void
 }) {
-  if (!open) {
-    return (
-      <div className="group/insert relative flex h-6 items-center">
-        <Button
-          variant="ghost"
-          onClick={onOpen}
-          aria-label="Add a block here"
-          className="absolute inset-x-0 h-6 gap-0 rounded-none p-0 opacity-0 transition-opacity group-hover/insert:opacity-100 hover:bg-transparent focus-visible:opacity-100 focus-visible:ring-0 dark:hover:bg-transparent"
-        >
-          <span className="h-px flex-1 bg-primary" />
-          <span className="mx-2 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <PlusIcon className="size-3.5" />
-          </span>
-          <span className="h-px flex-1 bg-primary" />
-        </Button>
-      </div>
-    )
-  }
-
   return (
-    <div role="group" aria-label="Insert a block" className="flex flex-col gap-3 py-3">
-      <div className="flex items-center" aria-hidden>
-        <span className="h-px flex-1 bg-primary" />
-        <span className="mx-2 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-          <PlusIcon className="size-3.5" />
-        </span>
-        <span className="h-px flex-1 bg-primary" />
-      </div>
-      <div className="mx-auto grid w-full max-w-md grid-cols-4 gap-2 rounded-lg border bg-popover p-2 shadow-sm">
+    <DropdownMenu>
+      <DropdownMenuTrigger render={trigger} />
+      <DropdownMenuContent align="center" className="w-44">
         {insertChoices.map((choice) => (
-          <Button
-            key={choice.kind}
-            variant="ghost"
-            onClick={() => onInsert(choice.kind)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') onClose()
-            }}
-            className="h-auto flex-col gap-1.5 rounded-md px-2 py-3 font-normal"
-          >
-            <choice.icon aria-hidden className="size-5 text-muted-foreground" />
+          <DropdownMenuItem key={choice.kind} onClick={() => onInsert(choice.kind)}>
+            <choice.icon aria-hidden />
             {choice.label}
-          </Button>
+          </DropdownMenuItem>
         ))}
-      </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** A line between two blocks with a "+" that shows on hover or focus. */
+function InsertPoint({ onInsert }: { onInsert: (kind: 'text' | NewKind) => void }) {
+  return (
+    <div className="group/insert relative flex h-6 items-center">
+      <InsertMenu
+        onInsert={onInsert}
+        trigger={
+          <Button
+            variant="ghost"
+            aria-label="Add a block here"
+            className="absolute inset-x-0 h-6 gap-0 rounded-none p-0 opacity-0 transition-opacity group-hover/insert:opacity-100 hover:bg-transparent focus-visible:opacity-100 focus-visible:ring-0 aria-expanded:bg-transparent aria-expanded:opacity-100 dark:hover:bg-transparent"
+          >
+            <span className="h-px flex-1 bg-border" />
+            <span className="mx-2 flex size-5 items-center justify-center rounded-full border bg-background text-muted-foreground">
+              <PlusIcon className="size-3.5" />
+            </span>
+            <span className="h-px flex-1 bg-border" />
+          </Button>
+        }
+      />
+    </div>
+  )
+}
+
+/** The end of the lesson, where the next block usually goes. */
+function AddBlock({ onInsert }: { onInsert: (kind: 'text' | NewKind) => void }) {
+  return (
+    <div className="pt-4">
+      <InsertMenu
+        onInsert={onInsert}
+        trigger={
+          <Button variant="ghost" className="text-muted-foreground">
+            <PlusIcon data-icon="inline-start" />
+            Add a block
+          </Button>
+        }
+      />
     </div>
   )
 }
 
 function EmptyBlock({
-  kind,
   file,
   onFile,
 }: {
-  kind: Exclude<NewKind, 'video'>
+  kind: 'file'
   file?: File
   onFile: (file: File | undefined) => void
 }) {
   const input = React.useRef<HTMLInputElement>(null)
-  if (kind === 'file') {
-    return (
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed px-4 py-4">
-        <UploadIcon aria-hidden className="size-4 text-muted-foreground" />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-medium">{file ? file.name : 'Add a file'}</span>
-          <span className="text-sm text-muted-foreground">
-            {file
-              ? 'Uploads when you save the draft.'
-              : 'A PDF or worksheet learners can download, up to 20 MB.'}
-          </span>
-        </span>
-        <Input
-          ref={input}
-          type="file"
-          accept="application/pdf"
-          className="sr-only"
-          aria-label="Choose a PDF"
-          onChange={(event) => onFile(event.target.files?.[0])}
-        />
-        <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()}>
-          {file ? 'Choose another PDF' : 'Choose a PDF'}
-        </Button>
-      </div>
-    )
-  }
-  const copy = {
-    question: {
-      title: 'Add a question',
-      detail: 'Check-in questions aren’t available yet, so this block won’t be saved. Use a quiz.',
-    },
-  }[kind]
   return (
-    <div
-      className={cn('flex flex-col items-start gap-1 rounded-lg border border-dashed px-4 py-5')}
-    >
-      <span className="text-sm font-medium">{copy.title}</span>
-      <span className="text-sm text-muted-foreground">{copy.detail}</span>
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed px-4 py-4">
+      <UploadIcon aria-hidden className="size-4 text-muted-foreground" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-sm font-medium">{file ? file.name : 'Add a file'}</span>
+        <span className="text-sm text-muted-foreground">
+          {file
+            ? 'Uploads when you save the draft.'
+            : 'A PDF or worksheet learners can download, up to 20 MB.'}
+        </span>
+      </span>
+      <Input
+        ref={input}
+        type="file"
+        accept="application/pdf"
+        className="sr-only"
+        aria-label="Choose a PDF"
+        onChange={(event) => onFile(event.target.files?.[0])}
+      />
+      <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()}>
+        {file ? 'Choose another PDF' : 'Choose a PDF'}
+      </Button>
     </div>
   )
 }

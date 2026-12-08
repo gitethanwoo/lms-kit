@@ -1,12 +1,13 @@
-import { HistoryIcon } from 'lucide-react'
 import Link from 'next/link'
 
+import { Flash } from '@/components/lms/flash'
 import { Notice } from '@/components/lms/notice'
-import { PublishStateBadge, SaveState } from '@/components/lms/status-badge'
-import { Page, PageHeader } from '@/components/shell/page'
+import { PublishStateBadge } from '@/components/lms/status-badge'
+import { Page } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { AccessNotice } from '@/components/teach/authoring/access-notice'
 import { LessonComposer } from '@/components/teach/authoring/lesson-composer'
+import { LessonTabs } from '@/components/teach/authoring/lesson-tabs'
 import {
   courseCrumbs,
   coursePath,
@@ -56,78 +57,6 @@ export default async function LessonEditorPage({ params, searchParams }: ScreenP
     <>
       <Topbar crumbs={courseCrumbs(course, { label: lesson.title })} />
       <Page>
-        <PageHeader
-          title={lesson.title}
-          status={
-            lesson.draft ? (
-              <SaveState>Draft saved</SaveState>
-            ) : (
-              <PublishStateBadge state={item.state} />
-            )
-          }
-          description={
-            lesson.draft && (
-              <span className="text-sm">
-                {lesson.archived
-                  ? 'Archived lesson with a draft'
-                  : lesson.published
-                    ? 'Published lesson with unpublished changes'
-                    : 'Not published yet'}
-                {' · '}saved {formatDateTime(lesson.draft.savedAt)}
-              </span>
-            )
-          }
-          actions={
-            <>
-              <Link
-                href={`${base}/history`}
-                className={buttonVariants({ variant: 'ghost', size: 'lg' })}
-              >
-                <HistoryIcon data-icon="inline-start" />
-                History
-              </Link>
-              <Link
-                href={`/learning/${course.slug}/lessons/${lesson.slug}`}
-                className={buttonVariants({ variant: 'outline', size: 'lg' })}
-              >
-                Preview lesson
-              </Link>
-              {lesson.draft && canEdit && (
-                <Link href={`${base}/review`} className={buttonVariants({ size: 'lg' })}>
-                  {lesson.published ? 'Review changes' : 'Review and publish'}
-                </Link>
-              )}
-            </>
-          }
-        />
-        {confirmation && <Notice tone="success" live title={confirmation} />}
-        {conflict && canEdit && (
-          <Notice
-            tone="warning"
-            title={`${otherAuthor?.name ?? 'Someone'} changed the opening paragraph after you.`}
-            action={
-              <Link
-                href={`${base}/resolve`}
-                className={buttonVariants({ variant: 'outline', size: 'sm' })}
-              >
-                Resolve edits
-              </Link>
-            }
-          >
-            Choose which wording to keep before publishing.
-          </Notice>
-        )}
-        {lesson.archived && (
-          <Notice title="This lesson is archived.">
-            It’s out of the course outline. Learners who follow an old link are told why.
-          </Notice>
-        )}
-        <AccessNotice
-          role={role}
-          canEdit={canEdit}
-          canPublish={canPublish}
-          instructor={instructor}
-        />
         <LessonComposer
           courseSlug={course.slug}
           lessonSlug={lesson.slug}
@@ -136,6 +65,56 @@ export default async function LessonEditorPage({ params, searchParams }: ScreenP
           files={files}
           lessonHref={base}
           canEdit={canEdit}
+          title={lesson.title}
+          state={
+            <PublishStateBadge
+              state={item.state}
+              hasDraft={Boolean(lesson.draft && lesson.published)}
+            />
+          }
+          savedAt={lesson.draft ? `Draft saved ${formatDateTime(lesson.draft.savedAt)}` : undefined}
+          tabs={<LessonTabs base={base} active="content" />}
+          previewHref={`/learning/${course.slug}/lessons/${lesson.slug}`}
+          review={
+            lesson.draft && canEdit
+              ? {
+                  href: `${base}/review`,
+                  label: lesson.published ? 'Review changes' : 'Review and publish',
+                }
+              : undefined
+          }
+          notice={
+            <>
+              {confirmation && <Flash title={confirmation} clear={['done']} />}
+              {conflict && canEdit && (
+                <Notice
+                  tone="warning"
+                  title={`${otherAuthor?.name ?? 'Someone'} changed the opening paragraph after you.`}
+                  action={
+                    <Link
+                      href={`${base}/resolve`}
+                      className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                    >
+                      Resolve edits
+                    </Link>
+                  }
+                >
+                  Choose which wording to keep before publishing.
+                </Notice>
+              )}
+              {lesson.archived && (
+                <Notice title="This lesson is archived.">
+                  It’s out of the course outline. Learners who follow an old link are told why.
+                </Notice>
+              )}
+              <AccessNotice
+                role={role}
+                canEdit={canEdit}
+                canPublish={canPublish}
+                instructor={instructor}
+              />
+            </>
+          }
         />
       </Page>
     </>

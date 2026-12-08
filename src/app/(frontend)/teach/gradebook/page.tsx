@@ -89,7 +89,7 @@ export default async function GradebookPage({ searchParams }: ScreenProps) {
   return (
     <>
       <Topbar crumbs={[{ label: 'Gradebook', href: gradebookHref }, { label: course.title }]} />
-      <Page width="wide">
+      <Page>
         <PageHeader
           title="Gradebook"
           description={course.title}

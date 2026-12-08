@@ -1,7 +1,7 @@
 import { CheckCircle2Icon, PencilLineIcon } from 'lucide-react'
 import Link from 'next/link'
 
-import { Notice } from '@/components/lms/notice'
+import { Flash } from '@/components/lms/flash'
 import { StateBadge } from '@/components/lms/status-badge'
 import { Page, PageHeader } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
@@ -45,9 +45,11 @@ export default async function AnnouncementsPage({ searchParams }: ScreenProps) {
           }
         />
         {param(query.posted) && (
-          <Notice live tone="success" title="Announcement posted">
-            It’s being emailed to everyone enrolled in {course.title}.
-          </Notice>
+          <Flash
+            title="Announcement posted"
+            description={`It’s being emailed to everyone enrolled in ${course.title}.`}
+            clear={['posted']}
+          />
         )}
         {announcements.length === 0 ? (
           <Empty className="border">
