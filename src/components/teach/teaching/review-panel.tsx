@@ -1,9 +1,16 @@
 'use client'
 
+import { ChevronDownIcon, RotateCcwIcon } from 'lucide-react'
 import * as React from 'react'
 
 import { Notice } from '@/components/lms/notice'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Field, FieldLabel } from '@/components/ui/field'
 import {
   InputGroup,
@@ -21,8 +28,9 @@ import { reviewSubmissionAction } from './actions'
 type Outcome = 'revision-requested' | 'graded'
 
 /**
- * Rubric scores and feedback for the latest attempt. Requesting a revision
- * needs feedback; returning a grade needs a score on every rubric row.
+ * Rubric scores and feedback for the latest attempt, sent with one Return
+ * button; asking for a revision instead is in its menu. Returning a grade
+ * needs a score on every row; a revision request needs feedback.
  */
 export function ReviewPanel({
   submissionId,
@@ -55,39 +63,30 @@ export function ReviewPanel({
   const total = complete ? values.reduce((sum, value) => sum + value, 0) : undefined
   const hasFeedback = feedback.trim().length > 0
 
-  const submitButton = (
-    outcome: Outcome,
-    label: string,
-    props: React.ComponentProps<typeof Button>,
-  ) => (
-    <Button
-      type="submit"
-      name="outcome"
-      value={outcome}
-      size="lg"
-      disabled={pending || (outcome === 'graded' ? !complete : !hasFeedback)}
-      onClick={() => setSending(outcome)}
-      {...props}
-    >
-      {pending && sending === outcome
-        ? outcome === 'graded'
-          ? 'Returning grade…'
-          : 'Sending…'
-        : label}
-    </Button>
-  )
+  const formRef = React.useRef<HTMLFormElement>(null)
+  // Which way the work goes back: set just before the form is sent.
+  const outcomeRef = React.useRef<HTMLInputElement>(null)
+  const canRevise = hasFeedback && !pending
 
   return (
-    <form action={formAction} className="flex flex-col gap-8">
+    <form ref={formRef} action={formAction} className="flex flex-col gap-6">
       <Input type="hidden" name="submissionId" value={submissionId} />
+      <Input ref={outcomeRef} type="hidden" name="outcome" defaultValue="graded" />
       <fieldset className="flex flex-col gap-3" disabled={pending}>
-        <legend className="mb-3 text-base font-semibold">Rubric</legend>
+        <legend className="mb-2 flex w-full items-baseline justify-between text-sm font-semibold">
+          <span>Grade</span>
+          <span className="tabular-nums" aria-live="polite">
+            {total ?? '—'} / {max}
+          </span>
+        </legend>
         <div className="divide-y rounded-lg border">
           {criteria.map((criterion) => {
             const id = `score-${criterion.id}`
             return (
-              <div key={criterion.id} className="flex items-center justify-between gap-4 px-4 py-3">
-                <Label htmlFor={id}>{criterion.title}</Label>
+              <div key={criterion.id} className="flex items-center justify-between gap-4 px-3 py-2">
+                <Label htmlFor={id} className="font-normal">
+                  {criterion.title}
+                </Label>
                 <InputGroup className="w-24">
                   <InputGroupInput
                     id={id}
@@ -111,17 +110,11 @@ export function ReviewPanel({
               </div>
             )
           })}
-          <div className="flex items-center justify-between gap-4 px-4 py-3 font-semibold">
-            <span>Total</span>
-            <span className="pr-3 tabular-nums" aria-live="polite">
-              {total ?? '—'} / {max}
-            </span>
-          </div>
         </div>
       </fieldset>
 
       <Field>
-        <FieldLabel htmlFor="feedback" className="text-base font-semibold">
+        <FieldLabel htmlFor="feedback" className="font-semibold">
           Feedback
         </FieldLabel>
         <Textarea
@@ -130,28 +123,63 @@ export function ReviewPanel({
           rows={5}
           value={feedback}
           disabled={pending}
+          placeholder="What works, and what to try next"
           onChange={(event) => setFeedback(event.target.value)}
         />
       </Field>
 
       {state?.error && <Notice live tone="warning" title={state.error} />}
 
-      {mode === 'review' ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {submitButton('revision-requested', 'Request revision', {})}
-          {submitButton('graded', 'Return grade', { variant: 'outline' })}
+      <div className="flex flex-col gap-2">
+        <div className="flex">
+          <Button
+            type="submit"
+            size="lg"
+            className="flex-1 rounded-r-none"
+            disabled={pending || !complete}
+            onClick={() => {
+              if (outcomeRef.current) outcomeRef.current.value = 'graded'
+              setSending('graded')
+            }}
+          >
+            {pending && sending === 'graded' ? 'Returning…' : 'Return'}
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  size="icon-lg"
+                  aria-label="More ways to return"
+                  disabled={pending}
+                  className="rounded-l-none border-l border-l-primary-foreground/20"
+                />
+              }
+            >
+              <ChevronDownIcon />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuItem
+                disabled={!canRevise}
+                onClick={() => {
+                  if (outcomeRef.current) outcomeRef.current.value = 'revision-requested'
+                  setSending('revision-requested')
+                  formRef.current?.requestSubmit()
+                }}
+              >
+                <RotateCcwIcon />
+                {mode === 'review' ? 'Request revision' : 'Request another revision'}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          {submitButton('graded', 'Return grade', {})}
-          {submitButton('revision-requested', 'Request another revision', { variant: 'ghost' })}
-        </div>
-      )}
-      {!complete && !hasFeedback && (
-        <p className="-mt-5 text-sm text-muted-foreground">
-          Write feedback to request a revision, or score every row to return a grade.
+        <p className="text-xs text-muted-foreground">
+          {pending && sending === 'revision-requested'
+            ? 'Sending…'
+            : !complete
+              ? 'Score every row to return a grade. A revision request needs feedback.'
+              : 'Returns the grade and feedback, and emails both.'}
         </p>
-      )}
+      </div>
     </form>
   )
 }

@@ -1,8 +1,9 @@
-import { CheckIcon, LockIcon } from 'lucide-react'
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, LockIcon } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { CompleteLessonButton } from '@/components/learn/action-buttons'
+import { CourseContents } from '@/components/learn/course-contents'
 import { itemHref, nextLearnerItem, openLabel } from '@/components/learn/course-data'
 import { DownloadButton } from '@/components/learn/download-button'
 import { LessonVideo } from '@/components/learn/lesson-video'
@@ -10,7 +11,7 @@ import { FileRow } from '@/components/lms/file-row'
 import { Notice } from '@/components/lms/notice'
 import { Photo } from '@/components/lms/photo'
 import { StateBadge } from '@/components/lms/status-badge'
-import { Page, PageActions, PageHeader, Section } from '@/components/shell/page'
+import { Page, PageHeader, PageTitle, Section } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { buttonVariants } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -27,7 +28,11 @@ import {
 import type { Course, FileAsset, Lesson } from '@/lms/types'
 import { requireEnrollment } from '@/lms/viewer'
 
-/** 14 · Resume a lesson, and 32 · Follow an old link to an archived lesson. */
+/**
+ * 14 · Resume a lesson: the video, Complete beside the title, previous and
+ * next links, and the course's contents in a panel on the right. Also
+ * 32 · Follow an old link to an archived lesson.
+ */
 export default async function LessonPage({
   params,
 }: ScreenProps<{ course: string; lesson: string }>) {
@@ -119,89 +124,134 @@ export default async function LessonPage({
       </div>
     )
 
+  const items = learnerItems(course)
+  const index = items.findIndex((candidate) => candidate.slug === lesson.slug)
+  const previous = index > 0 ? items[index - 1] : undefined
+  const placed = items[index]
+
   return (
     <>
       <Topbar crumbs={crumbs} />
       <Page>
-        <PageHeader
-          title={lesson.title}
-          description={lesson.intro}
-          status={
-            completed ? (
-              <StateBadge tone="done" icon={CheckIcon}>
-                Completed
-              </StateBadge>
-            ) : undefined
-          }
-        />
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="flex min-w-0 flex-col gap-6">
+            {video?.type === 'video' && (
+              <LessonVideo
+                courseSlug={course.slug}
+                lessonSlug={lesson.slug}
+                trackPosition={!completed}
+                completeOnEnd={lesson.completion === 'after-video'}
+                videoId={video.video.id}
+                src={video.video.src}
+                captionsSrc={video.video.captions}
+                transcript={transcript}
+                poster={video.poster}
+                durationSeconds={video.durationSeconds}
+                startAt={startAt}
+                title={lesson.title}
+              />
+            )}
 
-        {video?.type === 'video' && (
-          <LessonVideo
-            courseSlug={course.slug}
-            lessonSlug={lesson.slug}
-            trackPosition={!completed}
-            completeOnEnd={lesson.completion === 'after-video'}
-            videoId={video.video.id}
-            src={video.video.src}
-            captionsSrc={video.video.captions}
-            transcript={transcript}
-            poster={video.poster}
-            durationSeconds={video.durationSeconds}
-            startAt={startAt}
-            title={lesson.title}
-          />
-        )}
-
-        {texts.length > 0 && (
-          <div className="flex max-w-prose flex-col gap-4 text-base leading-relaxed">
-            {texts.map((block) => block.type === 'text' && <p key={block.id}>{block.text}</p>)}
-          </div>
-        )}
-
-        {transcript ? (
-          <Tabs defaultValue="resources">
-            <TabsList variant="line">
-              <TabsTrigger value="resources">Resources</TabsTrigger>
-              <TabsTrigger value="transcript">Transcript</TabsTrigger>
-            </TabsList>
-            <TabsContent value="resources" className="pt-3">
-              {resourceList}
-            </TabsContent>
-            <TabsContent value="transcript" className="pt-3">
-              <div className="flex max-w-prose flex-col gap-3 text-base leading-relaxed">
-                {transcript.map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+              <div className="flex min-w-0 flex-col gap-1.5">
+                {placed && (
+                  <p className="text-sm text-muted-foreground">
+                    Module {placed.moduleNumber} · {placed.moduleTitle}
+                  </p>
+                )}
+                <PageTitle>{lesson.title}</PageTitle>
+                {lesson.intro && <p className="text-muted-foreground">{lesson.intro}</p>}
               </div>
-            </TabsContent>
-          </Tabs>
-        ) : (
-          <Section title="Resources">{resourceList}</Section>
-        )}
+              <div className="flex shrink-0 flex-col items-end gap-2">
+                {completed ? (
+                  <div className="flex items-center gap-3">
+                    <StateBadge tone="done" icon={CheckIcon}>
+                      Completed
+                    </StateBadge>
+                    {next && (
+                      <Link
+                        href={itemHref(course.slug, next)}
+                        className={buttonVariants({ size: 'lg' })}
+                      >
+                        Next
+                        <ArrowRightIcon data-icon="inline-end" />
+                      </Link>
+                    )}
+                  </div>
+                ) : (
+                  <CompleteLessonButton courseSlug={course.slug} lessonSlug={lesson.slug} />
+                )}
+                {unlocks && !completed && (
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <LockIcon aria-hidden className="size-3" />
+                    Completing this opens {unlocks.title}
+                  </p>
+                )}
+              </div>
+            </div>
 
-        <PageActions
-          start={
-            unlocks && !completed ? (
-              <>
-                <LockIcon aria-hidden className="size-4 shrink-0" />
-                <span>{unlocks.title} opens when you complete this lesson.</span>
-              </>
+            {texts.length > 0 && (
+              <div className="flex max-w-prose flex-col gap-4 text-base leading-relaxed">
+                {texts.map((block) => block.type === 'text' && <p key={block.id}>{block.text}</p>)}
+              </div>
+            )}
+
+            {transcript ? (
+              <Tabs defaultValue="resources">
+                <TabsList variant="line">
+                  <TabsTrigger value="resources">Resources</TabsTrigger>
+                  <TabsTrigger value="transcript">Transcript</TabsTrigger>
+                </TabsList>
+                <TabsContent value="resources" className="pt-3">
+                  {resourceList}
+                </TabsContent>
+                <TabsContent value="transcript" className="pt-3">
+                  <div className="flex max-w-prose flex-col gap-3 text-base leading-relaxed">
+                    {transcript.map((line) => (
+                      <p key={line}>{line}</p>
+                    ))}
+                  </div>
+                </TabsContent>
+              </Tabs>
             ) : (
-              next && <span>Next: {next.title}</span>
-            )
-          }
-        >
-          {completed ? (
-            <Link
-              href={next ? itemHref(course.slug, next) : `/learning/${course.slug}`}
-              className={buttonVariants({ size: 'lg' })}
+              <Section title="Resources">{resourceList}</Section>
+            )}
+
+            <nav
+              aria-label="Lessons"
+              className="flex flex-wrap items-center justify-between gap-4 border-t pt-5 text-sm"
             >
-              {next ? openLabel(next) : 'Back to course'}
-            </Link>
-          ) : (
-            <CompleteLessonButton courseSlug={course.slug} lessonSlug={lesson.slug} />
-          )}
-        </PageActions>
+              {previous ? (
+                <Link
+                  href={itemHref(course.slug, previous)}
+                  className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
+                >
+                  <ArrowLeftIcon aria-hidden className="size-4" />
+                  <span>
+                    Previous: <span className="font-medium text-foreground">{previous.title}</span>
+                  </span>
+                </Link>
+              ) : (
+                <span />
+              )}
+              {next && (
+                <Link
+                  href={itemHref(course.slug, next)}
+                  className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
+                >
+                  <span>
+                    Next: <span className="font-medium text-foreground">{next.title}</span>
+                  </span>
+                  <ArrowRightIcon aria-hidden className="size-4" />
+                </Link>
+              )}
+            </nav>
+          </div>
+
+          <aside className="lg:sticky lg:top-[calc(var(--topbar-height)+2rem)] lg:max-h-[calc(100vh-var(--topbar-height)-4rem)] lg:overflow-y-auto">
+            <CourseContents course={course} progress={progress} activeSlug={lesson.slug} />
+          </aside>
+        </div>
       </Page>
     </>
   )

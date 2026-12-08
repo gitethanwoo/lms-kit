@@ -177,5 +177,5 @@ export async function submitAssignmentAction(
     return { error: messageOf(error) }
   }
   revalidateCourse(courseSlug)
-  redirect(`/learning/${courseSlug}/assignments/${assignmentSlug}`)
+  redirect(`/learning/${courseSlug}/assignments/${assignmentSlug}?sent=1`)
 }

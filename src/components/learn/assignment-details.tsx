@@ -1,34 +1,7 @@
 import { Section } from '@/components/shell/page'
-import { formatDayTime, plural } from '@/lms/format'
-import { currentRubric, rubricTotal } from '@/lms/queries'
-import type { Assignment, Review } from '@/lms/types'
-
-/** Due date, requirements and rubric: the side panel of the learner's assignment views. */
-export function AssignmentDetails({
-  assignment,
-  extendedTo,
-}: {
-  assignment: Assignment
-  extendedTo?: string
-}) {
-  const rubric = currentRubric(assignment)
-  const due = extendedTo ?? assignment.dueAt
-  return (
-    <div className="flex flex-col gap-8">
-      <Section title="Assignment details">
-        <ul className="flex flex-col gap-1.5">
-          <li>
-            {due ? `Due ${formatDayTime(due)}` : 'No due date'}
-            {extendedTo && <span className="text-muted-foreground"> (extended)</span>}
-          </li>
-          <li>Submit {assignment.requirement.toLowerCase()}</li>
-          <li className="text-muted-foreground">{assignment.accepts}</li>
-        </ul>
-      </Section>
-      <RubricList criteria={rubric.criteria} />
-    </div>
-  )
-}
+import { plural } from '@/lms/format'
+import { rubricTotal } from '@/lms/queries'
+import type { Review } from '@/lms/types'
 
 /** Rubric rows; with a review it shows the scores and a total. */
 export function RubricList({

@@ -5,8 +5,8 @@ import * as React from 'react'
 
 import { Photo } from '@/components/lms/photo'
 import { Button } from '@/components/ui/button'
-import type { SubmissionFile } from '@/lms/types'
 import { Input } from '@/components/ui/input'
+import type { SubmissionFile } from '@/lms/types'
 
 export const photoAccept = 'image/jpeg,image/png,image/webp,image/heic'
 

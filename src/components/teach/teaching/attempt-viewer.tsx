@@ -20,7 +20,6 @@ function AttemptFigure({ attempt, priority }: { attempt: Attempt; priority?: boo
         <span className="text-sm text-muted-foreground">
           {attemptCaption(attempt.number)} · {formatDateTime(attempt.submittedAt)}
         </span>
-        {attempt.note && <span className="mt-2 text-sm">“{attempt.note}”</span>}
       </figcaption>
     </figure>
   )

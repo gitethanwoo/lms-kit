@@ -1,21 +1,25 @@
-import { PencilLineIcon, SearchIcon } from 'lucide-react'
+import { PencilLineIcon, PlusIcon, SearchIcon } from 'lucide-react'
 import Link from 'next/link'
 
 import { LinkTabs } from '@/components/lms/link-tabs'
 import { Photo, PhotoPlaceholder } from '@/components/lms/photo'
+import { PublishStateBadge } from '@/components/lms/status-badge'
 import { Page, PageHeader } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { buttonVariants } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
+import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { canCreateCourses } from '@/lms/commands/authoring'
 import { plural } from '@/lms/format'
 import { param, type ScreenProps } from '@/lms/page-props'
-import { draftCount, findOutlineItem } from '@/lms/queries'
+import { draftCount, findOutlineItem, outlineItems } from '@/lms/queries'
 import { courseRole, requireTeacher, teachingCourses } from '@/lms/viewer'
-import { Input } from '@/components/ui/input'
 
-/** 01 · Resume work: the courses the viewer teaches, filtered to ones with drafts. */
+/**
+ * 01 · Resume work: the courses the viewer teaches as a grid of cards, each
+ * with its status and a way back into the lesson last edited.
+ */
 export default async function CoursesPage({ searchParams }: ScreenProps) {
   const viewer = await requireTeacher()
   const query = await searchParams
@@ -29,24 +33,35 @@ export default async function CoursesPage({ searchParams }: ScreenProps) {
 
   return (
     <>
-      <Topbar crumbs={[{ label: 'Courses', href: '/teach/courses' }, { label: 'My courses' }]} />
+      <Topbar crumbs={[{ label: 'Courses' }]} />
       <Page>
         <PageHeader
-          title="My courses"
+          title="Courses"
           actions={
             canCreateCourses(viewer) && (
-              <Link
-                href="/teach/courses/new"
-                className={buttonVariants({ variant: 'outline', size: 'lg' })}
-              >
+              <Link href="/teach/courses/new" className={buttonVariants({ size: 'lg' })}>
+                <PlusIcon data-icon="inline-start" />
                 New course
               </Link>
             )
           }
-        >
-          <form action="/teach/courses" role="search">
+        />
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b">
+          <LinkTabs
+            label="Course filter"
+            className="border-b-0"
+            items={[
+              { label: 'All courses', href: '/teach/courses', active: view === 'all' },
+              {
+                label: 'With drafts',
+                href: '/teach/courses?view=drafts',
+                active: view === 'drafts',
+              },
+            ]}
+          />
+          <form action="/teach/courses" role="search" className="mb-2 w-full sm:w-64">
             {view === 'drafts' && <Input type="hidden" name="view" value="drafts" />}
-            <InputGroup className="h-10">
+            <InputGroup>
               <InputGroupAddon>
                 <SearchIcon />
               </InputGroupAddon>
@@ -58,18 +73,7 @@ export default async function CoursesPage({ searchParams }: ScreenProps) {
               />
             </InputGroup>
           </form>
-          <LinkTabs
-            label="Course filter"
-            items={[
-              { label: 'All courses', href: '/teach/courses', active: view === 'all' },
-              {
-                label: 'With drafts',
-                href: '/teach/courses?view=drafts',
-                active: view === 'drafts',
-              },
-            ]}
-          />
-        </PageHeader>
+        </div>
 
         {courses.length === 0 ? (
           <Empty className="border">
@@ -91,69 +95,75 @@ export default async function CoursesPage({ searchParams }: ScreenProps) {
             </EmptyHeader>
           </Empty>
         ) : (
-          <ul className="flex flex-col divide-y">
+          <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
             {courses.map((course) => {
               const drafts = draftCount(course)
               const role = courseRole(viewer, course.slug)
-              const lastEdited = course.lastEditedLesson
-                ? findOutlineItem(course, course.lastEditedLesson)
-                : undefined
-              const status =
-                course.state === 'draft'
-                  ? 'Draft course'
-                  : drafts > 0
-                    ? `Published · ${plural(drafts, 'draft')}`
-                    : course.hasDraft
-                      ? 'Published · course page or outline changes in draft'
-                      : 'Published'
+              const items = outlineItems(course).filter((item) => item.state !== 'archived')
+              const lastEdited =
+                course.lastEditedLesson && role !== 'grader'
+                  ? findOutlineItem(course, course.lastEditedLesson)
+                  : undefined
               const outline = `/teach/courses/${course.slug}/outline`
 
               return (
                 <li
                   key={course.slug}
-                  className="grid gap-5 py-6 first:pt-0 sm:grid-cols-[minmax(0,16rem)_1fr] sm:gap-8"
+                  className="group relative flex flex-col overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md"
                 >
-                  <Link href={outline} tabIndex={-1} aria-hidden>
-                    {course.cover ? (
-                      <Photo image={course.cover} sizes="16rem" />
-                    ) : (
-                      <PhotoPlaceholder label="No cover" />
-                    )}
-                  </Link>
-                  <div className="flex min-w-0 flex-col gap-3">
-                    <div className="flex flex-col gap-1">
-                      <h2 className="text-xl font-semibold tracking-tight">
-                        <Link href={outline} className="hover:underline">
-                          {course.title}
-                        </Link>
-                      </h2>
-                      <p className="text-muted-foreground">
-                        {status}
-                        {role === 'editor' && ' · You’re an editor'}
-                        {role === 'grader' && ' · You’re a grader'}
-                      </p>
+                  {course.cover ? (
+                    <Photo
+                      image={course.cover}
+                      sizes="(min-width: 1280px) 25vw, 50vw"
+                      className="rounded-none"
+                    />
+                  ) : (
+                    <PhotoPlaceholder label="No cover" className="rounded-none border-0 border-b" />
+                  )}
+                  <div className="flex flex-1 flex-col gap-2 p-4">
+                    <h2 className="font-semibold tracking-tight">
+                      <Link href={outline} className="after:absolute after:inset-0">
+                        {course.title}
+                      </Link>
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <PublishStateBadge
+                        state={course.state}
+                        hasDraft={course.state === 'published' && (drafts > 0 || course.hasDraft)}
+                      />
+                      <span className="text-sm text-muted-foreground">
+                        {plural(items.length, 'item')}
+                        {drafts > 0 && ` · ${plural(drafts, 'draft')}`}
+                        {role === 'editor' && ' · Editor'}
+                        {role === 'grader' && ' · Grader'}
+                      </span>
                     </div>
-                    {lastEdited && role !== 'grader' ? (
-                      <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted px-4 py-3">
-                        <PencilLineIcon aria-hidden className="size-4 text-muted-foreground" />
-                        <p className="flex-1 text-sm">
-                          <span className="text-muted-foreground">Last edited: </span>
-                          <span className="font-medium">{lastEdited.title}</span>
-                        </p>
+                  </div>
+                  <div className="relative flex min-h-12 items-center gap-2 border-t px-4 py-2 text-sm">
+                    {lastEdited ? (
+                      <>
+                        <PencilLineIcon
+                          aria-hidden
+                          className="size-4 shrink-0 text-muted-foreground"
+                        />
+                        <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                          Last edited <span className="text-foreground">{lastEdited.title}</span>
+                        </span>
                         <Link
                           href={`/teach/courses/${course.slug}/lessons/${lastEdited.slug}`}
-                          className={buttonVariants()}
+                          className={buttonVariants({
+                            variant: 'outline',
+                            size: 'sm',
+                            className: 'relative z-10',
+                          })}
                         >
-                          Continue editing
+                          Continue
                         </Link>
-                      </div>
+                      </>
                     ) : (
-                      <Link
-                        href={outline}
-                        className={buttonVariants({ variant: 'link', className: 'w-fit px-0' })}
-                      >
-                        Open outline
-                      </Link>
+                      <span className="text-muted-foreground">
+                        {course.state === 'draft' ? 'Not published yet' : 'No unpublished edits'}
+                      </span>
                     )}
                   </div>
                 </li>

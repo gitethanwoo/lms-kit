@@ -1,7 +1,8 @@
-import { XIcon } from 'lucide-react'
+import { UsersIcon } from 'lucide-react'
 import Link from 'next/link'
 
 import { PersonName } from '@/components/lms/person-avatar'
+import { RouteSheet } from '@/components/lms/route-sheet'
 import { Page, PageHeader } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { CourseSwitcher } from '@/components/teach/teaching/course-switcher'
@@ -30,6 +31,7 @@ import {
   formatDateTime,
   formatScore,
   formatTime,
+  plural,
   submissionStatusLabels,
 } from '@/lms/format'
 import { param, type ScreenProps } from '@/lms/page-props'
@@ -75,6 +77,12 @@ export default async function GradebookPage({ searchParams }: ScreenProps) {
     ),
   )
 
+  const totals = new Map(
+    await Promise.all(
+      columns.map(async (column) => [column.item.slug, await columnTotal(column)] as const),
+    ),
+  )
+
   const selectedLearner = learners.find((learner) => learner.id === param(query.learner))
   const selectedColumn = columns.find((column) => column.item.slug === param(query.item))
   const selection =
@@ -107,29 +115,64 @@ export default async function GradebookPage({ searchParams }: ScreenProps) {
             </EmptyHeader>
           </Empty>
         ) : (
-          <div
-            className={cn('grid gap-8', selection && 'lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-0')}
-          >
-            <div className={cn('min-w-0', selection && 'lg:pr-8')}>
-              <Table className="min-w-xl">
+          <>
+            <div className="overflow-x-auto rounded-lg border">
+              <Table className="w-auto border-collapse [&_td]:border-r [&_th]:border-r">
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>Learner</TableHead>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="sticky left-0 z-10 min-w-56 bg-background align-bottom">
+                      <span className="text-muted-foreground">
+                        {plural(learners.length, 'learner')}
+                      </span>
+                    </TableHead>
                     {columns.map((column) => (
-                      <TableHead key={column.item.slug}>
-                        {column.item.title}
-                        <span className="block text-xs font-normal text-muted-foreground">
-                          {column.kind === 'assignment' ? 'Assignment' : 'Quiz'}
+                      <TableHead
+                        key={column.item.slug}
+                        className="h-auto w-36 min-w-36 py-3 align-top font-normal whitespace-normal"
+                      >
+                        <span className="block text-xs text-muted-foreground">
+                          {column.kind === 'quiz'
+                            ? 'Quiz'
+                            : column.item.dueAt
+                              ? `Due ${formatDate(column.item.dueAt)}`
+                              : 'No due date'}
+                        </span>
+                        <Link
+                          href={itemHref(course.slug, column)}
+                          className="line-clamp-2 font-medium text-foreground underline-offset-4 hover:underline"
+                        >
+                          {column.item.title}
+                        </Link>
+                        <span className="mt-1 block border-t pt-1 text-xs text-muted-foreground">
+                          out of {totals.get(column.item.slug)}
                         </span>
                       </TableHead>
                     ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
+                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    <TableCell className="sticky left-0 z-10 bg-muted py-3">
+                      <span className="flex items-center gap-3 font-medium">
+                        <UsersIcon className="size-4 text-muted-foreground" aria-hidden />
+                        Class average
+                      </span>
+                    </TableCell>
+                    {columns.map((column) => {
+                      const average = averageOf(
+                        learners.map((learner) => cells.get(`${learner.id}:${column.item.slug}`)),
+                      )
+                      return (
+                        <TableCell key={column.item.slug} className="px-3 tabular-nums">
+                          {average ?? <span className="text-muted-foreground">—</span>}
+                        </TableCell>
+                      )
+                    })}
+                  </TableRow>
                   {learners.map((learner) => (
                     <TableRow key={learner.id} className="hover:bg-transparent">
-                      <TableCell className="py-3">
-                        <PersonName person={learner} />
+                      <TableCell className="sticky left-0 z-10 bg-background py-2.5">
+                        <PersonName person={learner} size="sm" />
                       </TableCell>
                       {columns.map((column) => {
                         const selected =
@@ -138,22 +181,37 @@ export default async function GradebookPage({ searchParams }: ScreenProps) {
                         const cell = cells.get(`${learner.id}:${column.item.slug}`)
                         if (!cell) return null
                         return (
-                          <TableCell key={column.item.slug} className="p-1">
+                          <TableCell key={column.item.slug} className="p-0">
                             <Link
                               href={cellHref(learner.id, column.item.slug)}
+                              scroll={false}
                               aria-current={selected ? 'true' : undefined}
-                              aria-label={`${learner.name}, ${column.item.title}: ${cell.primary}${cell.secondary ? `, ${cell.secondary}` : ''}`}
+                              aria-label={`${learner.name}, ${column.item.title}: ${cell.label}`}
                               className={cn(
-                                'flex flex-col rounded-md px-3 py-2 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-                                selected && 'bg-accent text-accent-foreground hover:bg-accent',
+                                'flex h-full min-h-12 flex-col justify-center px-3 py-2 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+                                selected &&
+                                  'bg-accent ring-2 ring-primary ring-inset hover:bg-accent',
                               )}
                             >
-                              <span className={cn('tabular-nums', cell.score && 'font-medium')}>
-                                {cell.primary}
-                              </span>
-                              {cell.secondary && (
-                                <span className="text-xs text-muted-foreground">
-                                  {cell.secondary}
+                              {cell.score !== undefined ? (
+                                <span className="font-medium tabular-nums">{cell.score}</span>
+                              ) : (
+                                <span
+                                  className={cn(
+                                    'text-xs',
+                                    cell.tone === 'missing'
+                                      ? 'font-medium text-destructive'
+                                      : cell.tone === 'waiting'
+                                        ? 'font-medium text-foreground'
+                                        : 'text-muted-foreground',
+                                  )}
+                                >
+                                  {cell.label}
+                                </span>
+                              )}
+                              {cell.note && (
+                                <span className="text-xs text-muted-foreground italic">
+                                  {cell.note}
                                 </span>
                               )}
                             </Link>
@@ -167,64 +225,67 @@ export default async function GradebookPage({ searchParams }: ScreenProps) {
             </div>
 
             {selection && (
-              <aside
-                aria-labelledby="grade-history-title"
-                className="flex flex-col gap-5 border-t pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8"
+              <RouteSheet
+                closeHref={gradebookHref}
+                title={selection.learner.name}
+                description={selection.column.item.title}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex flex-col gap-0.5">
-                    <h2 id="grade-history-title" className="text-base font-semibold">
-                      Grade history
-                    </h2>
-                    <p className="text-sm">{selection.learner.name}</p>
-                    <p className="text-sm text-muted-foreground">{selection.column.item.title}</p>
-                  </div>
-                  <Link
-                    href={gradebookHref}
-                    aria-label="Close grade history"
-                    className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
-                  >
-                    <XIcon />
-                  </Link>
-                </div>
                 <HistoryList
                   column={selection.column}
                   learner={selection.learner}
                   canExtend={canExtend}
                 />
-              </aside>
+              </RouteSheet>
             )}
-          </div>
+          </>
         )}
       </Page>
     </>
   )
 }
 
-type Cell = { primary: string; secondary?: string; score: boolean }
+type Cell = {
+  score?: number
+  label: string
+  note?: string
+  tone?: 'missing' | 'waiting' | 'quiet'
+}
+
+function itemHref(courseSlug: string, column: Column) {
+  return `/teach/courses/${courseSlug}/${column.kind === 'quiz' ? 'quizzes' : 'assignments'}/${column.item.slug}`
+}
+
+function averageOf(cells: (Cell | undefined)[]) {
+  const scores = cells.flatMap((cell) => (cell?.score === undefined ? [] : [cell.score]))
+  if (scores.length === 0) return undefined
+  const mean = scores.reduce((sum, score) => sum + score, 0) / scores.length
+  return Number.isInteger(mean) ? String(mean) : mean.toFixed(1)
+}
+
+async function columnTotal(column: Column) {
+  return column.kind === 'quiz' ? column.item.questions.length : rubricTotal(rubricFor(column.item))
+}
 
 async function gradeCell(column: Column, learner: Person): Promise<Cell> {
   if (column.kind === 'quiz') {
     const result = await quizResult(column.item, learner.id)
-    if (!result) return { primary: 'Not started', score: false }
-    return { primary: formatScore(result.correct, result.total), secondary: 'Graded', score: true }
+    if (!result) return { label: 'Not started', tone: 'quiet' }
+    return { score: result.correct, label: `${result.correct} of ${result.total}` }
   }
   const submission = await getSubmission(column.item, learner.id)
+  const extended = submission.extendedTo
+    ? `Extended to ${formatDate(submission.extendedTo)}`
+    : undefined
   if (submission.status === 'graded') {
-    const total = rubricTotal(rubricFor(column.item))
-    return {
-      primary: formatScore(attemptScore(latestAttempt(submission).review), total),
-      secondary: 'Graded',
-      score: true,
-    }
+    const score = attemptScore(latestAttempt(submission).review)
+    return { score, label: `${score ?? '—'} of ${rubricTotal(rubricFor(column.item))}` }
   }
-  return {
-    primary: submissionStatusLabels[submission.status],
-    secondary: submission.extendedTo
-      ? `Extended to ${formatDateTime(submission.extendedTo)}`
-      : undefined,
-    score: false,
-  }
+  const label = submissionStatusLabels[submission.status]
+  if (submission.status === 'missing') return { label, tone: 'missing', note: extended }
+  if (submission.status === 'submitted') return { label: 'To grade', tone: 'waiting' }
+  if (submission.status === 'resubmitted')
+    return { label: 'To grade', tone: 'waiting', note: 'Resubmitted' }
+  return { label, tone: 'quiet', note: extended }
 }
 
 async function HistoryList({
