@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import { LinkTabs } from '@/components/lms/link-tabs'
 import { PersonName } from '@/components/lms/person-avatar'
+import { Photo } from '@/components/lms/photo'
 import { SubmissionStatusBadge } from '@/components/lms/status-badge'
 import { Page, PageHeader } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
@@ -79,8 +80,7 @@ export default async function SubmissionsPage({ searchParams }: ScreenProps) {
       <Topbar crumbs={[{ label: 'Submissions' }]} />
       <Page>
         <PageHeader
-          title="Submission queue"
-          description={course.title}
+          title="Submissions"
           actions={
             next ? (
               <Link
@@ -154,10 +154,13 @@ export default async function SubmissionsPage({ searchParams }: ScreenProps) {
           <Table className="min-w-xl">
             <TableHeader>
               <TableRow>
+                <TableHead className="w-20">
+                  <span className="sr-only">Work</span>
+                </TableHead>
                 <TableHead>Learner</TableHead>
                 <TableHead>Attempt</TableHead>
-                <TableHead>Received</TableHead>
-                {tab === 'returned' && <TableHead>Status</TableHead>}
+                <TableHead>Handed in</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="w-10">
                   <span className="sr-only">Open</span>
                 </TableHead>
@@ -173,7 +176,12 @@ export default async function SubmissionsPage({ searchParams }: ScreenProps) {
                     key={row.submission.id}
                     className={cn('relative', isNext && 'bg-muted/60')}
                   >
-                    <TableCell className="py-3">
+                    <TableCell className="py-2">
+                      <div className="w-16 overflow-hidden rounded-md">
+                        <Photo image={latest.file.image} ratio="4/3" sizes="4rem" />
+                      </div>
+                    </TableCell>
+                    <TableCell>
                       <Link
                         href={href}
                         className="after:absolute after:inset-0 focus-visible:outline-none"
@@ -185,11 +193,9 @@ export default async function SubmissionsPage({ searchParams }: ScreenProps) {
                     <TableCell className="text-muted-foreground">
                       {formatDateTime(latest.submittedAt)}
                     </TableCell>
-                    {tab === 'returned' && (
-                      <TableCell>
-                        <SubmissionStatusBadge status={row.submission.status} />
-                      </TableCell>
-                    )}
+                    <TableCell>
+                      <SubmissionStatusBadge status={row.submission.status} />
+                    </TableCell>
                     <TableCell>
                       <ChevronRightIcon aria-hidden className="size-4 text-muted-foreground" />
                     </TableCell>

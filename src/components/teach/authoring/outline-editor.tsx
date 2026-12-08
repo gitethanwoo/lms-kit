@@ -1,11 +1,17 @@
 'use client'
 
-import { CornerDownLeftIcon, GripVerticalIcon, MoreHorizontalIcon, PlusIcon } from 'lucide-react'
+import {
+  CornerDownLeftIcon,
+  GripVerticalIcon,
+  LockIcon,
+  MoreHorizontalIcon,
+  PlusIcon,
+} from 'lucide-react'
 import Link from 'next/link'
 import * as React from 'react'
 
 import { ItemIcon } from '@/components/lms/item-icon'
-import { PublishStateBadge, StateBadge } from '@/components/lms/status-badge'
+import { PublishStateBadge } from '@/components/lms/status-badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -297,16 +303,25 @@ function OutlineRow({
         format={item.format}
         className="size-4 shrink-0 text-muted-foreground"
       />
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="flex min-w-0 flex-1 flex-col py-1.5">
         <Link href={item.href} className="truncate font-medium hover:underline">
           {item.title}
         </Link>
-        <span className="text-sm text-muted-foreground">{kind}</span>
-        {(item.state !== 'published' || item.hasDraft) && (
-          <PublishStateBadge state={item.state} hasDraft={item.hasDraft} />
+        {item.releaseAfter && (
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            <LockIcon aria-hidden className="size-3" />
+            Unlocks after an earlier lesson is done
+          </span>
         )}
-        {item.releaseAfter && <StateBadge>Locked until a lesson is done</StateBadge>}
       </div>
+      <span className="hidden w-28 shrink-0 text-sm text-muted-foreground sm:block">{kind}</span>
+      <span className="flex w-44 shrink-0 justify-end">
+        {item.state !== 'published' || item.hasDraft ? (
+          <PublishStateBadge state={item.state} hasDraft={item.hasDraft} />
+        ) : (
+          <span className="text-sm text-muted-foreground">Published</span>
+        )}
+      </span>
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
