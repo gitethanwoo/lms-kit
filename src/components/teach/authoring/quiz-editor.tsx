@@ -5,6 +5,7 @@ import * as React from 'react'
 
 import { PageHeader } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import type { PublishState, Quiz } from '@/lms/types'
 import { cn } from '@/lib/utils'
 
@@ -147,9 +148,9 @@ export function QuizEditor({
       }}
       className="flex flex-col gap-6"
     >
-      <input type="hidden" name="course" value={courseSlug} />
-      <input type="hidden" name="quiz" value={quiz.slug} />
-      <input type="hidden" name="data" value={json} />
+      <Input type="hidden" name="course" value={courseSlug} />
+      <Input type="hidden" name="quiz" value={quiz.slug} />
+      <Input type="hidden" name="data" value={json} />
       <PageHeader
         title={quiz.title}
         status={<span className="text-sm text-muted-foreground">{statusText}</span>}
@@ -184,18 +185,18 @@ export function QuizEditor({
               const active = index === selected
               return (
                 <li key={item.key}>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
                     aria-current={active ? 'true' : undefined}
                     onClick={() => setSelected(index)}
                     className={cn(
-                      'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-muted',
+                      'h-auto w-full justify-start gap-3 px-3 py-2 text-left font-normal',
                       active && 'bg-muted font-medium',
                     )}
                   >
                     <span className="w-4 text-muted-foreground tabular-nums">{index + 1}</span>
                     <span className="truncate">{item.label || `Question ${index + 1}`}</span>
-                  </button>
+                  </Button>
                 </li>
               )
             })}

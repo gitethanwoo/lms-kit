@@ -3,6 +3,7 @@
 import * as React from 'react'
 
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 import { ActionMessage } from './action-message'
 import { idle } from './action-state'
@@ -21,9 +22,9 @@ export function RestoreVersionButton({
   const [state, action, pending] = React.useActionState(restoreVersionAction, idle)
   return (
     <form action={action} className="flex flex-col items-start gap-3">
-      <input type="hidden" name="course" value={courseSlug} />
-      <input type="hidden" name="lesson" value={lessonSlug} />
-      <input type="hidden" name="version" value={versionId} />
+      <Input type="hidden" name="course" value={courseSlug} />
+      <Input type="hidden" name="lesson" value={lessonSlug} />
+      <Input type="hidden" name="version" value={versionId} />
       <ActionMessage state={state} />
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? 'Restoring…' : 'Restore as draft'}

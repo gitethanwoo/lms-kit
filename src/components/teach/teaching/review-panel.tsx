@@ -11,6 +11,8 @@ import {
   InputGroupInput,
   InputGroupText,
 } from '@/components/ui/input-group'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import type { RubricCriterion } from '@/lms/types'
 
@@ -73,7 +75,7 @@ export function ReviewPanel({
 
   return (
     <form action={formAction} className="flex flex-col gap-8">
-      <input type="hidden" name="submissionId" value={submissionId} />
+      <Input type="hidden" name="submissionId" value={submissionId} />
       <fieldset className="flex flex-col gap-3" disabled={pending}>
         <legend className="mb-3 text-base font-semibold">Rubric</legend>
         <div className="divide-y rounded-lg border">
@@ -81,9 +83,7 @@ export function ReviewPanel({
             const id = `score-${criterion.id}`
             return (
               <div key={criterion.id} className="flex items-center justify-between gap-4 px-4 py-3">
-                <label htmlFor={id} className="text-sm font-medium">
-                  {criterion.title}
-                </label>
+                <Label htmlFor={id}>{criterion.title}</Label>
                 <InputGroup className="w-24">
                   <InputGroupInput
                     id={id}

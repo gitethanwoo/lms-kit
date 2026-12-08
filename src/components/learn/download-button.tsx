@@ -1,5 +1,7 @@
 import { DownloadIcon } from 'lucide-react'
 
+import Link from 'next/link'
+
 import { buttonVariants } from '@/components/ui/button'
 import type { FileAsset } from '@/lms/types'
 
@@ -9,13 +11,14 @@ import type { FileAsset } from '@/lms/types'
  */
 export function DownloadButton({ file }: { file: Pick<FileAsset, 'name' | 'url'> }) {
   return (
-    <a
+    <Link
+      prefetch={false}
       href={file.url}
       download={file.name}
       aria-label={`Download ${file.name}`}
       className={buttonVariants({ variant: 'ghost', size: 'icon' })}
     >
       <DownloadIcon />
-    </a>
+    </Link>
   )
 }

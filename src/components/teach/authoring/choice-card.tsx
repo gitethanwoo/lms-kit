@@ -1,5 +1,6 @@
 import { RadioGroupItem } from '@/components/ui/radio-group'
 import { cn } from '@/lib/utils'
+import { Label } from '@/components/ui/label'
 
 /** A radio drawn as a bordered option with a title and a line of detail. */
 export function ChoiceCard({
@@ -18,9 +19,9 @@ export function ChoiceCard({
   className?: string
 }) {
   return (
-    <label
+    <Label
       className={cn(
-        'flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-muted/40',
+        'cursor-pointer items-start gap-3 rounded-lg border p-4 leading-normal font-normal transition-colors hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-muted/40',
         disabled && 'cursor-not-allowed opacity-60 hover:bg-transparent',
         className,
       )}
@@ -31,6 +32,6 @@ export function ChoiceCard({
         {description && <span className="text-sm text-muted-foreground">{description}</span>}
         {children}
       </span>
-    </label>
+    </Label>
   )
 }

@@ -10,6 +10,7 @@ import { Notice } from '@/components/lms/notice'
 import { PageActions, Section } from '@/components/shell/page'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { FieldLegend, FieldSet } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { RadioGroup } from '@/components/ui/radio-group'
 import { formatList, plural } from '@/lms/format'
 import type { FileAsset } from '@/lms/types'
@@ -111,7 +112,7 @@ export function ReplaceFileForm({
         </Section>
 
         <Section title="Replacement">
-          <input
+          <Input
             ref={inputRef}
             type="file"
             accept="application/pdf"

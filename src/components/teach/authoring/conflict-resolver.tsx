@@ -6,6 +6,7 @@ import * as React from 'react'
 import { PageActions } from '@/components/shell/page'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 
 import { ActionMessage } from './action-message'
@@ -38,9 +39,9 @@ export function ConflictResolver({
 
   return (
     <form action={action} className="flex flex-col gap-8">
-      <input type="hidden" name="course" value={courseSlug} />
-      <input type="hidden" name="lesson" value={lessonSlug} />
-      <input type="hidden" name="theirVersion" value={theirVersionId} />
+      <Input type="hidden" name="course" value={courseSlug} />
+      <Input type="hidden" name="lesson" value={lessonSlug} />
+      <Input type="hidden" name="theirVersion" value={theirVersionId} />
       <div className="grid gap-4 md:grid-cols-2">
         <Version heading="Your draft" text={yours} onUse={() => setResolved(yours)} useLabel="Use your draft" />
         <Version

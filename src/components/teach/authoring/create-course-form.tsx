@@ -30,8 +30,8 @@ export function CreateCourseForm({ courses }: { courses: { slug: string; title: 
 
   return (
     <form action={action} className="flex flex-col gap-8">
-      <input type="hidden" name="start" value={start} />
-      <input type="hidden" name="source" value={source} />
+      <Input type="hidden" name="start" value={start} />
+      <Input type="hidden" name="source" value={source} />
       <FieldGroup className="max-w-2xl">
         <Field>
           <FieldLabel htmlFor="course-title">Course title</FieldLabel>

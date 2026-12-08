@@ -3,6 +3,7 @@
 import * as React from 'react'
 
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 import { ActionMessage } from './action-message'
 import { idle } from './action-state'
@@ -19,8 +20,8 @@ export function PublishLessonButton({
   const [state, action, pending] = React.useActionState(publishLessonAction, idle)
   return (
     <form action={action} className="flex flex-wrap items-center justify-end gap-3">
-      <input type="hidden" name="course" value={courseSlug} />
-      <input type="hidden" name="lesson" value={lessonSlug} />
+      <Input type="hidden" name="course" value={courseSlug} />
+      <Input type="hidden" name="lesson" value={lessonSlug} />
       <ActionMessage state={state} />
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? 'Publishing…' : 'Publish lesson'}

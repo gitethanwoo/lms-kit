@@ -112,7 +112,8 @@ function AccountMenu() {
                   <DropdownMenuItem
                     key={person.key}
                     render={
-                      <a
+                      <Link
+                        prefetch={false}
                         href={`/demo?${new URLSearchParams({ as: person.key, to: pathname }).toString()}`}
                       />
                     }
@@ -129,7 +130,7 @@ function AccountMenu() {
           </>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem render={<a href="/sign-out" />}>
+        <DropdownMenuItem render={<Link prefetch={false} href="/sign-out" />}>
           <LogOutIcon />
           Sign out
         </DropdownMenuItem>

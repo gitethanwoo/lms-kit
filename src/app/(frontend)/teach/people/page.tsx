@@ -20,6 +20,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { param, type ScreenProps } from '@/lms/page-props'
 import { listRoster } from '@/lms/queries'
+import { Input } from '@/components/ui/input'
 
 /** 19 · Manage the roster. */
 export default async function RosterPage({ searchParams }: ScreenProps) {
@@ -75,7 +76,7 @@ export default async function RosterPage({ searchParams }: ScreenProps) {
         >
           <PeopleTabs active="learners" courseSlug={course.slug} />
           <form action="/teach/people" role="search" className="max-w-sm">
-            <input type="hidden" name="course" value={course.slug} />
+            <Input type="hidden" name="course" value={course.slug} />
             <InputGroup className="h-9">
               <InputGroupAddon>
                 <SearchIcon />

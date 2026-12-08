@@ -34,8 +34,8 @@ export function AddTeamMember({
       <PopoverTrigger className={buttonVariants({ size: 'lg' })}>Add to team</PopoverTrigger>
       <PopoverContent align="end" className="w-80 gap-3 p-4">
         <form action={formAction} className="flex flex-col gap-3">
-          <input type="hidden" name="courseSlug" value={courseSlug} />
-          <input type="hidden" name="role" value={role} />
+          <Input type="hidden" name="courseSlug" value={courseSlug} />
+          <Input type="hidden" name="role" value={role} />
           <Field>
             <FieldLabel htmlFor="member-email">Email address</FieldLabel>
             <Input id="member-email" name="email" type="email" className="h-9" required />

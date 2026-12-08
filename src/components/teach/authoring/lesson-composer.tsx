@@ -18,6 +18,7 @@ import { FileRow } from '@/components/lms/file-row'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { plural } from '@/lms/format'
 import type { FileAsset, LessonBlock, VideoAsset } from '@/lms/types'
 import { cn } from '@/lib/utils'
@@ -157,9 +158,9 @@ export function LessonComposer({
       }}
       className="flex max-w-3xl flex-col gap-8"
     >
-      <input type="hidden" name="course" value={courseSlug} />
-      <input type="hidden" name="lesson" value={lessonSlug} />
-      <input type="hidden" name="blocks" value={json} />
+      <Input type="hidden" name="course" value={courseSlug} />
+      <Input type="hidden" name="lesson" value={lessonSlug} />
+      <Input type="hidden" name="blocks" value={json} />
       <div className="flex flex-col" aria-label="Lesson content" role="group">
         {blocks.length === 0 && !canEdit && (
           <p className="text-muted-foreground">This lesson has no content yet.</p>
@@ -183,14 +184,14 @@ export function LessonComposer({
               onRemove={() => remove(block.id)}
             >
               {block.type === 'text' && (
-                <textarea
+                <Textarea
                   aria-label="Text"
                   value={block.text}
                   placeholder="Write something"
                   readOnly={!canEdit}
                   rows={Math.max(1, Math.ceil(block.text.length / 70))}
                   onChange={(event) => updateText(block.id, event.target.value)}
-                  className="w-full resize-none bg-transparent text-lg leading-relaxed outline-none placeholder:text-muted-foreground"
+                  className="min-h-0 resize-none rounded-none border-0 p-0 text-lg leading-relaxed focus-visible:ring-0 md:text-lg dark:bg-transparent"
                   autoFocus={isNew(block.id)}
                 />
               )}
@@ -307,10 +308,11 @@ function BlockFrame({
     <div className="group/block relative flex gap-2 sm:-ml-10">
       <div className="hidden w-8 shrink-0 flex-col items-center pt-2 sm:flex">
         {canEdit && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             aria-label={`Reorder ${label}. Use the up and down arrow keys.`}
-            className="flex size-8 cursor-grab items-center justify-center rounded-md text-muted-foreground opacity-0 group-focus-within/block:opacity-100 group-hover/block:opacity-100 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="cursor-grab text-muted-foreground opacity-0 group-focus-within/block:opacity-100 group-hover/block:opacity-100"
             onKeyDown={(event) => {
               if (event.key === 'ArrowUp' && !first) {
                 event.preventDefault()
@@ -323,7 +325,7 @@ function BlockFrame({
             }}
           >
             <GripVerticalIcon className="size-4" />
-          </button>
+          </Button>
         )}
       </div>
       <div className="min-w-0 flex-1">{children}</div>
@@ -357,28 +359,27 @@ function InsertPoint({
   if (!open) {
     return (
       <div className="group/insert relative flex h-6 items-center">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           onClick={onOpen}
           aria-label="Add a block here"
-          className="absolute inset-x-0 flex h-6 items-center opacity-0 transition-opacity group-hover/insert:opacity-100 focus-visible:opacity-100 focus-visible:outline-none"
+          className="absolute inset-x-0 h-6 gap-0 rounded-none p-0 opacity-0 transition-opacity group-hover/insert:opacity-100 hover:bg-transparent focus-visible:opacity-100 focus-visible:ring-0 dark:hover:bg-transparent"
         >
           <span className="h-px flex-1 bg-primary" />
           <span className="mx-2 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <PlusIcon className="size-3.5" />
           </span>
           <span className="h-px flex-1 bg-primary" />
-        </button>
+        </Button>
       </div>
     )
   }
 
   return (
     <div
+      role="group"
+      aria-label="Insert a block"
       className="flex flex-col gap-3 py-3"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') onClose()
-      }}
     >
       <div className="flex items-center" aria-hidden>
         <span className="h-px flex-1 bg-primary" />
@@ -387,21 +388,21 @@ function InsertPoint({
         </span>
         <span className="h-px flex-1 bg-primary" />
       </div>
-      <div
-        role="group"
-        aria-label="Insert a block"
-        className="mx-auto grid w-full max-w-md grid-cols-4 gap-2 rounded-lg border bg-popover p-2 shadow-sm"
+      <div className="mx-auto grid w-full max-w-md grid-cols-4 gap-2 rounded-lg border bg-popover p-2 shadow-sm"
       >
         {insertChoices.map((choice) => (
-          <button
+          <Button
             key={choice.kind}
-            type="button"
+            variant="ghost"
             onClick={() => onInsert(choice.kind)}
-            className="flex flex-col items-center gap-1.5 rounded-md px-2 py-3 text-sm hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') onClose()
+            }}
+            className="h-auto flex-col gap-1.5 rounded-md px-2 py-3 font-normal"
           >
             <choice.icon aria-hidden className="size-5 text-muted-foreground" />
             {choice.label}
-          </button>
+          </Button>
         ))}
       </div>
     </div>
@@ -430,7 +431,7 @@ function EmptyBlock({
               : 'A PDF or worksheet learners can download, up to 20 MB.'}
           </span>
         </span>
-        <input
+        <Input
           ref={input}
           type="file"
           accept="application/pdf"

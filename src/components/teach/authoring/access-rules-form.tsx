@@ -7,6 +7,7 @@ import { PersonAvatar } from '@/components/lms/person-avatar'
 import { PageHeader, SplitLayout } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { RadioGroup } from '@/components/ui/radio-group'
 import {
   Select,
@@ -152,8 +153,8 @@ export function AccessRulesForm({
 
   return (
     <form action={action} className="flex flex-col gap-6">
-      <input type="hidden" name="course" value={courseSlug} />
-      <input type="hidden" name="rules" value={payload} />
+      <Input type="hidden" name="course" value={courseSlug} />
+      <Input type="hidden" name="rules" value={payload} />
       <PageHeader
         title="Lesson access"
         status={

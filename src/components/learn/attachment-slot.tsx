@@ -6,6 +6,7 @@ import * as React from 'react'
 import { Photo } from '@/components/lms/photo'
 import { Button } from '@/components/ui/button'
 import type { SubmissionFile } from '@/lms/types'
+import { Input } from '@/components/ui/input'
 
 export const photoAccept = 'image/jpeg,image/png,image/webp,image/heic'
 
@@ -48,14 +49,14 @@ export function AttachmentSlot({
       ) : file ? (
         <Photo image={file.image} fit="contain" sizes={sizes} />
       ) : (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
-          className="flex aspect-[3/2] items-center justify-center rounded-lg border border-dashed bg-muted text-sm text-muted-foreground hover:bg-muted/70"
+          className="aspect-[3/2] h-auto w-full border-dashed border-border bg-muted font-normal text-muted-foreground hover:bg-muted/70"
         >
           Choose a photograph (JPG, PNG, WebP or HEIC)
-        </button>
+        </Button>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
@@ -70,7 +71,7 @@ export function AttachmentSlot({
         >
           {file || local ? chooseLabel : 'Choose file'}
         </Button>
-        <input
+        <Input
           ref={inputRef}
           type="file"
           accept={photoAccept}

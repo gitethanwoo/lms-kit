@@ -15,7 +15,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
 import { Kbd } from '@/components/ui/kbd'
+import { Label } from '@/components/ui/label'
 import { formatDateTime, itemKindLabels, lessonFormatLabels } from '@/lms/format'
 import type { ItemKind, Module, OutlineItem } from '@/lms/types'
 
@@ -144,8 +146,8 @@ export function OutlineEditor({
         actions={
           canEdit && (
             <form action={saveAction} className="flex flex-wrap items-center gap-2">
-              <input type="hidden" name="course" value={courseSlug} />
-              <input type="hidden" name="outline" value={outline} />
+              <Input type="hidden" name="course" value={courseSlug} />
+              <Input type="hidden" name="outline" value={outline} />
               <Button type="button" variant="ghost" size="lg" onClick={addModule}>
                 <PlusIcon data-icon="inline-start" />
                 Add module
@@ -194,7 +196,7 @@ export function OutlineEditor({
             >
               <span className="text-muted-foreground tabular-nums">{module.number}</span>
               {canEdit ? (
-                <input
+                <Input
                   aria-label={`Module ${module.number} title`}
                   value={module.title}
                   maxLength={120}
@@ -264,10 +266,11 @@ function OutlineRow({
   return (
     <div className="group flex min-h-12 items-center gap-2 rounded-md px-1 hover:bg-muted/50">
       {canEdit ? (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon"
           aria-label={`Reorder ${item.title}. Use the up and down arrow keys.`}
-          className="flex size-8 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="cursor-grab text-muted-foreground"
           onKeyDown={(event) => {
             if (event.key === 'ArrowUp' && !first) {
               event.preventDefault()
@@ -280,7 +283,7 @@ function OutlineRow({
           }}
         >
           <GripVerticalIcon className="size-4" />
-        </button>
+        </Button>
       ) : (
         <span className="size-8 shrink-0" />
       )}
@@ -366,10 +369,10 @@ function AddItemField({
       </div>
       <div className="flex items-center gap-2 rounded-md border bg-background px-3 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
         <ItemIcon kind={kind} format="reading" className="size-4 shrink-0 text-muted-foreground" />
-        <label htmlFor={id} className="sr-only">
+        <Label htmlFor={id} className="sr-only">
           New {choice.label.toLowerCase()} title
-        </label>
-        <input
+        </Label>
+        <Input
           id={id}
           autoFocus
           value={value}

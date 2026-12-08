@@ -13,6 +13,7 @@ import { plural } from '@/lms/format'
 import { param, type ScreenProps } from '@/lms/page-props'
 import { draftCount, findOutlineItem } from '@/lms/queries'
 import { courseRole, requireTeacher, teachingCourses } from '@/lms/viewer'
+import { Input } from '@/components/ui/input'
 
 /** 01 · Resume work: the courses the viewer teaches, filtered to ones with drafts. */
 export default async function CoursesPage({ searchParams }: ScreenProps) {
@@ -44,7 +45,7 @@ export default async function CoursesPage({ searchParams }: ScreenProps) {
           }
         >
           <form action="/teach/courses" role="search">
-            {view === 'drafts' && <input type="hidden" name="view" value="drafts" />}
+            {view === 'drafts' && <Input type="hidden" name="view" value="drafts" />}
             <InputGroup className="h-10">
               <InputGroupAddon>
                 <SearchIcon />

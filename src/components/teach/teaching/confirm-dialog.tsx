@@ -9,7 +9,7 @@ import {
   AlertDialogTitle,
 } from '@ui-sdk/react/alert-dialog'
 
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 
 import type { ActionState } from './action-state'
 
@@ -59,12 +59,9 @@ export function ConfirmDialog({
                 <AlertDialogClose className={buttonVariants({ variant: 'outline' })}>
                   Cancel
                 </AlertDialogClose>
-                <button
-                  {...props}
-                  className={buttonVariants({ variant: 'destructive' })}
-                >
+                <Button {...props} variant="destructive">
                   {state.pending ? 'Working…' : confirmLabel}
-                </button>
+                </Button>
               </div>
             </div>
           )}

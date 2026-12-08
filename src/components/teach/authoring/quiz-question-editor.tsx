@@ -84,7 +84,7 @@ export function QuizQuestionEditor({
 
       <Field>
         <FieldLabel>Image</FieldLabel>
-        <input
+        <Input
           ref={imageInput}
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -101,8 +101,7 @@ export function QuizQuestionEditor({
             <div className="relative aspect-[3/2] w-36 overflow-hidden rounded-md bg-muted">
               {preview ? (
                 // A local file the person just chose: no optimizer involved.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={preview} alt="New question image" className="size-full object-cover" />
+                <Image src={preview} alt="New question image" fill unoptimized className="object-cover" />
               ) : (
                 question.image && (
                   <Image

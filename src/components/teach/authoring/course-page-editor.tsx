@@ -2,6 +2,7 @@
 
 import { ImagePlusIcon, PlusIcon, XIcon } from 'lucide-react'
 import * as React from 'react'
+import Image from 'next/image'
 
 import { Photo, PhotoPlaceholder } from '@/components/lms/photo'
 import { PageHeader, SplitLayout } from '@/components/shell/page'
@@ -100,8 +101,8 @@ export function CoursePageEditor({
       }}
       className="flex flex-col gap-6"
     >
-      <input type="hidden" name="course" value={courseSlug} />
-      <input type="hidden" name="removeCover" value={String(removeCover)} />
+      <Input type="hidden" name="course" value={courseSlug} />
+      <Input type="hidden" name="removeCover" value={String(removeCover)} />
       <PageHeader
         title="Course page"
         status={<span className="text-sm text-muted-foreground">{status}</span>}
@@ -217,7 +218,7 @@ export function CoursePageEditor({
               </Field>
               <Field>
                 <FieldLabel htmlFor="course-cover">Cover photograph</FieldLabel>
-                <input
+                <Input
                   ref={coverInput}
                   id="course-cover"
                   type="file"
@@ -282,8 +283,7 @@ export function CoursePageEditor({
               {coverPreview ? (
                 <div className="relative aspect-[21/9] overflow-hidden rounded-lg bg-muted">
                   {/* A local file the person just chose: no optimizer involved. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={coverPreview} alt="New cover" className="size-full object-cover" />
+                  <Image src={coverPreview} alt="New cover" fill unoptimized className="object-cover" />
                 </div>
               ) : shownCover ? (
                 <Photo image={shownCover} ratio="21/9" sizes="(min-width: 1024px) 40vw, 100vw" />

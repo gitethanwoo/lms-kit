@@ -3,6 +3,7 @@
 import * as React from 'react'
 
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 import { ActionMessage } from './action-message'
 import { idle } from './action-state'
@@ -28,9 +29,9 @@ export function ArchiveButton({
   const [state, action, pending] = React.useActionState(archiveLessonAction, idle)
   return (
     <form action={action} className="flex flex-wrap items-center justify-end gap-3">
-      <input type="hidden" name="course" value={courseSlug} />
-      <input type="hidden" name="lesson" value={lessonSlug} />
-      <input type="hidden" name="archived" value={String(archive)} />
+      <Input type="hidden" name="course" value={courseSlug} />
+      <Input type="hidden" name="lesson" value={lessonSlug} />
+      <Input type="hidden" name="archived" value={String(archive)} />
       {state.error && <ActionMessage state={state} />}
       <Button type="submit" variant={variant} size={size} disabled={pending}>
         {pending ? (archive ? 'Archiving…' : 'Restoring…') : children}

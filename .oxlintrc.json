@@ -1,0 +1,139 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "react",
+    "jsx-a11y",
+    "nextjs",
+    "import",
+    "unicorn",
+    "oxc"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "ignorePatterns": [
+    ".next/**",
+    "sandbox/.data/**",
+    "sandbox/.cache/**",
+    "sandbox/transcribe/.venv/**",
+    "src/payload-types.ts",
+    "src/payload-generated-schema.ts",
+    "src/migrations/**",
+    "src/app/(payload)/**"
+  ],
+  "rules": {
+    "react/forbid-elements": [
+      "error",
+      {
+        "forbid": [
+          {
+            "element": "button",
+            "message": "use <Button> from @/components/ui/button"
+          },
+          {
+            "element": "input",
+            "message": "use <Input>, <Checkbox> or <RadioGroup> from @/components/ui"
+          },
+          {
+            "element": "textarea",
+            "message": "use <Textarea> from @/components/ui/textarea"
+          },
+          {
+            "element": "select",
+            "message": "use <Select> from @/components/ui/select"
+          },
+          {
+            "element": "option",
+            "message": "use <SelectItem> from @/components/ui/select"
+          },
+          {
+            "element": "label",
+            "message": "use <Label> or <FieldLabel> from @/components/ui"
+          },
+          {
+            "element": "table",
+            "message": "use <Table> from @/components/ui/table"
+          },
+          {
+            "element": "thead",
+            "message": "use <TableHeader> from @/components/ui/table"
+          },
+          {
+            "element": "tbody",
+            "message": "use <TableBody> from @/components/ui/table"
+          },
+          {
+            "element": "tr",
+            "message": "use <TableRow> from @/components/ui/table"
+          },
+          {
+            "element": "th",
+            "message": "use <TableHead> from @/components/ui/table"
+          },
+          {
+            "element": "td",
+            "message": "use <TableCell> from @/components/ui/table"
+          },
+          {
+            "element": "a",
+            "message": "use next/link <Link>, or <Button render={<Link />}> for a button-styled link"
+          },
+          {
+            "element": "hr",
+            "message": "use <Separator> from @/components/ui/separator"
+          },
+          {
+            "element": "progress",
+            "message": "use <Progress> from @/components/ui/progress"
+          },
+          {
+            "element": "img",
+            "message": "use next/image, or a component in @/components/ui"
+          },
+          {
+            "element": "dialog",
+            "message": "use <Dialog> or <AlertDialog> from @/components/ui"
+          }
+        ]
+      }
+    ],
+    "react/react-in-jsx-scope": "off",
+    "eslint/no-underscore-dangle": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "jsx-a11y/aria-role": [
+      "error",
+      {
+        "ignoreNonDOM": true
+      }
+    ],
+    "jsx-a11y/no-autofocus": [
+      "error",
+      {
+        "ignoreNonDOM": true
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/components/ui/**"
+      ],
+      "rules": {
+        "react/forbid-elements": "off",
+        "jsx-a11y/label-has-associated-control": "off",
+        "jsx-a11y/click-events-have-key-events": "off",
+        "jsx-a11y/no-noninteractive-element-interactions": "off"
+      }
+    },
+    {
+      "files": [
+        "src/components/shell/page.tsx"
+      ],
+      "rules": {
+        "jsx-a11y/heading-has-content": "off"
+      }
+    }
+  ]
+}

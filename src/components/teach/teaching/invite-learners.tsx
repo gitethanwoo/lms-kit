@@ -5,6 +5,7 @@ import * as React from 'react'
 import { Notice } from '@/components/lms/notice'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Textarea } from '@/components/ui/textarea'
 
@@ -42,7 +43,7 @@ export function InviteLearners({ courseSlug, courseTitle }: { courseSlug: string
           </div>
         ) : (
           <form action={formAction} className="flex flex-col gap-3">
-            <input type="hidden" name="courseSlug" value={courseSlug} />
+            <Input type="hidden" name="courseSlug" value={courseSlug} />
             <Field>
               <FieldLabel htmlFor="invite-emails">Email addresses</FieldLabel>
               <Textarea

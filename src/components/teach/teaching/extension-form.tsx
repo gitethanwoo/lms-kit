@@ -9,6 +9,8 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Textarea } from '@/components/ui/textarea'
 
@@ -64,11 +66,11 @@ export function ExtensionForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-6">
-      <input type="hidden" name="courseSlug" value={courseSlug} />
-      <input type="hidden" name="learnerId" value={learnerId} />
-      <input type="hidden" name="assignmentId" value={assignmentId} />
-      <input type="hidden" name="day" value={day} />
-      {notify && <input type="hidden" name="notify" value="on" />}
+      <Input type="hidden" name="courseSlug" value={courseSlug} />
+      <Input type="hidden" name="learnerId" value={learnerId} />
+      <Input type="hidden" name="assignmentId" value={assignmentId} />
+      <Input type="hidden" name="day" value={day} />
+      {notify && <Input type="hidden" name="notify" value="on" />}
 
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">Course deadline</span>
@@ -121,14 +123,14 @@ export function ExtensionForm({
       </Field>
 
       <Field>
-        <label className="flex items-center gap-2 text-sm">
+        <Label className="font-normal">
           <Checkbox
             checked={notify}
             disabled={granted || pending}
             onCheckedChange={(checked) => setNotify(checked === true)}
           />
           Notify {learnerFirstName}
-        </label>
+        </Label>
         <FieldDescription>
           {notify
             ? `${learnerFirstName} gets an email with the new deadline.`

@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Input } from '@/components/ui/input'
 import type { Permission, TeamRole } from '@/lms/types'
 
 import { changeTeamRoleAction, removeTeamMemberAction } from './actions'
@@ -64,9 +65,9 @@ export function TeamAccessForm({
         onSubmit={() => setSavedRole(role)}
         className="flex flex-col gap-8"
       >
-        <input type="hidden" name="courseSlug" value={courseSlug} />
-        <input type="hidden" name="memberId" value={memberId} />
-        <input type="hidden" name="role" value={role} />
+        <Input type="hidden" name="courseSlug" value={courseSlug} />
+        <Input type="hidden" name="memberId" value={memberId} />
+        <Input type="hidden" name="role" value={role} />
         <Field>
           <FieldLabel htmlFor="team-role">Role</FieldLabel>
           <Select

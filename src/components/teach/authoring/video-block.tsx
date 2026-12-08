@@ -7,6 +7,7 @@ import * as React from 'react'
 import { prepareVideoAction } from '@/components/lms/video-actions'
 import { VideoPlayer } from '@/components/lms/video-player'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { formatDuration } from '@/lms/format'
 import type { VideoAsset } from '@/lms/types'
@@ -74,7 +75,7 @@ export function VideoUpload({ courseSlug, onUploaded }: { courseSlug: string; on
               : 'MP4, MOV, WebM or MKV, up to 5 GB. Captions are made for you.'}
           </span>
         </span>
-        <input
+        <Input
           ref={input}
           type="file"
           accept={accept}

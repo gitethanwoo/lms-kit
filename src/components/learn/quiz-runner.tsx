@@ -6,6 +6,7 @@ import { Notice } from '@/components/lms/notice'
 import { Photo } from '@/components/lms/photo'
 import { PageActions } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 import { answerQuestionAction, submitQuizAction } from './actions'
@@ -137,14 +138,14 @@ export function QuizRunner({
             {question.choices.map((choice, choiceIndex) => {
               const id = `${question.id}-${choiceIndex}`
               return (
-                <label
+                <Label
                   key={id}
                   htmlFor={id}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 has-data-checked:border-primary has-data-checked:bg-accent"
+                  className="cursor-pointer gap-3 rounded-lg border px-4 py-3 text-base leading-normal font-normal has-data-checked:border-primary has-data-checked:bg-accent"
                 >
                   <RadioGroupItem id={id} value={String(choiceIndex)} />
                   <span>{choice}</span>
-                </label>
+                </Label>
               )
             })}
           </RadioGroup>

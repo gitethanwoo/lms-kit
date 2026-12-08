@@ -43,7 +43,7 @@ function SelectField({
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <input type="hidden" name={name} value={value} />
+      <Input type="hidden" name={name} value={value} />
       <Select items={items} value={value} onValueChange={(next) => onChange(String(next))}>
         <SelectTrigger id={id} className="h-10 w-full">
           <SelectValue />
@@ -154,9 +154,9 @@ export function AssignmentForm({
 
   return (
     <form action={action} className="flex flex-col gap-6">
-      <input type="hidden" name="course" value={courseSlug} />
-      <input type="hidden" name="assignment" value={assignmentSlug} />
-      <input type="hidden" name="rubric" value={rubric} />
+      <Input type="hidden" name="course" value={courseSlug} />
+      <Input type="hidden" name="assignment" value={assignmentSlug} />
+      <Input type="hidden" name="rubric" value={rubric} />
       <PageHeader
         title={title}
         status={<span className="text-sm text-muted-foreground">{statusText}</span>}

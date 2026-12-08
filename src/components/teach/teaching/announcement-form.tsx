@@ -57,8 +57,8 @@ export function AnnouncementForm({
 
   return (
     <form action={formAction} className="flex max-w-3xl flex-col gap-6">
-      <input type="hidden" name="courseSlug" value={courseSlug} />
-      {announcementId && <input type="hidden" name="announcementId" value={announcementId} />}
+      <Input type="hidden" name="courseSlug" value={courseSlug} />
+      {announcementId && <Input type="hidden" name="announcementId" value={announcementId} />}
       <Field>
         <FieldLabel htmlFor="audience">Audience</FieldLabel>
         <Select

@@ -8,6 +8,7 @@ import { Slider } from '@/components/ui/slider'
 import { formatDuration } from '@/lms/format'
 import type { ImageAsset } from '@/lms/types'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 
 /** The video's caption track, loaded but not drawn: the player shows the cues itself. */
 function hiddenTrack(video: HTMLVideoElement) {
@@ -168,6 +169,9 @@ export function VideoPlayer({
       className={cn('group relative aspect-video overflow-hidden rounded-lg bg-black text-white', className)}
     >
       {src ? (
+        // The caption track is added below when the video has one; without it the
+        // player draws the transcript as captions instead.
+        // oxlint-disable-next-line jsx-a11y/media-has-caption
         <video
           ref={videoRef}
           poster={poster?.src}
@@ -212,14 +216,15 @@ export function VideoPlayer({
       )}
 
       <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/70 to-transparent px-2 pt-8 pb-2 sm:gap-3 sm:px-4 sm:pb-3">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={toggle}
           aria-label={playing ? `Pause ${title}` : `Play ${title}`}
-          className="flex size-8 items-center justify-center rounded-md hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+          className="rounded-md text-white hover:bg-white/15 hover:text-white focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-white dark:hover:bg-white/15"
         >
           {playing ? <PauseIcon className="size-5 fill-current" /> : <PlayIcon className="size-5 fill-current" />}
-        </button>
+        </Button>
         <span className="shrink-0 text-xs tabular-nums sm:text-sm">
           {formatDuration(position)} / {formatDuration(duration)}
         </span>
@@ -233,24 +238,26 @@ export function VideoPlayer({
           className="min-w-0 flex-1 [&_[data-slot=slider-track]]:bg-white/30"
         />
         {hasCaptions && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => setShowCaptions((value) => !value)}
             aria-pressed={showCaptions}
             aria-label="Captions"
-            className="flex size-8 items-center justify-center rounded-md hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none aria-pressed:bg-white/20"
+            className="rounded-md text-white hover:bg-white/15 hover:text-white focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-white dark:hover:bg-white/15 aria-pressed:bg-white/20"
           >
             <CaptionsIcon className="size-5" />
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={() => void rootRef.current?.requestFullscreen?.()}
           aria-label="Full screen"
-          className="hidden size-8 items-center justify-center rounded-md hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none sm:flex"
+          className="rounded-md text-white hover:bg-white/15 hover:text-white focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-white dark:hover:bg-white/15 hidden sm:inline-flex"
         >
           <MaximizeIcon className="size-5" />
-        </button>
+        </Button>
       </div>
     </div>
   )

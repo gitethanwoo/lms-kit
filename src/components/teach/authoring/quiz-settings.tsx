@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Label } from '@/components/ui/label'
 
 const attemptOptions = [1, 2, 3].map((count) => ({
   value: String(count),
@@ -81,14 +82,14 @@ export function QuizSettings({
           </SelectContent>
         </Select>
       </Field>
-      <label className="flex h-10 items-center gap-2 text-sm">
+      <Label className="h-10 font-normal">
         <Checkbox
           checked={showExplanations}
           disabled={disabled}
           onCheckedChange={(checked) => onChange({ showExplanations: checked === true })}
         />
         Show explanations after submission
-      </label>
+      </Label>
     </div>
   )
 }
