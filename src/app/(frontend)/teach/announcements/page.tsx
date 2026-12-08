@@ -1,6 +1,7 @@
 import { CheckCircle2Icon, PencilLineIcon } from 'lucide-react'
 import Link from 'next/link'
 
+import { List } from '@/components/lms/list'
 import { Flash } from '@/components/lms/flash'
 import { StateBadge } from '@/components/lms/status-badge'
 import { Page, PageHeader } from '@/components/shell/page'
@@ -61,7 +62,7 @@ export default async function AnnouncementsPage({ searchParams }: ScreenProps) {
             </EmptyHeader>
           </Empty>
         ) : (
-          <ul className="flex flex-col divide-y border-y">
+          <List>
             {announcements.map((announcement) => {
               const href =
                 announcement.state === 'draft'
@@ -70,7 +71,7 @@ export default async function AnnouncementsPage({ searchParams }: ScreenProps) {
               return (
                 <li
                   key={announcement.id}
-                  className="flex flex-col gap-1.5 py-5 sm:flex-row sm:items-start sm:gap-6"
+                  className="flex flex-col gap-1.5 px-4 py-4 sm:flex-row sm:items-start sm:gap-6"
                 >
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <h2 className="font-semibold">
@@ -99,7 +100,7 @@ export default async function AnnouncementsPage({ searchParams }: ScreenProps) {
                 </li>
               )
             })}
-          </ul>
+          </List>
         )}
       </Page>
     </>

@@ -1,6 +1,7 @@
 import { ArrowUpRightIcon } from 'lucide-react'
 import Link from 'next/link'
 
+import { List } from '@/components/lms/list'
 import { StateBadge } from '@/components/lms/status-badge'
 import { FolioMark } from '@/components/shell/folio-mark'
 import { Page, PageHeader, Section } from '@/components/shell/page'
@@ -45,7 +46,7 @@ export default function ScreensPage() {
           )}
           {journeys.map(({ journey, description }) => (
             <Section key={journey} title={journey} description={description}>
-              <ul className="flex flex-col divide-y rounded-lg border">
+              <List>
                 {screens
                   .filter((screen) => screen.journey === journey)
                   .map((screen) => (
@@ -77,7 +78,7 @@ export default function ScreensPage() {
                       </Link>
                     </li>
                   ))}
-              </ul>
+              </List>
             </Section>
           ))}
         </Page>

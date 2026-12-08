@@ -2,6 +2,7 @@ import { AwardIcon, CheckIcon, CircleIcon, LockIcon, PlayIcon } from 'lucide-rea
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { List } from '@/components/lms/list'
 import { currentItem, instructorOf, itemHref, itemProgress } from '@/components/learn/course-data'
 import { DownloadButton } from '@/components/learn/download-button'
 import { FileRow } from '@/components/lms/file-row'
@@ -342,7 +343,7 @@ async function CourseComplete({
       </article>
 
       <Section title="Revisit course materials">
-        <ul className="flex flex-col divide-y rounded-lg border">
+        <List>
           {videoLessons.map((item) => (
             <li key={item.slug} className="flex items-center gap-3 px-4 py-2.5">
               <ItemIcon kind="lesson" format="video" className="size-4 text-muted-foreground" />
@@ -365,7 +366,7 @@ async function CourseComplete({
               />
             </li>
           ))}
-        </ul>
+        </List>
       </Section>
     </Page>
   )

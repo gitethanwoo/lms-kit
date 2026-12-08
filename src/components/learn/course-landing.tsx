@@ -1,5 +1,6 @@
 import { BookOpenIcon, LayersIcon, UserRoundIcon } from 'lucide-react'
 
+import { List } from '@/components/lms/list'
 import { ItemIcon } from '@/components/lms/item-icon'
 import { Section } from '@/components/shell/page'
 import { cn } from '@/lib/utils'
@@ -115,7 +116,7 @@ export function CourseLanding({
                   {module.title}
                 </h3>
                 {module.items.length > 0 ? (
-                  <ul className="divide-y rounded-lg border">
+                  <List>
                     {module.items.map((item) => (
                       <li key={item.id} className="flex items-center gap-3 px-4 py-3 text-sm">
                         <ItemIcon
@@ -133,7 +134,7 @@ export function CourseLanding({
                         </span>
                       </li>
                     ))}
-                  </ul>
+                  </List>
                 ) : (
                   <p className="text-sm text-muted-foreground">Coming soon</p>
                 )}

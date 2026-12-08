@@ -1,6 +1,7 @@
 import { ClipboardListIcon } from 'lucide-react'
 import Link from 'next/link'
 
+import { List } from '@/components/lms/list'
 import { currentItem, itemHref } from '@/components/learn/course-data'
 import { Photo } from '@/components/lms/photo'
 import { SubmissionStatusBadge } from '@/components/lms/status-badge'
@@ -150,7 +151,7 @@ export default async function MyLearningPage() {
           {comingUp.length === 0 ? (
             <p className="text-muted-foreground">Nothing due.</p>
           ) : (
-            <ul className="flex flex-col divide-y rounded-lg border">
+            <List>
               {comingUp.map(({ course, assignment, submission }) => (
                 <li
                   key={assignment.slug}
@@ -178,7 +179,7 @@ export default async function MyLearningPage() {
                   )}
                 </li>
               ))}
-            </ul>
+            </List>
           )}
         </Section>
       </Page>

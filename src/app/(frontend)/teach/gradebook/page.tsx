@@ -1,6 +1,7 @@
 import { UsersIcon } from 'lucide-react'
 import Link from 'next/link'
 
+import { List } from '@/components/lms/list'
 import { PersonName } from '@/components/lms/person-avatar'
 import { RouteSheet } from '@/components/lms/route-sheet'
 import { Page, PageHeader } from '@/components/shell/page'
@@ -301,13 +302,13 @@ async function HistoryList({
     const result = await quizResult(column.item, learner.id)
     if (!result) return <p className="text-sm text-muted-foreground">No attempts yet.</p>
     return (
-      <ol className="flex flex-col divide-y border-y">
+      <List as="ol">
         {result.attempts.map((attempt) => {
           const correct = column.item.questions.filter(
             (question, index) => attempt.answers[index] === question.correct,
           ).length
           return (
-            <li key={attempt.number} className="flex flex-col gap-0.5 py-3 text-sm">
+            <li key={attempt.number} className="flex flex-col gap-0.5 px-4 py-3 text-sm">
               <span className="text-muted-foreground tabular-nums">
                 {formatDateTime(attempt.submittedAt!)}
               </span>
@@ -318,7 +319,7 @@ async function HistoryList({
             </li>
           )
         })}
-      </ol>
+      </List>
     )
   }
 
@@ -333,11 +334,11 @@ async function HistoryList({
             ` Deadline extended to ${formatDateTime(submission.extendedTo)}.`}
         </p>
       ) : (
-        <ol className="flex flex-col divide-y border-y">
+        <List as="ol">
           {events.map((event, index) => (
             <li
               key={`${event.at}-${index}`}
-              className="grid grid-cols-[5rem_1fr] gap-x-3 py-3 text-sm"
+              className="grid grid-cols-[5rem_1fr] gap-x-3 px-4 py-3 text-sm"
             >
               <span className="text-muted-foreground tabular-nums">{formatTime(event.at)}</span>
               <span className="font-medium">{event.label}</span>
@@ -345,7 +346,7 @@ async function HistoryList({
               <span className="text-muted-foreground">{event.detail}</span>
             </li>
           ))}
-        </ol>
+        </List>
       )}
       {submission.attempts.length > 0 ? (
         <Link

@@ -1,6 +1,7 @@
 import { MessageSquareTextIcon } from 'lucide-react'
 import Link from 'next/link'
 
+import { List } from '@/components/lms/list'
 import { itemHref, nameOf } from '@/components/learn/course-data'
 import { StateBadge } from '@/components/lms/status-badge'
 import { Page, PageHeader } from '@/components/shell/page'
@@ -70,14 +71,14 @@ export default async function FeedbackPage() {
             </EmptyHeader>
           </Empty>
         ) : (
-          <ul className="flex flex-col divide-y border-y">
+          <List>
             {entries.map(({ course, assignment, attempt, review, reviewer, total }) => {
               const href = itemHref(course.slug, { kind: 'assignment', slug: assignment.slug })
               const graded = review.outcome === 'graded'
               return (
                 <li
                   key={`${assignment.slug}-${attempt.number}`}
-                  className="flex flex-col gap-2 py-5"
+                  className="flex flex-col gap-2 px-4 py-4"
                 >
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <Link href={href} className="font-medium hover:underline">
@@ -99,7 +100,7 @@ export default async function FeedbackPage() {
                 </li>
               )
             })}
-          </ul>
+          </List>
         )}
       </Page>
     </>
