@@ -89,14 +89,23 @@ export function SignInForm({ returnTo }: { returnTo: string }) {
       </Field>
       <Field
         action={
-          <Link className="text-muted-foreground text-xs underline-offset-4 hover:underline" href="/forgot-password">
+          <Link
+            className="text-muted-foreground text-xs underline-offset-4 hover:underline"
+            href="/forgot-password"
+          >
             Forgot password?
           </Link>
         }
         label="Password"
         name="password"
       >
-        <Input autoComplete="current-password" id="password" name="password" required type="password" />
+        <Input
+          autoComplete="current-password"
+          id="password"
+          name="password"
+          required
+          type="password"
+        />
       </Field>
       <Button disabled={pending} size="lg" type="submit">
         {pending ? 'Signing in…' : 'Sign in'}
@@ -121,7 +130,9 @@ export function SignUpForm({ returnTo }: { returnTo: string }) {
   })
 
   if (checkEmail) {
-    return <Notice>Check your email for a link to confirm your address, then you&apos;re in.</Notice>
+    return (
+      <Notice>Check your email for a link to confirm your address, then you&apos;re in.</Notice>
+    )
   }
 
   return (
@@ -134,7 +145,14 @@ export function SignUpForm({ returnTo }: { returnTo: string }) {
         <Input autoComplete="email" id="email" name="email" required type="email" />
       </Field>
       <Field label="Password" name="password">
-        <Input autoComplete="new-password" id="password" minLength={8} name="password" required type="password" />
+        <Input
+          autoComplete="new-password"
+          id="password"
+          minLength={8}
+          name="password"
+          required
+          type="password"
+        />
       </Field>
       <Button disabled={pending} size="lg" type="submit">
         {pending ? 'Creating account…' : 'Create account'}
@@ -194,7 +212,14 @@ export function ResetPasswordForm({ token }: { token: string }) {
     <form className="grid gap-4" onSubmit={onSubmit}>
       <FormError message={error} />
       <Field label="New password" name="password">
-        <Input autoComplete="new-password" id="password" minLength={8} name="password" required type="password" />
+        <Input
+          autoComplete="new-password"
+          id="password"
+          minLength={8}
+          name="password"
+          required
+          type="password"
+        />
       </Field>
       <Button disabled={pending} size="lg" type="submit">
         {pending ? 'Saving…' : 'Set password'}

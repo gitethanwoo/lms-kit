@@ -142,13 +142,13 @@ export default async function ReviewLessonPage({ params }: ScreenProps<Params>) 
           </Empty>
         ) : firstPublish ? (
           <p className="text-muted-foreground">
-            {lesson.title} hasn’t been published. Publishing makes it available to enrolled
-            learners as soon as it’s in the published course outline.
+            {lesson.title} hasn’t been published. Publishing makes it available to enrolled learners
+            as soon as it’s in the published course outline.
           </p>
         ) : changes.length === 0 ? (
           <p className="text-muted-foreground">
-            The content is the same as the published lesson. The draft changes other settings,
-            such as access rules.
+            The content is the same as the published lesson. The draft changes other settings, such
+            as access rules.
           </p>
         ) : (
           <div className="flex flex-col gap-8">

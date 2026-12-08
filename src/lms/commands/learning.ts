@@ -107,8 +107,7 @@ export async function enroll(viewer: Viewer, courseSlug: string) {
   })
   const own = docs.find((doc) => refId(doc.learner) === String(viewer.user.id))
   if (own?.status === 'enrolled') return { invited: false }
-  const invitation =
-    own ?? docs.find((doc) => doc.status === 'invited' && !refId(doc.learner))
+  const invitation = own ?? docs.find((doc) => doc.status === 'invited' && !refId(doc.learner))
 
   const first = learnerItems(course)[0]
   const current = { item: first ? itemRef(first.kind, first.id) : null, positionSeconds: null }
@@ -141,8 +140,12 @@ export async function enroll(viewer: Viewer, courseSlug: string) {
   return { invited: false }
 }
 
-const completeItem = (viewer: Viewer, course: Course, enrollment: EnrollmentDoc, item: PlacedItem) =>
-  recordCompletion(viewer, course, enrollment, item, { moveOn: true })
+const completeItem = (
+  viewer: Viewer,
+  course: Course,
+  enrollment: EnrollmentDoc,
+  item: PlacedItem,
+) => recordCompletion(viewer, course, enrollment, item, { moveOn: true })
 
 // Lessons
 
@@ -227,8 +230,7 @@ export async function answerQuestion(
     throw new Invalid('That question isn’t in this quiz.')
   }
   const valid =
-    choice === null ||
-    (Number.isInteger(choice) && choice >= 0 && choice < asked.choices.length)
+    choice === null || (Number.isInteger(choice) && choice >= 0 && choice < asked.choices.length)
   if (!valid) {
     throw new Invalid('That answer isn’t one of the choices.')
   }

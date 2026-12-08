@@ -2,12 +2,7 @@ import type { Block, CollectionConfig } from 'payload'
 
 import { isStaff } from '@/access/lms'
 
-import {
-  changeNoteField,
-  courseField,
-  courseSlugField,
-  perCourseSlugIndex,
-} from './fields'
+import { changeNoteField, courseField, courseSlugField, perCourseSlugIndex } from './fields'
 
 const TextBlock: Block = {
   slug: 'text',
@@ -99,7 +94,9 @@ export const Lessons: CollectionConfig = {
       name: 'transcript',
       type: 'array',
       labels: { singular: 'Paragraph', plural: 'Transcript' },
-      admin: { description: 'Shown under the video. Filled from the video’s captions when left empty.' },
+      admin: {
+        description: 'Shown under the video. Filled from the video’s captions when left empty.',
+      },
       fields: [{ name: 'text', type: 'textarea', required: true }],
     },
     {
@@ -107,7 +104,8 @@ export const Lessons: CollectionConfig = {
       type: 'checkbox',
       defaultValue: false,
       admin: {
-        description: 'Archived lessons leave the course. Learners who follow an old link are told why.',
+        description:
+          'Archived lessons leave the course. Learners who follow an old link are told why.',
         position: 'sidebar',
       },
     },

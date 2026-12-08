@@ -6,7 +6,14 @@ import * as React from 'react'
 
 import { StateBadge } from '@/components/lms/status-badge'
 import { Button } from '@/components/ui/button'
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
@@ -101,7 +108,13 @@ export function QuizQuestionEditor({
             <div className="relative aspect-[3/2] w-36 overflow-hidden rounded-md bg-muted">
               {preview ? (
                 // A local file the person just chose: no optimizer involved.
-                <Image src={preview} alt="New question image" fill unoptimized className="object-cover" />
+                <Image
+                  src={preview}
+                  alt="New question image"
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
               ) : (
                 question.image && (
                   <Image
@@ -152,7 +165,10 @@ export function QuizQuestionEditor({
               key={index}
               className="flex items-center gap-3 rounded-lg border px-3 py-1.5 has-data-checked:border-primary"
             >
-              <RadioGroupItem value={String(index)} aria-label={`Mark choice ${index + 1} correct`} />
+              <RadioGroupItem
+                value={String(index)}
+                aria-label={`Mark choice ${index + 1} correct`}
+              />
               <Input
                 aria-label={`Choice ${index + 1}`}
                 value={choice}

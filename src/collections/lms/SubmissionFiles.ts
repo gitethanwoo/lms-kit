@@ -36,7 +36,9 @@ const readSubmissionFiles: Access = async ({ req }) => {
     select: { attempts: { file: true } },
     where: { assignment: { in: assignments.docs.map((doc) => doc.id) } },
   })
-  const files = submissions.docs.flatMap((doc) => (doc.attempts ?? []).map((attempt) => attempt.file))
+  const files = submissions.docs.flatMap((doc) =>
+    (doc.attempts ?? []).map((attempt) => attempt.file),
+  )
   return files.length ? { or: [own, { id: { in: files } }] } : own
 }
 

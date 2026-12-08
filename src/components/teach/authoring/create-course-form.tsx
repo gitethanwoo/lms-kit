@@ -51,7 +51,11 @@ export function CreateCourseForm({ courses }: { courses: { slug: string; title: 
             onValueChange={(value) => setStart(String(value))}
             className="grid gap-3 sm:grid-cols-2"
           >
-            <ChoiceCard value="blank" title="Blank outline" description="Start with one empty module." />
+            <ChoiceCard
+              value="blank"
+              title="Blank outline"
+              description="Start with one empty module."
+            />
             <ChoiceCard
               value="duplicate"
               title="Duplicate a course"
@@ -93,7 +97,11 @@ export function CreateCourseForm({ courses }: { courses: { slug: string; title: 
           Cancel
         </Link>
         <Button type="submit" size="lg" disabled={pending}>
-          {pending ? (start === 'duplicate' ? 'Copying course…' : 'Creating course…') : 'Create course'}
+          {pending
+            ? start === 'duplicate'
+              ? 'Copying course…'
+              : 'Creating course…'
+            : 'Create course'}
         </Button>
       </PageActions>
     </form>

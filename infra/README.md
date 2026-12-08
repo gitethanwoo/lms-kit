@@ -10,17 +10,17 @@ scripts/deploy.sh               rolls a new image out to ECS (used by CI)
 
 ## What gets created
 
-| File | Resources |
-| --- | --- |
-| `network.tf` | VPC across two zones, public and private subnets, NAT gateway(s), free S3 gateway endpoint, security groups |
-| `database.tf` | Aurora Serverless v2 PostgreSQL. Staging pauses when idle; production keeps a minimum of 0.5 ACU |
-| `storage.tf` | Private S3 buckets for uploads and converted video. The uploads bucket accepts direct browser uploads from the app |
-| `video.tf` | MediaConvert queue and role; EventBridge rules that send MediaConvert and Transcribe job results to an SQS queue |
-| `edge.tf` | One CloudFront distribution: the app through a VPC origin to an internal load balancer, and `/video/*` from S3 behind signed cookies. Optional custom domain with ACM and Route 53 |
-| `app.tf` | ECR, ECS cluster, and two Fargate (ARM64) services from one image: `web` behind the load balancer, and a single `worker` that applies migrations and runs Payload's job queue |
-| `secrets.tf` | Generated secrets: database URL, Payload secret, Better Auth secret, CloudFront signing key |
-| `email.tf` | SES domain identity with DKIM, when a domain is configured |
-| `ci.tf` | A GitHub Actions role (OIDC, no stored keys) that can push images and roll the services, and nothing else |
+| File          | Resources                                                                                                                                                                          |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `network.tf`  | VPC across two zones, public and private subnets, NAT gateway(s), free S3 gateway endpoint, security groups                                                                        |
+| `database.tf` | Aurora Serverless v2 PostgreSQL. Staging pauses when idle; production keeps a minimum of 0.5 ACU                                                                                   |
+| `storage.tf`  | Private S3 buckets for uploads and converted video. The uploads bucket accepts direct browser uploads from the app                                                                 |
+| `video.tf`    | MediaConvert queue and role; EventBridge rules that send MediaConvert and Transcribe job results to an SQS queue                                                                   |
+| `edge.tf`     | One CloudFront distribution: the app through a VPC origin to an internal load balancer, and `/video/*` from S3 behind signed cookies. Optional custom domain with ACM and Route 53 |
+| `app.tf`      | ECR, ECS cluster, and two Fargate (ARM64) services from one image: `web` behind the load balancer, and a single `worker` that applies migrations and runs Payload's job queue      |
+| `secrets.tf`  | Generated secrets: database URL, Payload secret, Better Auth secret, CloudFront signing key                                                                                        |
+| `email.tf`    | SES domain identity with DKIM, when a domain is configured                                                                                                                         |
+| `ci.tf`       | A GitHub Actions role (OIDC, no stored keys) that can push images and roll the services, and nothing else                                                                          |
 
 The app and its video share one CloudFront host, so video signed cookies work on the default `*.cloudfront.net` domain as well as a custom one.
 
@@ -53,13 +53,13 @@ You need OpenTofu 1.10+ (or Terraform 1.10+), the AWS CLI signed in to the targe
 
 4. **Deploy the app.** Set these GitHub repository variables from the outputs, then run the Deploy workflow (it also runs on every push to `main`):
 
-   | Variable | Value |
-   | --- | --- |
-   | `AWS_DEPLOY_ROLE_ARN` | `github_deploy_role_arn` |
-   | `AWS_REGION` | the region |
-   | `ECR_REPOSITORY_URL` | `ecr_repository_url` |
-   | `ECS_CLUSTER` | `ecs_cluster_name` |
-   | `ECS_TASK_FAMILY_PREFIX` | `lms-kit-staging` |
+   | Variable                 | Value                    |
+   | ------------------------ | ------------------------ |
+   | `AWS_DEPLOY_ROLE_ARN`    | `github_deploy_role_arn` |
+   | `AWS_REGION`             | the region               |
+   | `ECR_REPOSITORY_URL`     | `ecr_repository_url`     |
+   | `ECS_CLUSTER`            | `ecs_cluster_name`       |
+   | `ECS_TASK_FAMILY_PREFIX` | `lms-kit-staging`        |
 
    The deploy updates the worker first, which applies database migrations on startup, then the web service.
 

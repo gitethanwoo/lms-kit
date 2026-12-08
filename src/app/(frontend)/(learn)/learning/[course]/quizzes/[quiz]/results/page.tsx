@@ -135,8 +135,8 @@ export default async function QuizResultsPage({
             inProgress
               ? 'You have a retake in progress.'
               : remaining > 0
-              ? `${remaining === 1 ? 'One' : remaining} optional attempt${remaining === 1 ? '' : 's'} ${remaining === 1 ? 'remains' : 'remain'}.`
-              : 'No attempts remain.'
+                ? `${remaining === 1 ? 'One' : remaining} optional attempt${remaining === 1 ? '' : 's'} ${remaining === 1 ? 'remains' : 'remain'}.`
+                : 'No attempts remain.'
           }
         >
           {(remaining > 0 || inProgress) && (

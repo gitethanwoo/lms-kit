@@ -1,12 +1,12 @@
-import * as React from "react"
+import * as React from 'react'
 import {
   SliderControl,
   SliderIndicator,
   Slider as SliderRoot,
   SliderThumb,
   SliderTrack,
-} from "@ui-sdk/react/slider"
-import { cn } from "cn"
+} from '@ui-sdk/react/slider'
+import { cn } from 'cn'
 
 function Slider({
   className,
@@ -24,7 +24,7 @@ function Slider({
 
   return (
     <SliderRoot
-      className={cn("data-horizontal:w-full data-vertical:h-full", className)}
+      className={cn('data-horizontal:w-full data-vertical:h-full', className)}
       defaultValue={defaultValue}
       value={value}
       min={min}

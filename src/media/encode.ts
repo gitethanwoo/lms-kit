@@ -40,7 +40,11 @@ function hlsOutput(rendition: (typeof renditions)[number]): Output {
         AudioSourceName: 'Audio Selector 1',
         CodecSettings: {
           Codec: 'AAC',
-          AacSettings: { Bitrate: rendition.audioBitrate, CodingMode: 'CODING_MODE_2_0', SampleRate: 48_000 },
+          AacSettings: {
+            Bitrate: rendition.audioBitrate,
+            CodingMode: 'CODING_MODE_2_0',
+            SampleRate: 48_000,
+          },
         },
       },
     ],
@@ -96,7 +100,12 @@ async function encodeWithMediaConvert(videoId: string, originalKey: string) {
                   CodecSettings: {
                     Codec: 'FRAME_CAPTURE',
                     // The first frame. Instructors can choose their own poster instead.
-                    FrameCaptureSettings: { FramerateNumerator: 1, FramerateDenominator: 1, MaxCaptures: 1, Quality: 80 },
+                    FrameCaptureSettings: {
+                      FramerateNumerator: 1,
+                      FramerateDenominator: 1,
+                      MaxCaptures: 1,
+                      Quality: 80,
+                    },
                   },
                 },
               },

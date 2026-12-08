@@ -131,7 +131,12 @@ async function imageFile(name: string) {
 async function upsertMedia(payload: Payload, file: string, alt: string): Promise<Media> {
   const existing = await findOne(payload, 'media', { filename: { equals: file } })
   if (existing) return existing as Media
-  return payload.create({ collection: 'media', data: { alt }, file: await imageFile(file), ...trusted })
+  return payload.create({
+    collection: 'media',
+    data: { alt },
+    file: await imageFile(file),
+    ...trusted,
+  })
 }
 
 async function upsertSubmissionFile(
@@ -177,12 +182,21 @@ async function upsertPeople(payload: Payload): Promise<Record<DemoPerson, User>>
   const context = await auth.$context
   const users = {} as Record<DemoPerson, User>
 
-  for (const [key, person] of Object.entries(demoPeople) as [DemoPerson, (typeof demoPeople)[DemoPerson]][]) {
+  for (const [key, person] of Object.entries(demoPeople) as [
+    DemoPerson,
+    (typeof demoPeople)[DemoPerson],
+  ][]) {
     // The sign-in account, in Better Auth.
     const found = await context.internalAdapter.findUserByEmail(person.email)
     if (found) {
-      await context.internalAdapter.updatePassword(found.user.id, await context.password.hash(password))
-      await context.internalAdapter.updateUser(found.user.id, { emailVerified: true, name: person.name })
+      await context.internalAdapter.updatePassword(
+        found.user.id,
+        await context.password.hash(password),
+      )
+      await context.internalAdapter.updateUser(found.user.id, {
+        emailVerified: true,
+        name: person.name,
+      })
     } else {
       await auth.api.signUpEmail({ body: { email: person.email, name: person.name, password } })
       await context.internalAdapter.updateUserByEmail(person.email, { emailVerified: true })
@@ -228,7 +242,13 @@ async function removeDemoCourses(payload: Payload, users: Record<DemoPerson, Use
         limit: 0,
         ...trusted,
       })
-      const quizzes = await payload.find({ collection: 'quizzes', where: inCourse, depth: 0, limit: 0, ...trusted })
+      const quizzes = await payload.find({
+        collection: 'quizzes',
+        where: inCourse,
+        depth: 0,
+        limit: 0,
+        ...trusted,
+      })
       if (assignments.docs.length) {
         await payload.delete({
           collection: 'submissions',
@@ -291,9 +311,17 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
   await removeDemoCourses(payload, users)
 
   const media = {
-    courseCover: await upsertMedia(payload, 'course-cover.jpg', 'Sunlit ochre stairway with a sharp triangular shadow'),
+    courseCover: await upsertMedia(
+      payload,
+      'course-cover.jpg',
+      'Sunlit ochre stairway with a sharp triangular shadow',
+    ),
     lessonStill: await upsertMedia(payload, 'lesson-still.jpg', 'Ochre stairway in afternoon sun'),
-    quizPhotograph: await upsertMedia(payload, 'quiz-photograph.jpg', 'Hard sunlight casting a crisp shadow on an ochre wall'),
+    quizPhotograph: await upsertMedia(
+      payload,
+      'quiz-photograph.jpg',
+      'Hard sunlight casting a crisp shadow on an ochre wall',
+    ),
   }
   const journal = await upsertDocument(
     payload,
@@ -365,12 +393,20 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
     ...trusted,
   })
   if (mediaConfig().encoder === 'ffmpeg') {
-    await processDemoFootage(payload, lessonVideo.id, demoNarration, path.join(dirname, 'assets')).catch((error) =>
+    await processDemoFootage(
+      payload,
+      lessonVideo.id,
+      demoNarration,
+      path.join(dirname, 'assets'),
+    ).catch((error) =>
       console.warn(`The demo video wasn't encoded, so the lesson shows its still: ${error}`),
     )
   }
   const video = { blockType: 'video' as const, video: lessonVideo.id }
-  const fileBlock = (document: { id: number }) => ({ blockType: 'file' as const, document: document.id })
+  const fileBlock = (document: { id: number }) => ({
+    blockType: 'file' as const,
+    document: document.id,
+  })
 
   const gettingStarted = await payload.create({
     collection: 'lessons',
@@ -381,7 +417,9 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
       intro: 'Meet Nora and prepare your camera.',
       format: 'reading',
       blocks: [
-        text('This course asks you to slow down and look. Any camera works, including the one on your phone.'),
+        text(
+          'This course asks you to slow down and look. Any camera works, including the one on your phone.',
+        ),
         text('Before the next lesson, find a wall near you that gets direct sun in the afternoon.'),
       ],
       release: { rule: 'immediately' },
@@ -391,7 +429,10 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
     user: nora,
     ...trusted,
   })
-  await stamp(payload, 'lessons', gettingStarted.id, at('2026-11-30T09:00'), { main: true, created: true })
+  await stamp(payload, 'lessons', gettingStarted.id, at('2026-11-30T09:00'), {
+    main: true,
+    created: true,
+  })
 
   // Finding light has the longest history: two early drafts, the published
   // version, Nora's worksheet swap, then Jules rewording the opening on top.
@@ -412,7 +453,10 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
     user: nora,
     ...trusted,
   })
-  await stamp(payload, 'lessons', findingLight.id, at('2026-11-20T09:15'), { main: true, created: true })
+  await stamp(payload, 'lessons', findingLight.id, at('2026-11-20T09:15'), {
+    main: true,
+    created: true,
+  })
   await payload.update({
     collection: 'lessons',
     id: findingLight.id,
@@ -443,7 +487,11 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
     collection: 'lessons',
     id: findingLight.id,
     data: {
-      blocks: [text('Trace the boundary between the lit wall and the steps.'), video, fileBlock(journalV2)],
+      blocks: [
+        text('Trace the boundary between the lit wall and the steps.'),
+        video,
+        fileBlock(journalV2),
+      ],
       changeNote: 'Reworded the opening',
     },
     draft: true,
@@ -477,13 +525,21 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
           label: 'Hard light',
           prompt: 'What suggests a hard light source?',
           image: media.quizPhotograph.id,
-          choices: [{ text: 'A sharply defined shadow', correct: true }, { text: 'Even brightness' }, { text: 'Soft transitions' }],
+          choices: [
+            { text: 'A sharply defined shadow', correct: true },
+            { text: 'Even brightness' },
+            { text: 'Soft transitions' },
+          ],
           explanation: 'Hard light creates a sharply defined shadow edge.',
         },
         {
           label: 'Soft light',
           prompt: 'Which scene has the softest light?',
-          choices: [{ text: 'An overcast street', correct: true }, { text: 'Noon sun on a wall' }, { text: 'A bare bulb at night' }],
+          choices: [
+            { text: 'An overcast street', correct: true },
+            { text: 'Noon sun on a wall' },
+            { text: 'A bare bulb at night' },
+          ],
           explanation: 'Cloud cover spreads the light and softens shadow edges.',
         },
       ],
@@ -492,7 +548,10 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
     user: nora,
     ...trusted,
   })
-  await stamp(payload, 'quizzes', readingLight.id, at('2026-12-01T10:03'), { main: true, created: true })
+  await stamp(payload, 'quizzes', readingLight.id, at('2026-12-01T10:03'), {
+    main: true,
+    created: true,
+  })
 
   const workingWithShadow = await payload.create({
     collection: 'lessons',
@@ -513,7 +572,10 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
     user: nora,
     ...trusted,
   })
-  await stamp(payload, 'lessons', workingWithShadow.id, at('2026-12-01T10:03'), { main: true, created: true })
+  await stamp(payload, 'lessons', workingWithShadow.id, at('2026-12-01T10:03'), {
+    main: true,
+    created: true,
+  })
 
   const lightStudyBase = {
     title: 'Light study',
@@ -535,7 +597,10 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
     user: nora,
     ...trusted,
   })
-  await stamp(payload, 'assignments', lightStudy.id, at('2026-12-01T10:03'), { main: true, created: true })
+  await stamp(payload, 'assignments', lightStudy.id, at('2026-12-01T10:03'), {
+    main: true,
+    created: true,
+  })
   await payload.update({
     collection: 'assignments',
     id: lightStudy.id,
@@ -561,10 +626,16 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
     user: nora,
     ...trusted,
   })
-  await stamp(payload, 'lessons', framingAScene.id, at('2026-12-08T11:30'), { main: true, created: true })
+  await stamp(payload, 'lessons', framingAScene.id, at('2026-12-08T11:30'), {
+    main: true,
+    created: true,
+  })
 
   // The outline: published with module 01, then a second module added in a draft.
-  const item = (relationTo: 'lessons' | 'quizzes' | 'assignments', value: number) => ({ relationTo, value })
+  const item = (relationTo: 'lessons' | 'quizzes' | 'assignments', value: number) => ({
+    relationTo,
+    value,
+  })
   const learningToSee = {
     title: 'Learning to see',
     items: [
@@ -587,7 +658,10 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
     collection: 'courses',
     id: course.id,
     data: {
-      modules: [learningToSee, { title: 'Composition', items: [item('lessons', framingAScene.id)] }],
+      modules: [
+        learningToSee,
+        { title: 'Composition', items: [item('lessons', framingAScene.id)] },
+      ],
     },
     draft: true,
     user: nora,
@@ -610,7 +684,10 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
     user: nora,
     ...trusted,
   })
-  await stamp(payload, 'courses', everyday.id, at('2026-12-06T15:20'), { main: true, created: true })
+  await stamp(payload, 'courses', everyday.id, at('2026-12-06T15:20'), {
+    main: true,
+    created: true,
+  })
   await payload.create({
     collection: 'course-team',
     data: { course: everyday.id, member: nora.id, role: 'instructor' },
@@ -694,7 +771,10 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
     user: nora,
     ...trusted,
   })
-  await stamp(payload, 'announcements', welcome.id, at('2026-12-01T09:00'), { main: true, created: true })
+  await stamp(payload, 'announcements', welcome.id, at('2026-12-01T09:00'), {
+    main: true,
+    created: true,
+  })
   const lightStudyOpen = await payload.create({
     collection: 'announcements',
     data: {
@@ -708,7 +788,10 @@ export async function seedDemo(payload: Payload, moment: Moment = defaultMoment)
     user: nora,
     ...trusted,
   })
-  await stamp(payload, 'announcements', lightStudyOpen.id, at('2026-12-07T15:10'), { main: true, created: true })
+  await stamp(payload, 'announcements', lightStudyOpen.id, at('2026-12-07T15:10'), {
+    main: true,
+    created: true,
+  })
 
   await applyMoment(payload, moment)
 }
@@ -736,7 +819,10 @@ async function setProgress(
     id: enrollment.id,
     data: {
       completed: progress.completed,
-      current: { item: progress.current?.item ?? null, positionSeconds: progress.current?.positionSeconds ?? null },
+      current: {
+        item: progress.current?.item ?? null,
+        positionSeconds: progress.current?.positionSeconds ?? null,
+      },
       completedAt: progress.completedAt ?? null,
     },
     ...trusted,
@@ -787,11 +873,22 @@ export async function applyMoment(payload: Payload, moment: Moment) {
   const done = (...refs: ItemRef[]) => refs
 
   // Progress
-  const throughShadow = done(items.gettingStarted, items.findingLight, items.readingLight, items.workingWithShadow)
+  const throughShadow = done(
+    items.gettingStarted,
+    items.findingLight,
+    items.readingLight,
+    items.workingWithShadow,
+  )
   const progress = {
     enrolled: { completed: [], current: { item: items.gettingStarted } },
-    watching: { completed: done(items.gettingStarted), current: { item: items.findingLight, positionSeconds: 102 } },
-    quiz: { completed: done(items.gettingStarted, items.findingLight), current: { item: items.readingLight } },
+    watching: {
+      completed: done(items.gettingStarted),
+      current: { item: items.findingLight, positionSeconds: 102 },
+    },
+    quiz: {
+      completed: done(items.gettingStarted, items.findingLight),
+      current: { item: items.readingLight },
+    },
     'quiz-done': {
       completed: done(items.gettingStarted, items.findingLight, items.readingLight),
       current: { item: items.workingWithShadow },
@@ -801,7 +898,10 @@ export async function applyMoment(payload: Payload, moment: Moment) {
     'revision-requested': { completed: throughShadow, current: { item: items.lightStudy } },
     resubmitted: { completed: throughShadow, current: { item: items.lightStudy } },
     graded: { completed: [...throughShadow, items.lightStudy], completedAt: work.gradedAt },
-    'lesson-archived': { completed: [...throughShadow, items.lightStudy], completedAt: work.gradedAt },
+    'lesson-archived': {
+      completed: [...throughShadow, items.lightStudy],
+      completedAt: work.gradedAt,
+    },
   } satisfies Record<Moment, Parameters<typeof setProgress>[2]>
   await setProgress(ctx, maya, progress[moment])
 

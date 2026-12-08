@@ -1,6 +1,12 @@
 'use client'
 
-import { ChevronDownIcon, LayoutGridIcon, LogOutIcon, RepeatIcon, UserRoundIcon } from 'lucide-react'
+import {
+  ChevronDownIcon,
+  LayoutGridIcon,
+  LogOutIcon,
+  RepeatIcon,
+  UserRoundIcon,
+} from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import * as React from 'react'
@@ -51,7 +57,9 @@ export function Topbar({ crumbs }: { crumbs: Crumb[] }) {
                   {last || !crumb.href ? (
                     <BreadcrumbPage className="truncate">{crumb.label}</BreadcrumbPage>
                   ) : (
-                    <BreadcrumbLink render={<Link href={crumb.href} />}>{crumb.label}</BreadcrumbLink>
+                    <BreadcrumbLink render={<Link href={crumb.href} />}>
+                      {crumb.label}
+                    </BreadcrumbLink>
                   )}
                 </BreadcrumbItem>
                 {!last && <BreadcrumbSeparator className="hidden sm:inline-flex" />}

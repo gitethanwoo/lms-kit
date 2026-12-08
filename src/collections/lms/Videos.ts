@@ -76,7 +76,11 @@ export const Videos: CollectionConfig = {
       admin: { description: 'Filled in when encoding finishes.' },
       fields: [
         { name: 'hls', type: 'text', admin: { description: 'Key of the HLS manifest.' } },
-        { name: 'poster', type: 'text', admin: { description: 'Key of the frame taken for the poster.' } },
+        {
+          name: 'poster',
+          type: 'text',
+          admin: { description: 'Key of the frame taken for the poster.' },
+        },
         { name: 'durationSeconds', type: 'number', min: 0 },
         { name: 'width', type: 'number' },
         { name: 'height', type: 'number' },

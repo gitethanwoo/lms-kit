@@ -15,7 +15,9 @@ export function FileRow({
   className?: string
 }) {
   return (
-    <div className={cn('flex items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3', className)}>
+    <div
+      className={cn('flex items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3', className)}
+    >
       <FileTextIcon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium">{name}</span>

@@ -1,4 +1,10 @@
-import { CheckCircle2Icon, InfoIcon, TriangleAlertIcon, WifiOffIcon, type LucideIcon } from 'lucide-react'
+import {
+  CheckCircle2Icon,
+  InfoIcon,
+  TriangleAlertIcon,
+  WifiOffIcon,
+  type LucideIcon,
+} from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 

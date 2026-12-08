@@ -12,11 +12,11 @@ It needs Docker, ffmpeg (`brew install ffmpeg`) and `LMS_DEMO_PASSWORD` in `.env
 
 ## What runs where
 
-| | |
-| --- | --- |
-| App | `http://localhost:3000`. One `next dev` process that is also the worker (`LMS_ROLE=worker`): it runs jobs and reads media events. |
-| Postgres | The compose service, database `lms_kit_sandbox`. Migrated and seeded the first time. |
-| Email | Mailpit, inbox at `http://localhost:8025`. |
+|            |                                                                                                                                        |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| App        | `http://localhost:3000`. One `next dev` process that is also the worker (`LMS_ROLE=worker`): it runs jobs and reads media events.      |
+| Postgres   | The compose service, database `lms_kit_sandbox`. Migrated and seeded the first time.                                                   |
+| Email      | Mailpit, inbox at `http://localhost:8025`.                                                                                             |
 | S3 and SQS | emulate, at `http://localhost:4007`. Buckets `lms-uploads` and `lms-video`, queue `lms-media-events` ([`emulate.yaml`](emulate.yaml)). |
 
 ## How each AWS service is stood in for
@@ -35,7 +35,7 @@ It needs Docker, ffmpeg (`brew install ffmpeg`) and `LMS_DEMO_PASSWORD` in `.env
 
 ## The demo video
 
-The seed makes the *Finding light* lesson's footage from the course photos, narrated with macOS's `say`, and sends it through the pipeline like an upload, so its captions come from Nano. The footage is cached in `sandbox/.cache`. Without `say`, the lesson shows its still instead.
+The seed makes the _Finding light_ lesson's footage from the course photos, narrated with macOS's `say`, and sends it through the pipeline like an upload, so its captions come from Nano. The footage is cached in `sandbox/.cache`. Without `say`, the lesson shows its still instead.
 
 ## Not covered here
 

@@ -60,11 +60,7 @@ export function TeamAccessForm({
 
   return (
     <>
-      <form
-        action={formAction}
-        onSubmit={() => setSavedRole(role)}
-        className="flex flex-col gap-8"
-      >
+      <form action={formAction} onSubmit={() => setSavedRole(role)} className="flex flex-col gap-8">
         <Input type="hidden" name="courseSlug" value={courseSlug} />
         <Input type="hidden" name="memberId" value={memberId} />
         <Input type="hidden" name="role" value={role} />
@@ -116,8 +112,8 @@ export function TeamAccessForm({
               Review handoff
             </h3>
             <p className="text-sm text-muted-foreground">
-              Lessons {memberName.split(' ')[0]} prepares go to the course’s instructors to
-              publish: {instructorNames}.
+              Lessons {memberName.split(' ')[0]} prepares go to the course’s instructors to publish:{' '}
+              {instructorNames}.
             </p>
           </section>
         )}
@@ -145,7 +141,11 @@ export function TeamAccessForm({
               Remove from team
             </Button>
           )}
-          <Button type="submit" size="lg" disabled={Boolean(locked) || pending || role === initialRole}>
+          <Button
+            type="submit"
+            size="lg"
+            disabled={Boolean(locked) || pending || role === initialRole}
+          >
             {pending ? 'Saving…' : 'Save access'}
           </Button>
         </div>

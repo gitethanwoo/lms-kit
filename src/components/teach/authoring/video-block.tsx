@@ -25,7 +25,8 @@ function put(url: string, file: File, contentType: string, onProgress: (done: nu
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(event.loaded / event.total)
     }
-    request.onload = () => (request.status < 300 ? resolve() : reject(new Error(`Upload failed (${request.status})`)))
+    request.onload = () =>
+      request.status < 300 ? resolve() : reject(new Error(`Upload failed (${request.status})`))
     request.onerror = () => reject(new Error('Upload failed'))
     request.send(file)
   })
@@ -35,7 +36,13 @@ function put(url: string, file: File, contentType: string, onProgress: (done: nu
  * A new video block: choose a file and it uploads straight away, so the
  * encoding can start while the rest of the lesson is written.
  */
-export function VideoUpload({ courseSlug, onUploaded }: { courseSlug: string; onUploaded: (video: VideoAsset) => void }) {
+export function VideoUpload({
+  courseSlug,
+  onUploaded,
+}: {
+  courseSlug: string
+  onUploaded: (video: VideoAsset) => void
+}) {
   const input = React.useRef<HTMLInputElement>(null)
   const [file, setFile] = React.useState<File>()
   const [progress, setProgress] = React.useState<number>()
@@ -87,11 +94,19 @@ export function VideoUpload({ courseSlug, onUploaded }: { courseSlug: string; on
             if (chosen) void upload(chosen)
           }}
         />
-        <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => input.current?.click()}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={uploading}
+          onClick={() => input.current?.click()}
+        >
           {file && !uploading ? 'Choose another video' : 'Choose a video'}
         </Button>
       </div>
-      {uploading && <Progress value={Math.round((progress ?? 0) * 100)} aria-label="Upload progress" />}
+      {uploading && (
+        <Progress value={Math.round((progress ?? 0) * 100)} aria-label="Upload progress" />
+      )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -104,14 +119,22 @@ export function VideoUpload({ courseSlug, onUploaded }: { courseSlug: string; on
 /** Nothing left to wait for: it failed, or it's ready and its captions are settled too. */
 const settled = (video: VideoAsset) =>
   video.status === 'failed' ||
-  (video.status === 'ready' && video.captionsStatus !== 'pending' && video.captionsStatus !== 'running')
+  (video.status === 'ready' &&
+    video.captionsStatus !== 'pending' &&
+    video.captionsStatus !== 'running')
 
 /**
  * A video block in the composer. While the video encodes it shows progress and
  * checks back every few seconds; once ready it plays, so the author can watch
  * what learners will see.
  */
-export function ComposerVideo({ video, onChange }: { video: VideoAsset; onChange: (video: VideoAsset) => void }) {
+export function ComposerVideo({
+  video,
+  onChange,
+}: {
+  video: VideoAsset
+  onChange: (video: VideoAsset) => void
+}) {
   const onChangeRef = React.useRef(onChange)
   React.useEffect(() => {
     onChangeRef.current = onChange
@@ -176,7 +199,13 @@ export function ComposerVideo({ video, onChange }: { video: VideoAsset; onChange
       ) : (
         <div className="relative aspect-[21/9] overflow-hidden rounded-lg bg-muted">
           {video.poster && (
-            <Image src={video.poster.src} alt={video.poster.alt} fill sizes="48rem" className="object-cover" />
+            <Image
+              src={video.poster.src}
+              alt={video.poster.alt}
+              fill
+              sizes="48rem"
+              className="object-cover"
+            />
           )}
           <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-md bg-background/90 px-2 py-1 text-sm font-medium tabular-nums">
             <PlayIcon aria-hidden className="size-3.5 fill-current" />

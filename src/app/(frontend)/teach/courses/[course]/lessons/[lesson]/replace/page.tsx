@@ -41,7 +41,9 @@ export default async function ReplaceFilePage({ params, searchParams }: ScreenPr
   const shownIn = published.find((block) => block.type === 'file' && block.fileId === fileId)
   const swapped = shownIn ? fileBlock(draft, shownIn.id) : undefined
   const pending =
-    swapped?.type === 'file' && swapped.fileId !== fileId ? await findFile(swapped.fileId) : undefined
+    swapped?.type === 'file' && swapped.fileId !== fileId
+      ? await findFile(swapped.fileId)
+      : undefined
 
   const others = (await lessonsUsingFile(fileId)).filter(
     (other) =>

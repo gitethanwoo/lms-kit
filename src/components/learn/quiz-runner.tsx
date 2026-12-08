@@ -121,9 +121,7 @@ export function QuizRunner({
         <span aria-live="polite">
           Question {index + 1} of {questions.length}
         </span>
-        <span aria-live="polite">
-          {saveLabels[saveState]}
-        </span>
+        <span aria-live="polite">{saveLabels[saveState]}</span>
       </p>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

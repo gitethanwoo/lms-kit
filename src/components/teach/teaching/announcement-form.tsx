@@ -137,11 +137,7 @@ export function AnnouncementForm({
 
       <PageActions
         start={
-          edited ? (
-            <span>Unsaved changes</span>
-          ) : (
-            savedLabel && <SaveState>{savedLabel}</SaveState>
-          )
+          edited ? <span>Unsaved changes</span> : savedLabel && <SaveState>{savedLabel}</SaveState>
         }
       >
         <Link href={listHref} className={buttonVariants({ variant: 'ghost', size: 'lg' })}>

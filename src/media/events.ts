@@ -1,5 +1,9 @@
 import { GetObjectCommand } from '@aws-sdk/client-s3'
-import { DeleteMessageCommand, ReceiveMessageCommand, SendMessageCommand } from '@aws-sdk/client-sqs'
+import {
+  DeleteMessageCommand,
+  ReceiveMessageCommand,
+  SendMessageCommand,
+} from '@aws-sdk/client-sqs'
 import type { Payload } from 'payload'
 
 import { keyOf, s3Client, sqsClient } from './aws'
@@ -51,7 +55,10 @@ export type MediaEvent = MediaConvertEvent | TranscribeEvent
 /** Puts an event on the queue, as EventBridge would. Only the sandbox stand-ins need this. */
 export async function postMediaEvent(event: MediaEvent) {
   await sqsClient().send(
-    new SendMessageCommand({ QueueUrl: mediaConfig().eventsQueueUrl, MessageBody: JSON.stringify(event) }),
+    new SendMessageCommand({
+      QueueUrl: mediaConfig().eventsQueueUrl,
+      MessageBody: JSON.stringify(event),
+    }),
   )
 }
 
@@ -92,7 +99,11 @@ async function onEncoded(payload: Payload, event: MediaConvertEvent) {
       id: video.id,
       data: {
         status: 'failed',
-        encode: { ...video.encode, status: 'failed', error: event.detail.errorMessage || 'Encoding was canceled.' },
+        encode: {
+          ...video.encode,
+          status: 'failed',
+          error: event.detail.errorMessage || 'Encoding was canceled.',
+        },
       },
       overrideAccess: true,
     })
@@ -103,7 +114,10 @@ async function onEncoded(payload: Payload, event: MediaConvertEvent) {
   const hls = groups.find((group) => group.type === 'HLS_GROUP')
   const frames = groups.find((group) => group.type === 'FILE_GROUP')
   const rendition = hls?.outputDetails?.reduce(
-    (best, output) => ((output.videoDetails?.heightInPx ?? 0) > (best?.videoDetails?.heightInPx ?? 0) ? output : best),
+    (best, output) =>
+      (output.videoDetails?.heightInPx ?? 0) > (best?.videoDetails?.heightInPx ?? 0)
+        ? output
+        : best,
     hls.outputDetails?.[0],
   )
   const keys = videoKeys(String(video.id))
@@ -139,7 +153,13 @@ async function onTranscribed(payload: Payload, event: TranscribeEvent) {
     await payload.update({
       collection: 'videos',
       id: video.id,
-      data: { captions: { ...video.captions, status: 'failed', error: event.detail.FailureReason || 'Transcription failed.' } },
+      data: {
+        captions: {
+          ...video.captions,
+          status: 'failed',
+          error: event.detail.FailureReason || 'Transcription failed.',
+        },
+      },
       overrideAccess: true,
     })
     return
@@ -150,14 +170,22 @@ async function onTranscribed(payload: Payload, event: TranscribeEvent) {
   const result = JSON.parse(await readText(config.videoBucket, `${folder}${name}.json`)) as {
     results?: { transcripts?: { transcript?: string }[] }
   }
-  const transcript = result.results?.transcripts?.map((part) => part.transcript ?? '').join(' ').trim() ?? ''
+  const transcript =
+    result.results?.transcripts
+      ?.map((part) => part.transcript ?? '')
+      .join(' ')
+      .trim() ?? ''
 
   await payload.update({
     collection: 'videos',
     id: video.id,
     data: {
       captions: { ...video.captions, status: 'complete', error: null },
-      output: { ...video.output, captions: `${folder}${name}.vtt`, transcript: paragraphs(transcript).join('\n\n') },
+      output: {
+        ...video.output,
+        captions: `${folder}${name}.vtt`,
+        transcript: paragraphs(transcript).join('\n\n'),
+      },
     },
     overrideAccess: true,
   })
@@ -187,12 +215,21 @@ export function startMediaEvents(payload: Payload) {
     for (;;) {
       try {
         const { Messages = [] } = await sqs.send(
-          new ReceiveMessageCommand({ QueueUrl: config.eventsQueueUrl, MaxNumberOfMessages: 10, WaitTimeSeconds: 20 }),
+          new ReceiveMessageCommand({
+            QueueUrl: config.eventsQueueUrl,
+            MaxNumberOfMessages: 10,
+            WaitTimeSeconds: 20,
+          }),
         )
         for (const message of Messages) {
           try {
             await handleMediaEvent(payload, JSON.parse(message.Body ?? '{}') as MediaEvent)
-            await sqs.send(new DeleteMessageCommand({ QueueUrl: config.eventsQueueUrl, ReceiptHandle: message.ReceiptHandle }))
+            await sqs.send(
+              new DeleteMessageCommand({
+                QueueUrl: config.eventsQueueUrl,
+                ReceiptHandle: message.ReceiptHandle,
+              }),
+            )
           } catch (error) {
             payload.logger.error({ err: error, msg: 'Media event failed; it will be retried' })
           }

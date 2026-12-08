@@ -156,7 +156,12 @@ export function VideoPlayer({
 
   const fallbackCaption =
     !captionsSrc && transcript && transcript.length > 0
-      ? transcript[Math.min(transcript.length - 1, Math.floor((position / Math.max(duration, 1)) * transcript.length))]
+      ? transcript[
+          Math.min(
+            transcript.length - 1,
+            Math.floor((position / Math.max(duration, 1)) * transcript.length),
+          )
+        ]
       : undefined
   const caption = captionsSrc ? cue : fallbackCaption
   const hasCaptions = Boolean(captionsSrc || transcript?.length)
@@ -166,7 +171,10 @@ export function VideoPlayer({
   return (
     <div
       ref={rootRef}
-      className={cn('group relative aspect-video overflow-hidden rounded-lg bg-black text-white', className)}
+      className={cn(
+        'group relative aspect-video overflow-hidden rounded-lg bg-black text-white',
+        className,
+      )}
     >
       {src ? (
         // The caption track is added below when the video has one; without it the
@@ -178,7 +186,8 @@ export function VideoPlayer({
           className="size-full object-contain"
           onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
           onLoadedMetadata={(event) => {
-            if (Number.isFinite(event.currentTarget.duration)) setDuration(event.currentTarget.duration)
+            if (Number.isFinite(event.currentTarget.duration))
+              setDuration(event.currentTarget.duration)
           }}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
@@ -223,7 +232,11 @@ export function VideoPlayer({
           aria-label={playing ? `Pause ${title}` : `Play ${title}`}
           className="rounded-md text-white hover:bg-white/15 hover:text-white focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-white dark:hover:bg-white/15"
         >
-          {playing ? <PauseIcon className="size-5 fill-current" /> : <PlayIcon className="size-5 fill-current" />}
+          {playing ? (
+            <PauseIcon className="size-5 fill-current" />
+          ) : (
+            <PlayIcon className="size-5 fill-current" />
+          )}
         </Button>
         <span className="shrink-0 text-xs tabular-nums sm:text-sm">
           {formatDuration(position)} / {formatDuration(duration)}

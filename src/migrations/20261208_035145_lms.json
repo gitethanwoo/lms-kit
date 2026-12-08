@@ -224,12 +224,8 @@
           "name": "users_rels_parent_fk",
           "tableFrom": "users_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -237,12 +233,8 @@
           "name": "users_rels_users_fk",
           "tableFrom": "users_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -319,12 +311,8 @@
           "name": "courses_outcomes_parent_id_fk",
           "tableFrom": "courses_outcomes",
           "tableTo": "courses",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -401,12 +389,8 @@
           "name": "courses_modules_parent_id_fk",
           "tableFrom": "courses_modules",
           "tableTo": "courses",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -589,12 +573,8 @@
           "name": "courses_instructor_id_users_id_fk",
           "tableFrom": "courses",
           "tableTo": "users",
-          "columnsFrom": [
-            "instructor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["instructor_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -602,12 +582,8 @@
           "name": "courses_cover_id_media_id_fk",
           "tableFrom": "courses",
           "tableTo": "media",
-          "columnsFrom": [
-            "cover_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cover_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -783,12 +759,8 @@
           "name": "courses_rels_parent_fk",
           "tableFrom": "courses_rels",
           "tableTo": "courses",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -796,12 +768,8 @@
           "name": "courses_rels_lessons_fk",
           "tableFrom": "courses_rels",
           "tableTo": "lessons",
-          "columnsFrom": [
-            "lessons_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["lessons_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -809,12 +777,8 @@
           "name": "courses_rels_quizzes_fk",
           "tableFrom": "courses_rels",
           "tableTo": "quizzes",
-          "columnsFrom": [
-            "quizzes_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["quizzes_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -822,12 +786,8 @@
           "name": "courses_rels_assignments_fk",
           "tableFrom": "courses_rels",
           "tableTo": "assignments",
-          "columnsFrom": [
-            "assignments_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assignments_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -835,12 +795,8 @@
           "name": "courses_rels_users_fk",
           "tableFrom": "courses_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -923,12 +879,8 @@
           "name": "_courses_v_version_outcomes_parent_id_fk",
           "tableFrom": "_courses_v_version_outcomes",
           "tableTo": "_courses_v",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1011,12 +963,8 @@
           "name": "_courses_v_version_modules_parent_id_fk",
           "tableFrom": "_courses_v_version_modules",
           "tableTo": "_courses_v",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1305,12 +1253,8 @@
           "name": "_courses_v_parent_id_courses_id_fk",
           "tableFrom": "_courses_v",
           "tableTo": "courses",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1318,12 +1262,8 @@
           "name": "_courses_v_version_instructor_id_users_id_fk",
           "tableFrom": "_courses_v",
           "tableTo": "users",
-          "columnsFrom": [
-            "version_instructor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_instructor_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1331,12 +1271,8 @@
           "name": "_courses_v_version_cover_id_media_id_fk",
           "tableFrom": "_courses_v",
           "tableTo": "media",
-          "columnsFrom": [
-            "version_cover_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_cover_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1512,12 +1448,8 @@
           "name": "_courses_v_rels_parent_fk",
           "tableFrom": "_courses_v_rels",
           "tableTo": "_courses_v",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1525,12 +1457,8 @@
           "name": "_courses_v_rels_lessons_fk",
           "tableFrom": "_courses_v_rels",
           "tableTo": "lessons",
-          "columnsFrom": [
-            "lessons_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["lessons_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1538,12 +1466,8 @@
           "name": "_courses_v_rels_quizzes_fk",
           "tableFrom": "_courses_v_rels",
           "tableTo": "quizzes",
-          "columnsFrom": [
-            "quizzes_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["quizzes_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1551,12 +1475,8 @@
           "name": "_courses_v_rels_assignments_fk",
           "tableFrom": "_courses_v_rels",
           "tableTo": "assignments",
-          "columnsFrom": [
-            "assignments_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assignments_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1564,12 +1484,8 @@
           "name": "_courses_v_rels_users_fk",
           "tableFrom": "_courses_v_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1673,12 +1589,8 @@
           "name": "lessons_blocks_text_parent_id_fk",
           "tableFrom": "lessons_blocks_text",
           "tableTo": "lessons",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1803,12 +1715,8 @@
           "name": "lessons_blocks_video_poster_id_media_id_fk",
           "tableFrom": "lessons_blocks_video",
           "tableTo": "media",
-          "columnsFrom": [
-            "poster_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["poster_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1816,12 +1724,8 @@
           "name": "lessons_blocks_video_parent_id_fk",
           "tableFrom": "lessons_blocks_video",
           "tableTo": "lessons",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1940,12 +1844,8 @@
           "name": "lessons_blocks_file_document_id_documents_id_fk",
           "tableFrom": "lessons_blocks_file",
           "tableTo": "documents",
-          "columnsFrom": [
-            "document_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["document_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1953,12 +1853,8 @@
           "name": "lessons_blocks_file_parent_id_fk",
           "tableFrom": "lessons_blocks_file",
           "tableTo": "lessons",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2035,12 +1931,8 @@
           "name": "lessons_transcript_parent_id_fk",
           "tableFrom": "lessons_transcript",
           "tableTo": "lessons",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2269,12 +2161,8 @@
           "name": "lessons_course_id_courses_id_fk",
           "tableFrom": "lessons",
           "tableTo": "courses",
-          "columnsFrom": [
-            "course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2282,12 +2170,8 @@
           "name": "lessons_release_after_id_lessons_id_fk",
           "tableFrom": "lessons",
           "tableTo": "lessons",
-          "columnsFrom": [
-            "release_after_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["release_after_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2400,12 +2284,8 @@
           "name": "lessons_rels_parent_fk",
           "tableFrom": "lessons_rels",
           "tableTo": "lessons",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2413,12 +2293,8 @@
           "name": "lessons_rels_users_fk",
           "tableFrom": "lessons_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2528,12 +2404,8 @@
           "name": "_lessons_v_blocks_text_parent_id_fk",
           "tableFrom": "_lessons_v_blocks_text",
           "tableTo": "_lessons_v",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2664,12 +2536,8 @@
           "name": "_lessons_v_blocks_video_poster_id_media_id_fk",
           "tableFrom": "_lessons_v_blocks_video",
           "tableTo": "media",
-          "columnsFrom": [
-            "poster_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["poster_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2677,12 +2545,8 @@
           "name": "_lessons_v_blocks_video_parent_id_fk",
           "tableFrom": "_lessons_v_blocks_video",
           "tableTo": "_lessons_v",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2807,12 +2671,8 @@
           "name": "_lessons_v_blocks_file_document_id_documents_id_fk",
           "tableFrom": "_lessons_v_blocks_file",
           "tableTo": "documents",
-          "columnsFrom": [
-            "document_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["document_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2820,12 +2680,8 @@
           "name": "_lessons_v_blocks_file_parent_id_fk",
           "tableFrom": "_lessons_v_blocks_file",
           "tableTo": "_lessons_v",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2908,12 +2764,8 @@
           "name": "_lessons_v_version_transcript_parent_id_fk",
           "tableFrom": "_lessons_v_version_transcript",
           "tableTo": "_lessons_v",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3248,12 +3100,8 @@
           "name": "_lessons_v_parent_id_lessons_id_fk",
           "tableFrom": "_lessons_v",
           "tableTo": "lessons",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -3261,12 +3109,8 @@
           "name": "_lessons_v_version_course_id_courses_id_fk",
           "tableFrom": "_lessons_v",
           "tableTo": "courses",
-          "columnsFrom": [
-            "version_course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -3274,12 +3118,8 @@
           "name": "_lessons_v_version_release_after_id_lessons_id_fk",
           "tableFrom": "_lessons_v",
           "tableTo": "lessons",
-          "columnsFrom": [
-            "version_release_after_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_release_after_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3392,12 +3232,8 @@
           "name": "_lessons_v_rels_parent_fk",
           "tableFrom": "_lessons_v_rels",
           "tableTo": "_lessons_v",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3405,12 +3241,8 @@
           "name": "_lessons_v_rels_users_fk",
           "tableFrom": "_lessons_v_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3494,12 +3326,8 @@
           "name": "quizzes_questions_choices_parent_id_fk",
           "tableFrom": "quizzes_questions_choices",
           "tableTo": "quizzes_questions",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3609,12 +3437,8 @@
           "name": "quizzes_questions_image_id_media_id_fk",
           "tableFrom": "quizzes_questions",
           "tableTo": "media",
-          "columnsFrom": [
-            "image_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["image_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -3622,12 +3446,8 @@
           "name": "quizzes_questions_parent_id_fk",
           "tableFrom": "quizzes_questions",
           "tableTo": "quizzes",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3812,12 +3632,8 @@
           "name": "quizzes_course_id_courses_id_fk",
           "tableFrom": "quizzes",
           "tableTo": "courses",
-          "columnsFrom": [
-            "course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3930,12 +3746,8 @@
           "name": "quizzes_rels_parent_fk",
           "tableFrom": "quizzes_rels",
           "tableTo": "quizzes",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3943,12 +3755,8 @@
           "name": "quizzes_rels_users_fk",
           "tableFrom": "quizzes_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4038,12 +3846,8 @@
           "name": "_quizzes_v_version_questions_choices_parent_id_fk",
           "tableFrom": "_quizzes_v_version_questions_choices",
           "tableTo": "_quizzes_v_version_questions",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4159,12 +3963,8 @@
           "name": "_quizzes_v_version_questions_image_id_media_id_fk",
           "tableFrom": "_quizzes_v_version_questions",
           "tableTo": "media",
-          "columnsFrom": [
-            "image_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["image_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4172,12 +3972,8 @@
           "name": "_quizzes_v_version_questions_parent_id_fk",
           "tableFrom": "_quizzes_v_version_questions",
           "tableTo": "_quizzes_v",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4468,12 +4264,8 @@
           "name": "_quizzes_v_parent_id_quizzes_id_fk",
           "tableFrom": "_quizzes_v",
           "tableTo": "quizzes",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4481,12 +4273,8 @@
           "name": "_quizzes_v_version_course_id_courses_id_fk",
           "tableFrom": "_quizzes_v",
           "tableTo": "courses",
-          "columnsFrom": [
-            "version_course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4599,12 +4387,8 @@
           "name": "_quizzes_v_rels_parent_fk",
           "tableFrom": "_quizzes_v_rels",
           "tableTo": "_quizzes_v",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4612,12 +4396,8 @@
           "name": "_quizzes_v_rels_users_fk",
           "tableFrom": "_quizzes_v_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4700,12 +4480,8 @@
           "name": "assignments_rubric_parent_id_fk",
           "tableFrom": "assignments_rubric",
           "tableTo": "assignments",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4902,12 +4678,8 @@
           "name": "assignments_course_id_courses_id_fk",
           "tableFrom": "assignments",
           "tableTo": "courses",
-          "columnsFrom": [
-            "course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5020,12 +4792,8 @@
           "name": "assignments_rels_parent_fk",
           "tableFrom": "assignments_rels",
           "tableTo": "assignments",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5033,12 +4801,8 @@
           "name": "assignments_rels_users_fk",
           "tableFrom": "assignments_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5127,12 +4891,8 @@
           "name": "_assignments_v_version_rubric_parent_id_fk",
           "tableFrom": "_assignments_v_version_rubric",
           "tableTo": "_assignments_v",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5435,12 +5195,8 @@
           "name": "_assignments_v_parent_id_assignments_id_fk",
           "tableFrom": "_assignments_v",
           "tableTo": "assignments",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -5448,12 +5204,8 @@
           "name": "_assignments_v_version_course_id_courses_id_fk",
           "tableFrom": "_assignments_v",
           "tableTo": "courses",
-          "columnsFrom": [
-            "version_course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5566,12 +5318,8 @@
           "name": "_assignments_v_rels_parent_fk",
           "tableFrom": "_assignments_v_rels",
           "tableTo": "_assignments_v",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5579,12 +5327,8 @@
           "name": "_assignments_v_rels_users_fk",
           "tableFrom": "_assignments_v_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5847,12 +5591,8 @@
           "name": "documents_preview_id_media_id_fk",
           "tableFrom": "documents",
           "tableTo": "media",
-          "columnsFrom": [
-            "preview_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["preview_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5965,12 +5705,8 @@
           "name": "documents_rels_parent_fk",
           "tableFrom": "documents_rels",
           "tableTo": "documents",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5978,12 +5714,8 @@
           "name": "documents_rels_users_fk",
           "tableFrom": "documents_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6309,12 +6041,8 @@
           "name": "_documents_v_parent_id_documents_id_fk",
           "tableFrom": "_documents_v",
           "tableTo": "documents",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -6322,12 +6050,8 @@
           "name": "_documents_v_version_preview_id_media_id_fk",
           "tableFrom": "_documents_v",
           "tableTo": "media",
-          "columnsFrom": [
-            "version_preview_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_preview_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -6440,12 +6164,8 @@
           "name": "_documents_v_rels_parent_fk",
           "tableFrom": "_documents_v_rels",
           "tableTo": "_documents_v",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6453,12 +6173,8 @@
           "name": "_documents_v_rels_users_fk",
           "tableFrom": "_documents_v_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6620,12 +6336,8 @@
           "name": "enrollments_course_id_courses_id_fk",
           "tableFrom": "enrollments",
           "tableTo": "courses",
-          "columnsFrom": [
-            "course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -6633,12 +6345,8 @@
           "name": "enrollments_learner_id_users_id_fk",
           "tableFrom": "enrollments",
           "tableTo": "users",
-          "columnsFrom": [
-            "learner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["learner_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -6814,12 +6522,8 @@
           "name": "enrollments_rels_parent_fk",
           "tableFrom": "enrollments_rels",
           "tableTo": "enrollments",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6827,12 +6531,8 @@
           "name": "enrollments_rels_lessons_fk",
           "tableFrom": "enrollments_rels",
           "tableTo": "lessons",
-          "columnsFrom": [
-            "lessons_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["lessons_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6840,12 +6540,8 @@
           "name": "enrollments_rels_quizzes_fk",
           "tableFrom": "enrollments_rels",
           "tableTo": "quizzes",
-          "columnsFrom": [
-            "quizzes_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["quizzes_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6853,12 +6549,8 @@
           "name": "enrollments_rels_assignments_fk",
           "tableFrom": "enrollments_rels",
           "tableTo": "assignments",
-          "columnsFrom": [
-            "assignments_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assignments_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6866,12 +6558,8 @@
           "name": "enrollments_rels_users_fk",
           "tableFrom": "enrollments_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7096,12 +6784,8 @@
           "name": "_enrollments_v_parent_id_enrollments_id_fk",
           "tableFrom": "_enrollments_v",
           "tableTo": "enrollments",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -7109,12 +6793,8 @@
           "name": "_enrollments_v_version_course_id_courses_id_fk",
           "tableFrom": "_enrollments_v",
           "tableTo": "courses",
-          "columnsFrom": [
-            "version_course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -7122,12 +6802,8 @@
           "name": "_enrollments_v_version_learner_id_users_id_fk",
           "tableFrom": "_enrollments_v",
           "tableTo": "users",
-          "columnsFrom": [
-            "version_learner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_learner_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -7303,12 +6979,8 @@
           "name": "_enrollments_v_rels_parent_fk",
           "tableFrom": "_enrollments_v_rels",
           "tableTo": "_enrollments_v",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -7316,12 +6988,8 @@
           "name": "_enrollments_v_rels_lessons_fk",
           "tableFrom": "_enrollments_v_rels",
           "tableTo": "lessons",
-          "columnsFrom": [
-            "lessons_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["lessons_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -7329,12 +6997,8 @@
           "name": "_enrollments_v_rels_quizzes_fk",
           "tableFrom": "_enrollments_v_rels",
           "tableTo": "quizzes",
-          "columnsFrom": [
-            "quizzes_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["quizzes_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -7342,12 +7006,8 @@
           "name": "_enrollments_v_rels_assignments_fk",
           "tableFrom": "_enrollments_v_rels",
           "tableTo": "assignments",
-          "columnsFrom": [
-            "assignments_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assignments_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -7355,12 +7015,8 @@
           "name": "_enrollments_v_rels_users_fk",
           "tableFrom": "_enrollments_v_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7503,12 +7159,8 @@
           "name": "course_team_course_id_courses_id_fk",
           "tableFrom": "course_team",
           "tableTo": "courses",
-          "columnsFrom": [
-            "course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -7516,12 +7168,8 @@
           "name": "course_team_member_id_users_id_fk",
           "tableFrom": "course_team",
           "tableTo": "users",
-          "columnsFrom": [
-            "member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -7634,12 +7282,8 @@
           "name": "course_team_rels_parent_fk",
           "tableFrom": "course_team_rels",
           "tableTo": "course_team",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -7647,12 +7291,8 @@
           "name": "course_team_rels_users_fk",
           "tableFrom": "course_team_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7858,12 +7498,8 @@
           "name": "_course_team_v_parent_id_course_team_id_fk",
           "tableFrom": "_course_team_v",
           "tableTo": "course_team",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -7871,12 +7507,8 @@
           "name": "_course_team_v_version_course_id_courses_id_fk",
           "tableFrom": "_course_team_v",
           "tableTo": "courses",
-          "columnsFrom": [
-            "version_course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -7884,12 +7516,8 @@
           "name": "_course_team_v_version_member_id_users_id_fk",
           "tableFrom": "_course_team_v",
           "tableTo": "users",
-          "columnsFrom": [
-            "version_member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_member_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -8002,12 +7630,8 @@
           "name": "_course_team_v_rels_parent_fk",
           "tableFrom": "_course_team_v_rels",
           "tableTo": "_course_team_v",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8015,12 +7639,8 @@
           "name": "_course_team_v_rels_users_fk",
           "tableFrom": "_course_team_v_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -8103,12 +7723,8 @@
           "name": "submissions_attempts_review_scores_parent_id_fk",
           "tableFrom": "submissions_attempts_review_scores",
           "tableTo": "submissions_attempts",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -8258,12 +7874,8 @@
           "name": "submissions_attempts_file_id_submission_files_id_fk",
           "tableFrom": "submissions_attempts",
           "tableTo": "submission_files",
-          "columnsFrom": [
-            "file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["file_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -8271,12 +7883,8 @@
           "name": "submissions_attempts_review_reviewer_id_users_id_fk",
           "tableFrom": "submissions_attempts",
           "tableTo": "users",
-          "columnsFrom": [
-            "review_reviewer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["review_reviewer_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -8284,12 +7892,8 @@
           "name": "submissions_attempts_parent_id_fk",
           "tableFrom": "submissions_attempts",
           "tableTo": "submissions",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -8499,12 +8103,8 @@
           "name": "submissions_assignment_id_assignments_id_fk",
           "tableFrom": "submissions",
           "tableTo": "assignments",
-          "columnsFrom": [
-            "assignment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assignment_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -8512,12 +8112,8 @@
           "name": "submissions_learner_id_users_id_fk",
           "tableFrom": "submissions",
           "tableTo": "users",
-          "columnsFrom": [
-            "learner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["learner_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -8525,12 +8121,8 @@
           "name": "submissions_draft_file_id_submission_files_id_fk",
           "tableFrom": "submissions",
           "tableTo": "submission_files",
-          "columnsFrom": [
-            "draft_file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["draft_file_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -8538,12 +8130,8 @@
           "name": "submissions_extension_granted_by_id_users_id_fk",
           "tableFrom": "submissions",
           "tableTo": "users",
-          "columnsFrom": [
-            "extension_granted_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["extension_granted_by_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -8656,12 +8244,8 @@
           "name": "submissions_rels_parent_fk",
           "tableFrom": "submissions_rels",
           "tableTo": "submissions",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8669,12 +8253,8 @@
           "name": "submissions_rels_users_fk",
           "tableFrom": "submissions_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -8763,12 +8343,8 @@
           "name": "_submissions_v_version_attempts_review_scores_parent_id_fk",
           "tableFrom": "_submissions_v_version_attempts_review_scores",
           "tableTo": "_submissions_v_version_attempts",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -8924,12 +8500,8 @@
           "name": "_submissions_v_version_attempts_file_id_submission_files_id_fk",
           "tableFrom": "_submissions_v_version_attempts",
           "tableTo": "submission_files",
-          "columnsFrom": [
-            "file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["file_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -8937,12 +8509,8 @@
           "name": "_submissions_v_version_attempts_review_reviewer_id_users_id_fk",
           "tableFrom": "_submissions_v_version_attempts",
           "tableTo": "users",
-          "columnsFrom": [
-            "review_reviewer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["review_reviewer_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -8950,12 +8518,8 @@
           "name": "_submissions_v_version_attempts_parent_id_fk",
           "tableFrom": "_submissions_v_version_attempts",
           "tableTo": "_submissions_v",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -9228,12 +8792,8 @@
           "name": "_submissions_v_parent_id_submissions_id_fk",
           "tableFrom": "_submissions_v",
           "tableTo": "submissions",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -9241,12 +8801,8 @@
           "name": "_submissions_v_version_assignment_id_assignments_id_fk",
           "tableFrom": "_submissions_v",
           "tableTo": "assignments",
-          "columnsFrom": [
-            "version_assignment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_assignment_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -9254,12 +8810,8 @@
           "name": "_submissions_v_version_learner_id_users_id_fk",
           "tableFrom": "_submissions_v",
           "tableTo": "users",
-          "columnsFrom": [
-            "version_learner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_learner_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -9267,12 +8819,8 @@
           "name": "_submissions_v_version_draft_file_id_submission_files_id_fk",
           "tableFrom": "_submissions_v",
           "tableTo": "submission_files",
-          "columnsFrom": [
-            "version_draft_file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_draft_file_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -9280,12 +8828,8 @@
           "name": "_submissions_v_version_extension_granted_by_id_users_id_fk",
           "tableFrom": "_submissions_v",
           "tableTo": "users",
-          "columnsFrom": [
-            "version_extension_granted_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_extension_granted_by_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -9398,12 +8942,8 @@
           "name": "_submissions_v_rels_parent_fk",
           "tableFrom": "_submissions_v_rels",
           "tableTo": "_submissions_v",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -9411,12 +8951,8 @@
           "name": "_submissions_v_rels_users_fk",
           "tableFrom": "_submissions_v_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -9679,12 +9215,8 @@
           "name": "submission_files_owner_id_users_id_fk",
           "tableFrom": "submission_files",
           "tableTo": "users",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -9797,12 +9329,8 @@
           "name": "submission_files_rels_parent_fk",
           "tableFrom": "submission_files_rels",
           "tableTo": "submission_files",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -9810,12 +9338,8 @@
           "name": "submission_files_rels_users_fk",
           "tableFrom": "submission_files_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -10141,12 +9665,8 @@
           "name": "_submission_files_v_parent_id_submission_files_id_fk",
           "tableFrom": "_submission_files_v",
           "tableTo": "submission_files",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -10154,12 +9674,8 @@
           "name": "_submission_files_v_version_owner_id_users_id_fk",
           "tableFrom": "_submission_files_v",
           "tableTo": "users",
-          "columnsFrom": [
-            "version_owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -10272,12 +9788,8 @@
           "name": "_submission_files_v_rels_parent_fk",
           "tableFrom": "_submission_files_v_rels",
           "tableTo": "_submission_files_v",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -10285,12 +9797,8 @@
           "name": "_submission_files_v_rels_users_fk",
           "tableFrom": "_submission_files_v_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -10450,12 +9958,8 @@
           "name": "quiz_attempts_quiz_id_quizzes_id_fk",
           "tableFrom": "quiz_attempts",
           "tableTo": "quizzes",
-          "columnsFrom": [
-            "quiz_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["quiz_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -10463,12 +9967,8 @@
           "name": "quiz_attempts_learner_id_users_id_fk",
           "tableFrom": "quiz_attempts",
           "tableTo": "users",
-          "columnsFrom": [
-            "learner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["learner_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -10581,12 +10081,8 @@
           "name": "quiz_attempts_rels_parent_fk",
           "tableFrom": "quiz_attempts_rels",
           "tableTo": "quiz_attempts",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -10594,12 +10090,8 @@
           "name": "quiz_attempts_rels_users_fk",
           "tableFrom": "quiz_attempts_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -10822,12 +10314,8 @@
           "name": "_quiz_attempts_v_parent_id_quiz_attempts_id_fk",
           "tableFrom": "_quiz_attempts_v",
           "tableTo": "quiz_attempts",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -10835,12 +10323,8 @@
           "name": "_quiz_attempts_v_version_quiz_id_quizzes_id_fk",
           "tableFrom": "_quiz_attempts_v",
           "tableTo": "quizzes",
-          "columnsFrom": [
-            "version_quiz_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_quiz_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -10848,12 +10332,8 @@
           "name": "_quiz_attempts_v_version_learner_id_users_id_fk",
           "tableFrom": "_quiz_attempts_v",
           "tableTo": "users",
-          "columnsFrom": [
-            "version_learner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_learner_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -10966,12 +10446,8 @@
           "name": "_quiz_attempts_v_rels_parent_fk",
           "tableFrom": "_quiz_attempts_v_rels",
           "tableTo": "_quiz_attempts_v",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -10979,12 +10455,8 @@
           "name": "_quiz_attempts_v_rels_users_fk",
           "tableFrom": "_quiz_attempts_v_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -11148,12 +10620,8 @@
           "name": "announcements_course_id_courses_id_fk",
           "tableFrom": "announcements",
           "tableTo": "courses",
-          "columnsFrom": [
-            "course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -11161,12 +10629,8 @@
           "name": "announcements_linked_assignment_id_assignments_id_fk",
           "tableFrom": "announcements",
           "tableTo": "assignments",
-          "columnsFrom": [
-            "linked_assignment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["linked_assignment_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -11279,12 +10743,8 @@
           "name": "announcements_rels_parent_fk",
           "tableFrom": "announcements_rels",
           "tableTo": "announcements",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -11292,12 +10752,8 @@
           "name": "announcements_rels_users_fk",
           "tableFrom": "announcements_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -11567,12 +11023,8 @@
           "name": "_announcements_v_parent_id_announcements_id_fk",
           "tableFrom": "_announcements_v",
           "tableTo": "announcements",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -11580,12 +11032,8 @@
           "name": "_announcements_v_version_course_id_courses_id_fk",
           "tableFrom": "_announcements_v",
           "tableTo": "courses",
-          "columnsFrom": [
-            "version_course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_course_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -11593,12 +11041,8 @@
           "name": "_announcements_v_version_linked_assignment_id_assignments_id_fk",
           "tableFrom": "_announcements_v",
           "tableTo": "assignments",
-          "columnsFrom": [
-            "version_linked_assignment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_linked_assignment_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -11711,12 +11155,8 @@
           "name": "_announcements_v_rels_parent_fk",
           "tableFrom": "_announcements_v_rels",
           "tableTo": "_announcements_v",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -11724,12 +11164,8 @@
           "name": "_announcements_v_rels_users_fk",
           "tableFrom": "_announcements_v_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -11992,12 +11428,8 @@
           "name": "media__h_folders_id_folders_id_fk",
           "tableFrom": "media",
           "tableTo": "folders",
-          "columnsFrom": [
-            "_h_folders_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_h_folders_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -12131,12 +11563,8 @@
           "name": "media_rels_parent_fk",
           "tableFrom": "media_rels",
           "tableTo": "media",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -12144,12 +11572,8 @@
           "name": "media_rels_tags_fk",
           "tableFrom": "media_rels",
           "tableTo": "tags",
-          "columnsFrom": [
-            "tags_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tags_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -12157,12 +11581,8 @@
           "name": "media_rels_users_fk",
           "tableFrom": "media_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -12488,12 +11908,8 @@
           "name": "_media_v_parent_id_media_id_fk",
           "tableFrom": "_media_v",
           "tableTo": "media",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -12501,12 +11917,8 @@
           "name": "_media_v_version__h_folders_id_folders_id_fk",
           "tableFrom": "_media_v",
           "tableTo": "folders",
-          "columnsFrom": [
-            "version__h_folders_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version__h_folders_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -12640,12 +12052,8 @@
           "name": "_media_v_rels_parent_fk",
           "tableFrom": "_media_v_rels",
           "tableTo": "_media_v",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -12653,12 +12061,8 @@
           "name": "_media_v_rels_tags_fk",
           "tableFrom": "_media_v_rels",
           "tableTo": "tags",
-          "columnsFrom": [
-            "tags_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tags_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -12666,12 +12070,8 @@
           "name": "_media_v_rels_users_fk",
           "tableFrom": "_media_v_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -12771,12 +12171,8 @@
           "name": "folders__h_folders_id_folders_id_fk",
           "tableFrom": "folders",
           "tableTo": "folders",
-          "columnsFrom": [
-            "_h_folders_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_h_folders_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -12889,12 +12285,8 @@
           "name": "folders_rels_parent_fk",
           "tableFrom": "folders_rels",
           "tableTo": "folders",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -12902,12 +12294,8 @@
           "name": "folders_rels_users_fk",
           "tableFrom": "folders_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -13070,12 +12458,8 @@
           "name": "_folders_v_parent_id_folders_id_fk",
           "tableFrom": "_folders_v",
           "tableTo": "folders",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -13083,12 +12467,8 @@
           "name": "_folders_v_version__h_folders_id_folders_id_fk",
           "tableFrom": "_folders_v",
           "tableTo": "folders",
-          "columnsFrom": [
-            "version__h_folders_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version__h_folders_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -13201,12 +12581,8 @@
           "name": "_folders_v_rels_parent_fk",
           "tableFrom": "_folders_v_rels",
           "tableTo": "_folders_v",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -13214,12 +12590,8 @@
           "name": "_folders_v_rels_users_fk",
           "tableFrom": "_folders_v_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -13319,12 +12691,8 @@
           "name": "tags__h_tags_id_tags_id_fk",
           "tableFrom": "tags",
           "tableTo": "tags",
-          "columnsFrom": [
-            "_h_tags_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["_h_tags_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -13437,12 +12805,8 @@
           "name": "tags_rels_parent_fk",
           "tableFrom": "tags_rels",
           "tableTo": "tags",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -13450,12 +12814,8 @@
           "name": "tags_rels_users_fk",
           "tableFrom": "tags_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -13618,12 +12978,8 @@
           "name": "_tags_v_parent_id_tags_id_fk",
           "tableFrom": "_tags_v",
           "tableTo": "tags",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -13631,12 +12987,8 @@
           "name": "_tags_v_version__h_tags_id_tags_id_fk",
           "tableFrom": "_tags_v",
           "tableTo": "tags",
-          "columnsFrom": [
-            "version__h_tags_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version__h_tags_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -13749,12 +13101,8 @@
           "name": "_tags_v_rels_parent_fk",
           "tableFrom": "_tags_v_rels",
           "tableTo": "_tags_v",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -13762,12 +13110,8 @@
           "name": "_tags_v_rels_users_fk",
           "tableFrom": "_tags_v_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -14306,12 +13650,8 @@
           "name": "payload_locked_documents_rels_parent_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "payload_locked_documents",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14319,12 +13659,8 @@
           "name": "payload_locked_documents_rels_users_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14332,12 +13668,8 @@
           "name": "payload_locked_documents_rels_courses_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "courses",
-          "columnsFrom": [
-            "courses_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["courses_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14345,12 +13677,8 @@
           "name": "payload_locked_documents_rels_lessons_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "lessons",
-          "columnsFrom": [
-            "lessons_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["lessons_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14358,12 +13686,8 @@
           "name": "payload_locked_documents_rels_quizzes_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "quizzes",
-          "columnsFrom": [
-            "quizzes_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["quizzes_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14371,12 +13695,8 @@
           "name": "payload_locked_documents_rels_assignments_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "assignments",
-          "columnsFrom": [
-            "assignments_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["assignments_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14384,12 +13704,8 @@
           "name": "payload_locked_documents_rels_documents_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "documents",
-          "columnsFrom": [
-            "documents_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["documents_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14397,12 +13713,8 @@
           "name": "payload_locked_documents_rels_enrollments_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "enrollments",
-          "columnsFrom": [
-            "enrollments_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["enrollments_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14410,12 +13722,8 @@
           "name": "payload_locked_documents_rels_course_team_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "course_team",
-          "columnsFrom": [
-            "course_team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["course_team_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14423,12 +13731,8 @@
           "name": "payload_locked_documents_rels_submissions_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "submissions",
-          "columnsFrom": [
-            "submissions_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["submissions_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14436,12 +13740,8 @@
           "name": "payload_locked_documents_rels_submission_files_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "submission_files",
-          "columnsFrom": [
-            "submission_files_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["submission_files_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14449,12 +13749,8 @@
           "name": "payload_locked_documents_rels_quiz_attempts_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "quiz_attempts",
-          "columnsFrom": [
-            "quiz_attempts_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["quiz_attempts_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14462,12 +13758,8 @@
           "name": "payload_locked_documents_rels_announcements_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "announcements",
-          "columnsFrom": [
-            "announcements_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["announcements_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14475,12 +13767,8 @@
           "name": "payload_locked_documents_rels_media_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "media",
-          "columnsFrom": [
-            "media_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["media_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14488,12 +13776,8 @@
           "name": "payload_locked_documents_rels_folders_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "folders",
-          "columnsFrom": [
-            "folders_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["folders_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14501,12 +13785,8 @@
           "name": "payload_locked_documents_rels_tags_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "tags",
-          "columnsFrom": [
-            "tags_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tags_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -14710,12 +13990,8 @@
           "name": "payload_preferences_rels_parent_fk",
           "tableFrom": "payload_preferences_rels",
           "tableTo": "payload_preferences",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -14723,12 +13999,8 @@
           "name": "payload_preferences_rels_users_fk",
           "tableFrom": "payload_preferences_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -15015,12 +14287,8 @@
           "name": "payload_llm_instructions_rels_parent_fk",
           "tableFrom": "payload_llm_instructions_rels",
           "tableTo": "payload_llm_instructions",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -15028,12 +14296,8 @@
           "name": "payload_llm_instructions_rels_users_fk",
           "tableFrom": "payload_llm_instructions_rels",
           "tableTo": "users",
-          "columnsFrom": [
-            "users_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["users_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -15049,293 +14313,182 @@
     "public._locales": {
       "name": "_locales",
       "schema": "public",
-      "values": [
-        "en"
-      ]
+      "values": ["en"]
     },
     "public.enum_users_role": {
       "name": "enum_users_role",
       "schema": "public",
-      "values": [
-        "admin",
-        "instructor",
-        "learner"
-      ]
+      "values": ["admin", "instructor", "learner"]
     },
     "public.enum_courses_status": {
       "name": "enum_courses_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "published"
-      ]
+      "values": ["draft", "published"]
     },
     "public.enum__courses_v_version_status": {
       "name": "enum__courses_v_version_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "published"
-      ]
+      "values": ["draft", "published"]
     },
     "public.enum__courses_v_published_locale": {
       "name": "enum__courses_v_published_locale",
       "schema": "public",
-      "values": [
-        "en"
-      ]
+      "values": ["en"]
     },
     "public.enum_lessons_format": {
       "name": "enum_lessons_format",
       "schema": "public",
-      "values": [
-        "reading",
-        "video"
-      ]
+      "values": ["reading", "video"]
     },
     "public.enum_lessons_release_rule": {
       "name": "enum_lessons_release_rule",
       "schema": "public",
-      "values": [
-        "immediately",
-        "after"
-      ]
+      "values": ["immediately", "after"]
     },
     "public.enum_lessons_completion": {
       "name": "enum_lessons_completion",
       "schema": "public",
-      "values": [
-        "learner-marks-complete",
-        "after-video"
-      ]
+      "values": ["learner-marks-complete", "after-video"]
     },
     "public.enum_lessons_status": {
       "name": "enum_lessons_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "published"
-      ]
+      "values": ["draft", "published"]
     },
     "public.enum__lessons_v_version_format": {
       "name": "enum__lessons_v_version_format",
       "schema": "public",
-      "values": [
-        "reading",
-        "video"
-      ]
+      "values": ["reading", "video"]
     },
     "public.enum__lessons_v_version_release_rule": {
       "name": "enum__lessons_v_version_release_rule",
       "schema": "public",
-      "values": [
-        "immediately",
-        "after"
-      ]
+      "values": ["immediately", "after"]
     },
     "public.enum__lessons_v_version_completion": {
       "name": "enum__lessons_v_version_completion",
       "schema": "public",
-      "values": [
-        "learner-marks-complete",
-        "after-video"
-      ]
+      "values": ["learner-marks-complete", "after-video"]
     },
     "public.enum__lessons_v_version_status": {
       "name": "enum__lessons_v_version_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "published"
-      ]
+      "values": ["draft", "published"]
     },
     "public.enum__lessons_v_published_locale": {
       "name": "enum__lessons_v_published_locale",
       "schema": "public",
-      "values": [
-        "en"
-      ]
+      "values": ["en"]
     },
     "public.enum_quizzes_status": {
       "name": "enum_quizzes_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "published"
-      ]
+      "values": ["draft", "published"]
     },
     "public.enum__quizzes_v_version_status": {
       "name": "enum__quizzes_v_version_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "published"
-      ]
+      "values": ["draft", "published"]
     },
     "public.enum__quizzes_v_published_locale": {
       "name": "enum__quizzes_v_published_locale",
       "schema": "public",
-      "values": [
-        "en"
-      ]
+      "values": ["en"]
     },
     "public.enum_assignments_revisions": {
       "name": "enum_assignments_revisions",
       "schema": "public",
-      "values": [
-        "when-requested",
-        "never"
-      ]
+      "values": ["when-requested", "never"]
     },
     "public.enum_assignments_status": {
       "name": "enum_assignments_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "published"
-      ]
+      "values": ["draft", "published"]
     },
     "public.enum__assignments_v_version_revisions": {
       "name": "enum__assignments_v_version_revisions",
       "schema": "public",
-      "values": [
-        "when-requested",
-        "never"
-      ]
+      "values": ["when-requested", "never"]
     },
     "public.enum__assignments_v_version_status": {
       "name": "enum__assignments_v_version_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "published"
-      ]
+      "values": ["draft", "published"]
     },
     "public.enum__assignments_v_published_locale": {
       "name": "enum__assignments_v_published_locale",
       "schema": "public",
-      "values": [
-        "en"
-      ]
+      "values": ["en"]
     },
     "public.enum_enrollments_status": {
       "name": "enum_enrollments_status",
       "schema": "public",
-      "values": [
-        "enrolled",
-        "invited"
-      ]
+      "values": ["enrolled", "invited"]
     },
     "public.enum__enrollments_v_version_status": {
       "name": "enum__enrollments_v_version_status",
       "schema": "public",
-      "values": [
-        "enrolled",
-        "invited"
-      ]
+      "values": ["enrolled", "invited"]
     },
     "public.enum_course_team_role": {
       "name": "enum_course_team_role",
       "schema": "public",
-      "values": [
-        "instructor",
-        "editor",
-        "grader"
-      ]
+      "values": ["instructor", "editor", "grader"]
     },
     "public.enum__course_team_v_version_role": {
       "name": "enum__course_team_v_version_role",
       "schema": "public",
-      "values": [
-        "instructor",
-        "editor",
-        "grader"
-      ]
+      "values": ["instructor", "editor", "grader"]
     },
     "public.enum_submissions_attempts_review_outcome": {
       "name": "enum_submissions_attempts_review_outcome",
       "schema": "public",
-      "values": [
-        "revision-requested",
-        "graded"
-      ]
+      "values": ["revision-requested", "graded"]
     },
     "public.enum_submissions_status": {
       "name": "enum_submissions_status",
       "schema": "public",
-      "values": [
-        "not-started",
-        "draft",
-        "submitted",
-        "revision-requested",
-        "resubmitted",
-        "graded"
-      ]
+      "values": ["not-started", "draft", "submitted", "revision-requested", "resubmitted", "graded"]
     },
     "public.enum__submissions_v_version_attempts_review_outcome": {
       "name": "enum__submissions_v_version_attempts_review_outcome",
       "schema": "public",
-      "values": [
-        "revision-requested",
-        "graded"
-      ]
+      "values": ["revision-requested", "graded"]
     },
     "public.enum__submissions_v_version_status": {
       "name": "enum__submissions_v_version_status",
       "schema": "public",
-      "values": [
-        "not-started",
-        "draft",
-        "submitted",
-        "revision-requested",
-        "resubmitted",
-        "graded"
-      ]
+      "values": ["not-started", "draft", "submitted", "revision-requested", "resubmitted", "graded"]
     },
     "public.enum_announcements_audience": {
       "name": "enum_announcements_audience",
       "schema": "public",
-      "values": [
-        "all-enrolled"
-      ]
+      "values": ["all-enrolled"]
     },
     "public.enum_announcements_status": {
       "name": "enum_announcements_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "published"
-      ]
+      "values": ["draft", "published"]
     },
     "public.enum__announcements_v_version_audience": {
       "name": "enum__announcements_v_version_audience",
       "schema": "public",
-      "values": [
-        "all-enrolled"
-      ]
+      "values": ["all-enrolled"]
     },
     "public.enum__announcements_v_version_status": {
       "name": "enum__announcements_v_version_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "published"
-      ]
+      "values": ["draft", "published"]
     },
     "public.enum__announcements_v_published_locale": {
       "name": "enum__announcements_v_published_locale",
       "schema": "public",
-      "values": [
-        "en"
-      ]
+      "values": ["en"]
     },
     "public.enum_payload_llm_instructions_entity_type": {
       "name": "enum_payload_llm_instructions_entity_type",
       "schema": "public",
-      "values": [
-        "collection",
-        "global"
-      ]
+      "values": ["collection", "global"]
     }
   },
   "schemas": {},

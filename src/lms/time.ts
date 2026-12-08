@@ -17,7 +17,14 @@ function zoneOffset(instant: number, zone: string) {
     second: '2-digit',
   }).formatToParts(new Date(instant))
   const get = (type: string) => Number(parts.find((part) => part.type === type)?.value)
-  const wall = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'))
+  const wall = Date.UTC(
+    get('year'),
+    get('month') - 1,
+    get('day'),
+    get('hour'),
+    get('minute'),
+    get('second'),
+  )
   return wall - Math.floor(instant / 1000) * 1000
 }
 

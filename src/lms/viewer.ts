@@ -157,4 +157,3 @@ export async function requireEnrollment(courseSlug: string) {
   if (!(await isEnrolled(viewer, courseSlug))) redirect(`/discover/${courseSlug}`)
   return { viewer, course }
 }
-

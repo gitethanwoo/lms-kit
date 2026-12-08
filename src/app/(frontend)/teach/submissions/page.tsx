@@ -13,7 +13,14 @@ import { NoAccess } from '@/components/teach/teaching/no-access'
 import { UrlSelect } from '@/components/teach/teaching/url-select'
 import { buttonVariants } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { formatDateTime } from '@/lms/format'
 import { param, type ScreenProps } from '@/lms/page-props'
 import { attemptLabel, latestAttempt, needsReview } from '@/lms/queries'

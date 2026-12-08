@@ -50,7 +50,11 @@ function toInput(blocks: ComposerBlock[]) {
         return [{ type: 'text', id: isNew(block.id) ? undefined : block.id, text: block.text }]
       case 'video':
         // A video uploaded in this session becomes a new block; others keep theirs.
-        return [isNew(block.id) ? { type: 'video', video: block.video.id } : { type: 'video', id: block.id }]
+        return [
+          isNew(block.id)
+            ? { type: 'video', video: block.video.id }
+            : { type: 'video', id: block.id },
+        ]
       case 'file':
         return [{ type: block.type, id: block.id }]
       case 'empty':
@@ -129,7 +133,9 @@ export function LessonComposer({
 
   function updateText(id: string, text: string) {
     setBlocks((current) =>
-      current.map((block) => (block.id === id && block.type === 'text' ? { ...block, text } : block)),
+      current.map((block) =>
+        block.id === id && block.type === 'text' ? { ...block, text } : block,
+      ),
     )
   }
 
@@ -137,8 +143,15 @@ export function LessonComposer({
   function setVideo(id: string, video: VideoAsset) {
     setBlocks((current) =>
       current.map((block) =>
-        block.id === id && (block.type === 'video' || (block.type === 'empty' && block.kind === 'video'))
-          ? { type: 'video', id, video, poster: video.poster, durationSeconds: video.durationSeconds }
+        block.id === id &&
+        (block.type === 'video' || (block.type === 'empty' && block.kind === 'video'))
+          ? {
+              type: 'video',
+              id,
+              video,
+              poster: video.poster,
+              durationSeconds: video.durationSeconds,
+            }
           : block,
       ),
     )
@@ -146,7 +159,9 @@ export function LessonComposer({
 
   function attach(id: string, file: File | undefined) {
     setBlocks((current) =>
-      current.map((block) => (block.id === id && block.type === 'empty' ? { ...block, file } : block)),
+      current.map((block) =>
+        block.id === id && block.type === 'empty' ? { ...block, file } : block,
+      ),
     )
   }
 
@@ -196,13 +211,18 @@ export function LessonComposer({
                 />
               )}
               {block.type === 'video' && (
-                <ComposerVideo video={block.video} onChange={(video) => setVideo(block.id, video)} />
+                <ComposerVideo
+                  video={block.video}
+                  onChange={(video) => setVideo(block.id, video)}
+                />
               )}
               {block.type === 'file' && (
                 <FileRow
                   name={files[block.fileId]?.name ?? 'File'}
                   detail={
-                    files[block.fileId]?.pages ? plural(files[block.fileId].pages ?? 0, 'page') : 'PDF'
+                    files[block.fileId]?.pages
+                      ? plural(files[block.fileId].pages ?? 0, 'page')
+                      : 'PDF'
                   }
                   actions={
                     canEdit &&
@@ -217,13 +237,19 @@ export function LessonComposer({
                   }
                 />
               )}
-              {block.type === 'empty' && (
-                block.kind === 'video' ? (
-                  <VideoUpload courseSlug={courseSlug} onUploaded={(video) => setVideo(block.id, video)} />
+              {block.type === 'empty' &&
+                (block.kind === 'video' ? (
+                  <VideoUpload
+                    courseSlug={courseSlug}
+                    onUploaded={(video) => setVideo(block.id, video)}
+                  />
                 ) : (
-                  <EmptyBlock kind={block.kind} file={block.file} onFile={(file) => attach(block.id, file)} />
-                )
-              )}
+                  <EmptyBlock
+                    kind={block.kind}
+                    file={block.file}
+                    onFile={(file) => attach(block.id, file)}
+                  />
+                ))}
             </BlockFrame>
           </React.Fragment>
         ))}
@@ -376,11 +402,7 @@ function InsertPoint({
   }
 
   return (
-    <div
-      role="group"
-      aria-label="Insert a block"
-      className="flex flex-col gap-3 py-3"
-    >
+    <div role="group" aria-label="Insert a block" className="flex flex-col gap-3 py-3">
       <div className="flex items-center" aria-hidden>
         <span className="h-px flex-1 bg-primary" />
         <span className="mx-2 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -388,8 +410,7 @@ function InsertPoint({
         </span>
         <span className="h-px flex-1 bg-primary" />
       </div>
-      <div className="mx-auto grid w-full max-w-md grid-cols-4 gap-2 rounded-lg border bg-popover p-2 shadow-sm"
-      >
+      <div className="mx-auto grid w-full max-w-md grid-cols-4 gap-2 rounded-lg border bg-popover p-2 shadow-sm">
         {insertChoices.map((choice) => (
           <Button
             key={choice.kind}
@@ -452,7 +473,9 @@ function EmptyBlock({
     },
   }[kind]
   return (
-    <div className={cn('flex flex-col items-start gap-1 rounded-lg border border-dashed px-4 py-5')}>
+    <div
+      className={cn('flex flex-col items-start gap-1 rounded-lg border border-dashed px-4 py-5')}
+    >
       <span className="text-sm font-medium">{copy.title}</span>
       <span className="text-sm text-muted-foreground">{copy.detail}</span>
     </div>

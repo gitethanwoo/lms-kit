@@ -14,7 +14,13 @@ export const processVideo: TaskConfig<'process-video'> = {
   inputSchema: [{ name: 'videoId', type: 'text', required: true }],
   handler: async ({ input, req }) => {
     const payload = req.payload
-    const video = await payload.findByID({ collection: 'videos', id: input.videoId, depth: 0, overrideAccess: true, req })
+    const video = await payload.findByID({
+      collection: 'videos',
+      id: input.videoId,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
     const key = video.original.key
 
     const encodeJob = video.encode?.jobId ?? (await startEncode(String(video.id), key))
@@ -31,7 +37,11 @@ export const processVideo: TaskConfig<'process-video'> = {
       await payload.update({
         collection: 'videos',
         id: video.id,
-        data: { captions: captionsJob ? { status: 'running', jobId: captionsJob, error: null } : { status: 'skipped' } },
+        data: {
+          captions: captionsJob
+            ? { status: 'running', jobId: captionsJob, error: null }
+            : { status: 'skipped' },
+        },
         overrideAccess: true,
         req,
       })

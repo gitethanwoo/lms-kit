@@ -1,11 +1,6 @@
 import type { Where } from 'payload'
 
-import {
-  notifyAnnouncement,
-  notifyExtension,
-  notifyInvited,
-  notifyReviewReturned,
-} from '../notify'
+import { notifyAnnouncement, notifyExtension, notifyInvited, notifyReviewReturned } from '../notify'
 import { dbId, isDbId, lms, refId } from '../payload'
 import {
   courseIdFor,
@@ -203,7 +198,13 @@ async function completeAssignment(
 
   const published = await findCourse(courseSlug, { view: 'learning' })
   if (!published) return
-  await recordCompletion(viewer, published, enrollment, { kind: 'assignment', id: assignmentId }, { moveOn: false })
+  await recordCompletion(
+    viewer,
+    published,
+    enrollment,
+    { kind: 'assignment', id: assignmentId },
+    { moveOn: false },
+  )
 }
 
 // Extensions
@@ -320,7 +321,10 @@ export function parseEmails(text: string) {
  * Invite people to a course by email. Someone who already has an account is
  * linked to the invitation; anyone already enrolled or invited is skipped.
  */
-export async function inviteLearners(viewer: Viewer, input: { courseSlug: string; emails: string }) {
+export async function inviteLearners(
+  viewer: Viewer,
+  input: { courseSlug: string; emails: string },
+) {
   assertInstructor(viewer, input.courseSlug)
   const emails = parseEmails(input.emails)
   if (emails.length === 0) throw new Invalid('Add at least one email address.')
@@ -335,7 +339,9 @@ export async function inviteLearners(viewer: Viewer, input: { courseSlug: string
   const courseId = await requireCourseId(input.courseSlug)
   const payload = await lms()
   const roster = await listRoster(input.courseSlug)
-  const invitedEmails = new Set(roster.flatMap((row) => (row.email ? [row.email.toLowerCase()] : [])))
+  const invitedEmails = new Set(
+    roster.flatMap((row) => (row.email ? [row.email.toLowerCase()] : [])),
+  )
   const learnerIds = new Set(roster.flatMap((row) => (row.learnerId ? [row.learnerId] : [])))
   const users = await payload.find({
     collection: 'users',
@@ -414,7 +420,9 @@ async function assertKeepsAnInstructor(courseSlug: string, memberId: string) {
   const team = await listTeam(courseSlug)
   const instructors = team.filter((member) => member.role === 'instructor')
   if (instructors.length === 1 && instructors[0].personId === memberId) {
-    throw new Invalid('A course needs at least one instructor. Make someone else an instructor first.')
+    throw new Invalid(
+      'A course needs at least one instructor. Make someone else an instructor first.',
+    )
   }
 }
 

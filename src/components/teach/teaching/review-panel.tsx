@@ -55,7 +55,11 @@ export function ReviewPanel({
   const total = complete ? values.reduce((sum, value) => sum + value, 0) : undefined
   const hasFeedback = feedback.trim().length > 0
 
-  const submitButton = (outcome: Outcome, label: string, props: React.ComponentProps<typeof Button>) => (
+  const submitButton = (
+    outcome: Outcome,
+    label: string,
+    props: React.ComponentProps<typeof Button>,
+  ) => (
     <Button
       type="submit"
       name="outcome"

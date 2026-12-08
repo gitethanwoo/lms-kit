@@ -341,7 +341,9 @@ export async function saveQuizAction(_: ActionState, form: FormData): Promise<Ac
   if (failed) return failed
   revalidateCourse(courseSlug)
   return {
-    message: publish ? 'Quiz published.' : 'Quiz draft saved. Learners won’t see it until you publish.',
+    message: publish
+      ? 'Quiz published.'
+      : 'Quiz draft saved. Learners won’t see it until you publish.',
   }
 }
 

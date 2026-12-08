@@ -13,7 +13,11 @@ import { getViewer } from '@/lms/viewer'
 export async function GET(_request: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const config = mediaConfig()
   const { path } = await params
-  if (config.delivery !== 'app' || path.length < 2 || path.some((part) => part === '..' || part === '.')) {
+  if (
+    config.delivery !== 'app' ||
+    path.length < 2 ||
+    path.some((part) => part === '..' || part === '.')
+  ) {
     return new Response('Not found', { status: 404 })
   }
   const video = await watchableVideo(await getViewer(), path[0])
@@ -21,7 +25,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pat
 
   try {
     const object = await s3Client().send(
-      new GetObjectCommand({ Bucket: config.videoBucket, Key: `${config.videoPrefix}/${path.join('/')}` }),
+      new GetObjectCommand({
+        Bucket: config.videoBucket,
+        Key: `${config.videoPrefix}/${path.join('/')}`,
+      }),
     )
     return new Response(object.Body?.transformToWebStream(), {
       headers: {

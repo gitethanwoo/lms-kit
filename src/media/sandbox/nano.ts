@@ -27,26 +27,61 @@ const project = path.resolve(process.cwd(), 'sandbox/transcribe')
 const python = path.join(project, '.venv/bin/python')
 
 async function transcribe(videoId: string, originalKey: string, jobName: string, language: string) {
-  if (!existsSync(python)) throw new Error('The sandbox transcriber isn’t set up. Run `pnpm sandbox:setup`.')
+  if (!existsSync(python))
+    throw new Error('The sandbox transcriber isn’t set up. Run `pnpm sandbox:setup`.')
   const config = mediaConfig()
   const work = await mkdtemp(path.join(tmpdir(), 'folio-captions-'))
   try {
     const input = path.join(work, 'original')
     const audio = path.join(work, 'audio.wav')
     await download(config.uploadsBucket, originalKey, input)
-    await run('ffmpeg', ['-v', 'error', '-y', '-i', input, '-vn', '-ac', '1', '-ar', '16000', audio])
-    const { stdout } = await run(python, [path.join(project, 'transcribe.py'), audio, '--language', language.slice(0, 2)], {
-      maxBuffer: 1 << 26,
-      timeout: 30 * 60_000,
-    })
+    await run('ffmpeg', [
+      '-v',
+      'error',
+      '-y',
+      '-i',
+      input,
+      '-vn',
+      '-ac',
+      '1',
+      '-ar',
+      '16000',
+      audio,
+    ])
+    const { stdout } = await run(
+      python,
+      [path.join(project, 'transcribe.py'), audio, '--language', language.slice(0, 2)],
+      {
+        maxBuffer: 1 << 26,
+        timeout: 30 * 60_000,
+      },
+    )
     const result = JSON.parse(stdout) as { text: string; words: TimedWord[] }
 
     // Shaped like Transcribe's output, as far as the app reads it.
-    const json = { jobName, status: 'COMPLETED', results: { transcripts: [{ transcript: result.text }] } }
+    const json = {
+      jobName,
+      status: 'COMPLETED',
+      results: { transcripts: [{ transcript: result.text }] },
+    }
     const folder = videoKeys(videoId, config).captionsFolder
     const s3 = s3Client()
-    await s3.send(new PutObjectCommand({ Bucket: config.videoBucket, Key: `${folder}${jobName}.json`, Body: JSON.stringify(json), ContentType: 'application/json' }))
-    await s3.send(new PutObjectCommand({ Bucket: config.videoBucket, Key: `${folder}${jobName}.vtt`, Body: toVtt(result.words), ContentType: 'text/vtt' }))
+    await s3.send(
+      new PutObjectCommand({
+        Bucket: config.videoBucket,
+        Key: `${folder}${jobName}.json`,
+        Body: JSON.stringify(json),
+        ContentType: 'application/json',
+      }),
+    )
+    await s3.send(
+      new PutObjectCommand({
+        Bucket: config.videoBucket,
+        Key: `${folder}${jobName}.vtt`,
+        Body: toVtt(result.words),
+        ContentType: 'text/vtt',
+      }),
+    )
 
     await postMediaEvent({
       source: 'aws.transcribe',
@@ -59,7 +94,12 @@ async function transcribe(videoId: string, originalKey: string, jobName: string,
 }
 
 /** Starts captioning in the background, like StartTranscriptionJob. */
-export function transcribeLocally(videoId: string, originalKey: string, jobName: string, language: string) {
+export function transcribeLocally(
+  videoId: string,
+  originalKey: string,
+  jobName: string,
+  language: string,
+) {
   transcribe(videoId, originalKey, jobName, language).catch(async (error: unknown) => {
     console.error('[sandbox captions] failed', error)
     await postMediaEvent({

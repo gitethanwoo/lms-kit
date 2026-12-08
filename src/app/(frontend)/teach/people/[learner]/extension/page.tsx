@@ -33,10 +33,8 @@ export default async function ExtensionPage({
   const query = await searchParams
   const onRoster = async (slug: string) =>
     (await listRoster(slug)).find((row) => row.learnerId === learnerId && row.person)
-  const { course } = await teachingWorkspace(
-    param(query.course),
-    'instruct',
-    async (candidate) => Boolean(await onRoster(candidate.slug)),
+  const { course } = await teachingWorkspace(param(query.course), 'instruct', async (candidate) =>
+    Boolean(await onRoster(candidate.slug)),
   )
   if (!course) return <NoAccess crumb="People" need="instruct" />
 
@@ -47,9 +45,7 @@ export default async function ExtensionPage({
   if (!enrollment?.person || !assignment) notFound()
 
   const learner = enrollment.person
-  const submissions = await Promise.all(
-    assignments.map((item) => getSubmission(item, learner.id)),
-  )
+  const submissions = await Promise.all(assignments.map((item) => getSubmission(item, learner.id)))
   const submission = submissions[assignments.indexOf(assignment)]
   const otherExtensions = submissions.filter(
     (other) => other.extendedTo && other.assignmentId !== assignment.id,
@@ -94,7 +90,9 @@ export default async function ExtensionPage({
               }
               courseDeadlineDay={dueDay}
               deadlineTime={assignment.dueAt ? formatTime(assignment.dueAt) : '11:59 PM'}
-              initialDay={submission.extendedTo ? wallDay(submission.extendedTo) : addDays(dueDay, 3)}
+              initialDay={
+                submission.extendedTo ? wallDay(submission.extendedTo) : addDays(dueDay, 3)
+              }
               initialReason={submission.extensionReason ?? ''}
               extended={Boolean(submission.extendedTo)}
               backHref={rosterHref}

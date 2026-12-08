@@ -72,9 +72,12 @@ export default async function UpdateAssignmentPage({ params }: ScreenProps<Param
   const live = assignment.versions.find((version) => version.state === 'published')
   const draft = assignment.versions.find((version) => version.state === 'draft')
   const work = await submittedWork(assignment)
-  const removed = live && draft
-    ? live.criteria.filter((criterion) => !draft.criteria.some((item) => item.id === criterion.id))
-    : []
+  const removed =
+    live && draft
+      ? live.criteria.filter(
+          (criterion) => !draft.criteria.some((item) => item.id === criterion.id),
+        )
+      : []
 
   return (
     <>

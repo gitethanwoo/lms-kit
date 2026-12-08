@@ -61,7 +61,12 @@ export async function reviewSubmissionAction(
     if (name.startsWith('score:') && typeof value === 'string') scores[name.slice(6)] = value
   }
   const result = await run((viewer) =>
-    reviewSubmission(viewer, { submissionId, outcome, scores, feedback: text(formData, 'feedback') }),
+    reviewSubmission(viewer, {
+      submissionId,
+      outcome,
+      scores,
+      feedback: text(formData, 'feedback'),
+    }),
   )
   if (!result.ok) return { error: result.error }
   revalidateCourse(result.value.courseSlug)

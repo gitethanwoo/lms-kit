@@ -26,23 +26,45 @@ function objectOf(url: URL) {
   return { bucket, key }
 }
 
-function send(upstream: Upstream, method: string, pathAndQuery: string, headers: http.OutgoingHttpHeaders, body?: Buffer) {
-  return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: Buffer }>((resolve, reject) => {
-    const request = http.request({ ...upstream, method, path: pathAndQuery, headers }, (response) => {
-      const chunks: Buffer[] = []
-      response.on('data', (chunk: Buffer) => chunks.push(chunk))
-      response.on('end', () => resolve({ status: response.statusCode ?? 502, headers: response.headers, body: Buffer.concat(chunks) }))
-      response.on('error', reject)
-    })
-    request.on('error', reject)
-    request.end(body)
-  })
+function send(
+  upstream: Upstream,
+  method: string,
+  pathAndQuery: string,
+  headers: http.OutgoingHttpHeaders,
+  body?: Buffer,
+) {
+  return new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: Buffer }>(
+    (resolve, reject) => {
+      const request = http.request(
+        { ...upstream, method, path: pathAndQuery, headers },
+        (response) => {
+          const chunks: Buffer[] = []
+          response.on('data', (chunk: Buffer) => chunks.push(chunk))
+          response.on('end', () =>
+            resolve({
+              status: response.statusCode ?? 502,
+              headers: response.headers,
+              body: Buffer.concat(chunks),
+            }),
+          )
+          response.on('error', reject)
+        },
+      )
+      request.on('error', reject)
+      request.end(body)
+    },
+  )
 }
 
 async function save(data: string, upstream: Upstream, bucket: string, key: string) {
   // Read the object back rather than keep the request body, which the AWS SDK
   // may have sent in its chunked, signed encoding.
-  const object = await send(upstream, 'GET', `/${bucket}/${key.split('/').map(encodeURIComponent).join('/')}`, {})
+  const object = await send(
+    upstream,
+    'GET',
+    `/${bucket}/${key.split('/').map(encodeURIComponent).join('/')}`,
+    {},
+  )
   if (object.status !== 200) return
   const file = path.join(objectsDir(data), bucket, key)
   const meta = path.join(metaDir(data), bucket, `${key}.json`)
@@ -57,7 +79,15 @@ async function remove(data: string, bucket: string, key: string) {
   await rm(path.join(metaDir(data), bucket, `${key}.json`), { force: true })
 }
 
-export function startS3Mirror({ port, upstream, data }: { port: number; upstream: Upstream; data: string }) {
+export function startS3Mirror({
+  port,
+  upstream,
+  data,
+}: {
+  port: number
+  upstream: Upstream
+  data: string
+}) {
   const server = http.createServer(async (req, res) => {
     try {
       const chunks: Buffer[] = []
@@ -80,7 +110,11 @@ export function startS3Mirror({ port, upstream, data }: { port: number; upstream
       } else if (method === 'POST' && url.searchParams.has('delete') && body) {
         const bucket = url.pathname.split('/')[1]
         for (const [, key] of body.toString().matchAll(/<Key>([^<]+)<\/Key>/g)) {
-          await remove(data, bucket, key.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'))
+          await remove(
+            data,
+            bucket,
+            key.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'),
+          )
         }
       }
     } catch (error) {
@@ -88,7 +122,9 @@ export function startS3Mirror({ port, upstream, data }: { port: number; upstream
       if (!res.headersSent) res.writeHead(502).end()
     }
   })
-  return new Promise<http.Server>((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)))
+  return new Promise<http.Server>((resolve) =>
+    server.listen(port, '127.0.0.1', () => resolve(server)),
+  )
 }
 
 /** Puts every object kept on disk back into the emulator. Returns how many. */

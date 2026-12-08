@@ -16,7 +16,11 @@ import { findCourse, learnerItems } from '@/lms/queries'
 import type { ItemKind } from '@/lms/types'
 import { getViewer, isEnrolled } from '@/lms/viewer'
 
-const kindLabel: Record<ItemKind, string> = { lesson: 'Lesson', quiz: 'Quiz', assignment: 'Assignment' }
+const kindLabel: Record<ItemKind, string> = {
+  lesson: 'Lesson',
+  quiz: 'Quiz',
+  assignment: 'Assignment',
+}
 
 /**
  * 11 · Discover a course: the public course page. The details run down the
@@ -46,7 +50,10 @@ export default async function CourseLandingPage({ params }: ScreenProps<{ course
     join = <EnrollButton courseSlug={course.slug} wide />
   } else {
     join = (
-      <Link href={`/sign-in?returnTo=${encodeURIComponent(`/discover/${course.slug}`)}`} className={wide}>
+      <Link
+        href={`/sign-in?returnTo=${encodeURIComponent(`/discover/${course.slug}`)}`}
+        className={wide}
+      >
         Join course
       </Link>
     )
@@ -70,7 +77,9 @@ export default async function CourseLandingPage({ params }: ScreenProps<{ course
           <header className="flex flex-col gap-4 lg:col-start-1">
             <PageTitle className="text-4xl">{course.title}</PageTitle>
             {course.summary && (
-              <p className="max-w-2xl text-lg text-pretty text-muted-foreground">{course.summary}</p>
+              <p className="max-w-2xl text-lg text-pretty text-muted-foreground">
+                {course.summary}
+              </p>
             )}
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
               {facts.map(({ icon: Icon, text }) => (
@@ -98,16 +107,14 @@ export default async function CourseLandingPage({ params }: ScreenProps<{ course
               ) : (
                 <PhotoPlaceholder label="No cover" className="rounded-none border-0 border-b" />
               )}
-              <div className="p-5">
-                {join}
-              </div>
+              <div className="p-5">{join}</div>
             </div>
           </aside>
 
           <div className="flex flex-col gap-10 lg:col-start-1">
             {course.outcomes.length > 0 && (
               <Section title="What you’ll learn">
-<ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-muted-foreground">
+                <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-muted-foreground">
                   {course.outcomes.map((outcome) => (
                     <li key={outcome}>{outcome}</li>
                   ))}
@@ -115,16 +122,19 @@ export default async function CourseLandingPage({ params }: ScreenProps<{ course
               </Section>
             )}
 
-            <Section
-              title="Course outline"
-            >
+            <Section title="Course outline">
               <div className="flex flex-col gap-6">
                 {course.modules.map((module) => {
                   const items = visible.filter((item) => item.moduleNumber === module.number)
                   return (
-                    <section key={module.id} aria-labelledby={`module-${module.id}`} className="flex flex-col gap-3">
+                    <section
+                      key={module.id}
+                      aria-labelledby={`module-${module.id}`}
+                      className="flex flex-col gap-3"
+                    >
                       <h3 id={`module-${module.id}`} className="font-medium">
-                        <span className="text-muted-foreground tabular-nums">{module.number}.</span> {module.title}
+                        <span className="text-muted-foreground tabular-nums">{module.number}.</span>{' '}
+                        {module.title}
                       </h3>
                       {items.length > 0 ? (
                         <ul className="divide-y rounded-lg border">

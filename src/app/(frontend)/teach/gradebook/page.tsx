@@ -17,8 +17,21 @@ import { withCourse } from '@/components/teach/teaching/links'
 import { NoAccess } from '@/components/teach/teaching/no-access'
 import { buttonVariants } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { formatDate, formatDateTime, formatScore, formatTime, submissionStatusLabels } from '@/lms/format'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import {
+  formatDate,
+  formatDateTime,
+  formatScore,
+  formatTime,
+  submissionStatusLabels,
+} from '@/lms/format'
 import { param, type ScreenProps } from '@/lms/page-props'
 import {
   attemptScore,
@@ -94,7 +107,9 @@ export default async function GradebookPage({ searchParams }: ScreenProps) {
             </EmptyHeader>
           </Empty>
         ) : (
-          <div className={cn('grid gap-8', selection && 'lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-0')}>
+          <div
+            className={cn('grid gap-8', selection && 'lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-0')}
+          >
             <div className={cn('min-w-0', selection && 'lg:pr-8')}>
               <Table className="min-w-xl">
                 <TableHeader>
@@ -118,7 +133,8 @@ export default async function GradebookPage({ searchParams }: ScreenProps) {
                       </TableCell>
                       {columns.map((column) => {
                         const selected =
-                          selection?.learner.id === learner.id && selection.column.item.slug === column.item.slug
+                          selection?.learner.id === learner.id &&
+                          selection.column.item.slug === column.item.slug
                         const cell = cells.get(`${learner.id}:${column.item.slug}`)
                         if (!cell) return null
                         return (
@@ -132,8 +148,14 @@ export default async function GradebookPage({ searchParams }: ScreenProps) {
                                 selected && 'bg-accent text-accent-foreground hover:bg-accent',
                               )}
                             >
-                              <span className={cn('tabular-nums', cell.score && 'font-medium')}>{cell.primary}</span>
-                              {cell.secondary && <span className="text-xs text-muted-foreground">{cell.secondary}</span>}
+                              <span className={cn('tabular-nums', cell.score && 'font-medium')}>
+                                {cell.primary}
+                              </span>
+                              {cell.secondary && (
+                                <span className="text-xs text-muted-foreground">
+                                  {cell.secondary}
+                                </span>
+                              )}
                             </Link>
                           </TableCell>
                         )
@@ -198,7 +220,9 @@ async function gradeCell(column: Column, learner: Person): Promise<Cell> {
   }
   return {
     primary: submissionStatusLabels[submission.status],
-    secondary: submission.extendedTo ? `Extended to ${formatDateTime(submission.extendedTo)}` : undefined,
+    secondary: submission.extendedTo
+      ? `Extended to ${formatDateTime(submission.extendedTo)}`
+      : undefined,
     score: false,
   }
 }
@@ -223,7 +247,9 @@ async function HistoryList({
           ).length
           return (
             <li key={attempt.number} className="flex flex-col gap-0.5 py-3 text-sm">
-              <span className="text-muted-foreground tabular-nums">{formatDateTime(attempt.submittedAt!)}</span>
+              <span className="text-muted-foreground tabular-nums">
+                {formatDateTime(attempt.submittedAt!)}
+              </span>
               <span className="font-medium">
                 Attempt {attempt.number} · {formatScore(correct, column.item.questions.length)}
               </span>
@@ -242,12 +268,16 @@ async function HistoryList({
       {events.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {submissionStatusLabels[submission.status]}.
-          {submission.extendedTo && ` Deadline extended to ${formatDateTime(submission.extendedTo)}.`}
+          {submission.extendedTo &&
+            ` Deadline extended to ${formatDateTime(submission.extendedTo)}.`}
         </p>
       ) : (
         <ol className="flex flex-col divide-y border-y">
           {events.map((event, index) => (
-            <li key={`${event.at}-${index}`} className="grid grid-cols-[5rem_1fr] gap-x-3 py-3 text-sm">
+            <li
+              key={`${event.at}-${index}`}
+              className="grid grid-cols-[5rem_1fr] gap-x-3 py-3 text-sm"
+            >
               <span className="text-muted-foreground tabular-nums">{formatTime(event.at)}</span>
               <span className="font-medium">{event.label}</span>
               <span className="text-xs text-muted-foreground">{formatDate(event.at)}</span>

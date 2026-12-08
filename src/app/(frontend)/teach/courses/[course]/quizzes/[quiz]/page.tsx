@@ -2,11 +2,7 @@ import { Notice } from '@/components/lms/notice'
 import { Page } from '@/components/shell/page'
 import { Topbar } from '@/components/shell/topbar'
 import { AccessNotice } from '@/components/teach/authoring/access-notice'
-import {
-  courseCrumbs,
-  instructorName,
-  loadQuiz,
-} from '@/components/teach/authoring/load'
+import { courseCrumbs, instructorName, loadQuiz } from '@/components/teach/authoring/load'
 import { QuizEditor } from '@/components/teach/authoring/quiz-editor'
 import { param, type ScreenProps } from '@/lms/page-props'
 import { findOutlineItem, listQuizAttempts, listRoster } from '@/lms/queries'

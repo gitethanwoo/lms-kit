@@ -1,4 +1,10 @@
-import { ValidationError, type CollectionSlug, type Field, type FieldHook, type RelationshipField } from 'payload'
+import {
+  ValidationError,
+  type CollectionSlug,
+  type Field,
+  type FieldHook,
+  type RelationshipField,
+} from 'payload'
 import { slugify } from 'payload/shared'
 
 /** Course content that can sit in a course outline. */
@@ -15,7 +21,9 @@ export const courseField: RelationshipField = {
 }
 
 const idOf = (value: unknown) =>
-  value && typeof value === 'object' && 'id' in value ? (value as { id: number | string }).id : value
+  value && typeof value === 'object' && 'id' in value
+    ? (value as { id: number | string }).id
+    : value
 
 /**
  * Fills and checks a slug within its course. Payload's own slug field dedupes

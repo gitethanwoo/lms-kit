@@ -160,7 +160,9 @@ export function ReplaceFileForm({
                   <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
                   <span className="flex flex-col">
                     <span className="font-medium">Upload interrupted</span>
-                    <span className="text-muted-foreground">Your current file is still available.</span>
+                    <span className="text-muted-foreground">
+                      Your current file is still available.
+                    </span>
                   </span>
                 </div>
               ) : phase === 'uploading' ? (

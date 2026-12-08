@@ -11,7 +11,9 @@ import { mediaConfig } from './config'
 /** People who teach the video's course, and learners enrolled in it. */
 export async function canWatch(viewer: Viewer | null, video: VideoAsset) {
   if (!viewer || !video.courseSlug) return false
-  return Boolean(courseRole(viewer, video.courseSlug)) || (await isEnrolled(viewer, video.courseSlug))
+  return (
+    Boolean(courseRole(viewer, video.courseSlug)) || (await isEnrolled(viewer, video.courseSlug))
+  )
 }
 
 /** The video `/video/<id>/…` belongs to, if the viewer may watch it. */
@@ -35,12 +37,23 @@ export async function grantVideoAccess(video: VideoAsset) {
     keyPairId: config.cloudFront.keyPairId,
     privateKey: config.cloudFront.privateKey,
     policy: JSON.stringify({
-      Statement: [{ Resource: `${appOrigin()}${path}*`, Condition: { DateLessThan: { 'AWS:EpochTime': expires } } }],
+      Statement: [
+        {
+          Resource: `${appOrigin()}${path}*`,
+          Condition: { DateLessThan: { 'AWS:EpochTime': expires } },
+        },
+      ],
     }),
   })
   const jar = await cookies()
   for (const [name, value] of Object.entries(signed)) {
     if (!value) continue
-    jar.set(name, value, { path, httpOnly: true, secure: true, sameSite: 'lax', expires: new Date(expires * 1000) })
+    jar.set(name, value, {
+      path,
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      expires: new Date(expires * 1000),
+    })
   }
 }

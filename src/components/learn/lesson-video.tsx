@@ -78,7 +78,9 @@ export function LessonVideo({
       }}
       onEnded={() => {
         if (!completeOnEnd || !trackPosition) return
-        void completeLessonAction(courseSlug, lessonSlug, { stay: true }).then(() => router.refresh())
+        void completeLessonAction(courseSlug, lessonSlug, { stay: true }).then(() =>
+          router.refresh(),
+        )
       }}
     />
   )

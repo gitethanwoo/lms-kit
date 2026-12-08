@@ -95,9 +95,17 @@ export function PublishStateBadge({
 }
 
 /** Quiet inline save state next to a title: "Draft saved". */
-export function SaveState({ children, className }: { children: React.ReactNode; className?: string }) {
+export function SaveState({
+  children,
+  className,
+}: {
+  children: React.ReactNode
+  className?: string
+}) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 text-sm text-muted-foreground', className)}>
+    <span
+      className={cn('inline-flex items-center gap-1.5 text-sm text-muted-foreground', className)}
+    >
       <CheckIcon aria-hidden className="size-3.5" />
       {children}
     </span>

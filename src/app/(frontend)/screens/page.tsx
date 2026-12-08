@@ -55,18 +55,25 @@ export default function ScreensPage() {
                         prefetch={false}
                         className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none"
                       >
-                        <span className="w-6 text-sm tabular-nums text-muted-foreground">{screen.number}</span>
+                        <span className="w-6 text-sm tabular-nums text-muted-foreground">
+                          {screen.number}
+                        </span>
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="font-medium">{screen.title}</span>
                           <span className="truncate text-sm text-muted-foreground">
-                            {screen.as === 'visitor' ? 'Signed out' : `As ${demoPeople[screen.as].name}`}
+                            {screen.as === 'visitor'
+                              ? 'Signed out'
+                              : `As ${demoPeople[screen.as].name}`}
                             {screen.moment && ` · ${momentLabels[screen.moment]}`}
                           </span>
                         </span>
                         <StateBadge className="hidden sm:inline-flex">
                           {screen.role === 'instructor' ? 'Instructor' : 'Learner'}
                         </StateBadge>
-                        <ArrowUpRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                        <ArrowUpRightIcon
+                          aria-hidden
+                          className="size-4 shrink-0 text-muted-foreground"
+                        />
                       </Link>
                     </li>
                   ))}

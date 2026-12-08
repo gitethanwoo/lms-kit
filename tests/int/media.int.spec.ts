@@ -8,18 +8,28 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { migrateAuthSchema } from '@/auth/migrate'
 import { seedDemo } from '@/lms/demo/seed'
 import { courseIdFor, findVideo } from '@/lms/queries'
-import { handleMediaEvent, transcriptionJobName, videoIdFromJobName, type MediaConvertEvent } from '@/media/events'
+import {
+  handleMediaEvent,
+  transcriptionJobName,
+  videoIdFromJobName,
+  type MediaConvertEvent,
+} from '@/media/events'
 import { captionCues, paragraphs, toVtt, type TimedWord } from '@/media/vtt'
 
 const words = (text: string, start = 0, gap = 0.3): TimedWord[] =>
-  text.split(' ').map((word, index) => ({ word, start: start + index * gap, end: start + index * gap + 0.25 }))
+  text
+    .split(' ')
+    .map((word, index) => ({ word, start: start + index * gap, end: start + index * gap + 0.25 }))
 
 describe('captions', () => {
   it('starts a new cue at a sentence end, a pause, or when one gets long', () => {
     const cues = captionCues([
       ...words('Late afternoon is easy. The sun is low'),
       ...words('and every wall has an edge.', 5),
-      ...words('one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen', 9),
+      ...words(
+        'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen',
+        9,
+      ),
     ])
     expect(cues.map((cue) => cue.text)).toEqual([
       'Late afternoon is easy.',
@@ -37,7 +47,11 @@ describe('captions', () => {
   })
 
   it('splits a transcript into paragraphs of a few sentences', () => {
-    expect(paragraphs('One. Two? Three! Four. Five', 2)).toEqual(['One. Two?', 'Three! Four.', 'Five'])
+    expect(paragraphs('One. Two? Three! Four. Five', 2)).toEqual([
+      'One. Two?',
+      'Three! Four.',
+      'Five',
+    ])
   })
 
   it('finds the video a Transcribe job belongs to from its name', () => {
@@ -65,7 +79,12 @@ describe('media events', () => {
         title: 'Event test',
         course: courseId,
         status: 'processing',
-        original: { key: 'videos/test/original.mp4', filename: 'original.mp4', contentType: 'video/mp4', size: 1 },
+        original: {
+          key: 'videos/test/original.mp4',
+          filename: 'original.mp4',
+          contentType: 'video/mp4',
+          size: 1,
+        },
         encode: { status: 'running', jobId },
         captions: { status: 'running' },
       },
@@ -73,7 +92,11 @@ describe('media events', () => {
     })
   }
 
-  const finished = (videoId: number, jobId: string, status: 'COMPLETE' | 'ERROR' = 'COMPLETE'): MediaConvertEvent => ({
+  const finished = (
+    videoId: number,
+    jobId: string,
+    status: 'COMPLETE' | 'ERROR' = 'COMPLETE',
+  ): MediaConvertEvent => ({
     source: 'aws.mediaconvert',
     'detail-type': 'MediaConvert Job State Change',
     detail: {
@@ -92,7 +115,9 @@ describe('media events', () => {
         },
         {
           type: 'FILE_GROUP',
-          outputDetails: [{ outputFilePaths: [`s3://lms-video/video/${videoId}/poster/poster.0000000.jpg`] }],
+          outputDetails: [
+            { outputFilePaths: [`s3://lms-video/video/${videoId}/poster/poster.0000000.jpg`] },
+          ],
         },
       ],
     },

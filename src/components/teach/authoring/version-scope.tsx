@@ -24,7 +24,11 @@ export function VersionScope({
   return (
     <FieldSet>
       <FieldLegend>Apply the new rubric</FieldLegend>
-      <RadioGroup value={scope} onValueChange={(value) => setScope(String(value))} className="gap-3">
+      <RadioGroup
+        value={scope}
+        onValueChange={(value) => setScope(String(value))}
+        className="gap-3"
+      >
         <ChoiceCard
           value="future"
           title="Work graded from now on"
@@ -32,8 +36,7 @@ export function VersionScope({
             work.attempts === 0
               ? 'No work has been submitted yet.'
               : [
-                  work.graded > 0 &&
-                    `${plural(work.graded, 'returned grade')} keep their scores.`,
+                  work.graded > 0 && `${plural(work.graded, 'returned grade')} keep their scores.`,
                   work.waiting > 0 &&
                     `${plural(work.waiting, 'submission')} waiting for review will be graded with version ${nextVersion}.`,
                 ]

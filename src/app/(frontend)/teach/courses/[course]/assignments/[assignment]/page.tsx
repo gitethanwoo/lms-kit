@@ -85,7 +85,8 @@ export default async function AssignmentPage({ params, searchParams }: ScreenPro
           initial={{
             prompt: assignment.prompt,
             dueAt: wallClock(assignment.dueAt),
-            requirement: matched ?? (options.some((o) => o.value === 'current') ? 'current' : 'one-photo'),
+            requirement:
+              matched ?? (options.some((o) => o.value === 'current') ? 'current' : 'one-photo'),
             revisions: assignment.revisions,
           }}
           requirementOptions={options}

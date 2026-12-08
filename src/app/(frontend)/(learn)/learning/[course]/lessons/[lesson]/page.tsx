@@ -95,7 +95,8 @@ export default async function LessonPage({
   const blocks = lesson.published?.blocks ?? []
   const video = blocks.find((block) => block.type === 'video')
   // The lesson's own transcript, or the one made from the video's captions.
-  const transcript = lesson.transcript ?? (video?.type === 'video' ? video.video.transcript : undefined)
+  const transcript =
+    lesson.transcript ?? (video?.type === 'video' ? video.video.transcript : undefined)
   const texts = blocks.filter((block) => block.type === 'text' && block.text !== lesson.intro)
   const resources = (
     await Promise.all(
@@ -113,11 +114,7 @@ export default async function LessonPage({
     ) : (
       <div className="flex flex-col gap-2">
         {resources.map((file) => (
-          <FileRow
-            key={file.id}
-            name={file.name}
-            actions={<DownloadButton file={file} />}
-          />
+          <FileRow key={file.id} name={file.name} actions={<DownloadButton file={file} />} />
         ))}
       </div>
     )

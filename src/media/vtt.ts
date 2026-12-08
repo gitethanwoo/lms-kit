@@ -35,7 +35,9 @@ export function captionCues(words: TimedWord[]) {
     const previous = current[current.length - 1]
     if (previous) {
       const text = current.map((w) => w.word).join(' ')
-      const tooLong = word.end - current[0].start > maxCueSeconds || text.length + 1 + word.word.length > maxCueChars
+      const tooLong =
+        word.end - current[0].start > maxCueSeconds ||
+        text.length + 1 + word.word.length > maxCueChars
       const paused = word.start - previous.end > pauseSeconds
       if (tooLong || paused) flush()
     }
@@ -48,13 +50,27 @@ export function captionCues(words: TimedWord[]) {
 
 export function toVtt(words: TimedWord[]) {
   const cues = captionCues(words)
-  return ['WEBVTT', '', ...cues.flatMap((cue, index) => [String(index + 1), `${timestamp(cue.start)} --> ${timestamp(cue.end)}`, cue.text, ''])].join('\n')
+  return [
+    'WEBVTT',
+    '',
+    ...cues.flatMap((cue, index) => [
+      String(index + 1),
+      `${timestamp(cue.start)} --> ${timestamp(cue.end)}`,
+      cue.text,
+      '',
+    ]),
+  ].join('\n')
 }
 
 /** A transcript split into paragraphs of a few sentences each. */
 export function paragraphs(text: string, sentencesPer = 3) {
-  const sentences = text.match(/[^.!?]+[.!?]+["”’)]?\s*|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) ?? []
+  const sentences =
+    text
+      .match(/[^.!?]+[.!?]+["”’)]?\s*|[^.!?]+$/g)
+      ?.map((s) => s.trim())
+      .filter(Boolean) ?? []
   const result: string[] = []
-  for (let i = 0; i < sentences.length; i += sentencesPer) result.push(sentences.slice(i, i + sentencesPer).join(' '))
+  for (let i = 0; i < sentences.length; i += sentencesPer)
+    result.push(sentences.slice(i, i + sentencesPer).join(' '))
   return result
 }

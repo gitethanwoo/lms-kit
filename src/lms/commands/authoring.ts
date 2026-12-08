@@ -44,7 +44,9 @@ function requireEdit(viewer: Viewer, courseSlug: string) {
 
 function requirePublish(viewer: Viewer, courseSlug: string) {
   if (!can(viewer, courseSlug, 'publishLessons')) {
-    throw new Forbidden('Only the course instructor can publish. Your changes are saved as a draft.')
+    throw new Forbidden(
+      'Only the course instructor can publish. Your changes are saved as a draft.',
+    )
   }
 }
 
@@ -62,7 +64,8 @@ function requireText(value: unknown, { max, label }: { max: number; label: strin
 
 function checkUpload(file: File, { kind, types }: { kind: string; types: string[] }) {
   if (!(file instanceof File) || file.size === 0) throw new Invalid(`Choose ${kind} to upload.`)
-  if (file.size > MAX_UPLOAD) throw new Invalid(`That file is over 20 MB. Choose a smaller ${kind}.`)
+  if (file.size > MAX_UPLOAD)
+    throw new Invalid(`That file is over 20 MB. Choose a smaller ${kind}.`)
   if (!types.includes(file.type)) throw new Invalid(`That file isn’t ${kind}.`)
 }
 
@@ -109,7 +112,11 @@ function courseModules(doc: CourseDoc) {
 }
 
 /** A course's item by slug: its main document and latest save. */
-async function findItem<C extends OutlineCollection>(collection: C, courseSlug: string, slug: string) {
+async function findItem<C extends OutlineCollection>(
+  collection: C,
+  courseSlug: string,
+  slug: string,
+) {
   const payload = await lms()
   const where: Where = { course: { equals: await courseId(courseSlug) }, slug: { equals: slug } }
   const found =
@@ -157,7 +164,8 @@ export async function createCourse(
 
   let source: CourseDoc | undefined
   if (input.copyFrom) {
-    if (!courseRole(viewer, input.copyFrom)) throw new Forbidden('You can only copy courses you teach.')
+    if (!courseRole(viewer, input.copyFrom))
+      throw new Forbidden('You can only copy courses you teach.')
     source = await latestCourse(input.copyFrom)
   }
 
@@ -190,7 +198,9 @@ function withoutIds<T>(value: T): T {
   if (Array.isArray(value)) return value.map(withoutIds) as T
   if (value && typeof value === 'object') {
     return Object.fromEntries(
-      Object.entries(value).filter(([key]) => key !== 'id').map(([key, v]) => [key, withoutIds(v)]),
+      Object.entries(value)
+        .filter(([key]) => key !== 'id')
+        .map(([key, v]) => [key, withoutIds(v)]),
     ) as T
   }
   return value
@@ -208,7 +218,13 @@ async function copyOutline(viewer: Viewer, source: CourseDoc, target: CourseDoc)
     for (const item of sourceModule.items ?? []) {
       const id = dbId(refId(item.value) as string)
       if (item.relationTo === 'lessons') {
-        const doc = await payload.findByID({ collection: 'lessons', id, depth: 0, draft: true, ...trusted })
+        const doc = await payload.findByID({
+          collection: 'lessons',
+          id,
+          depth: 0,
+          draft: true,
+          ...trusted,
+        })
         if (doc.archived) continue
         const copy = await payload.create({
           collection: 'lessons',
@@ -231,7 +247,13 @@ async function copyOutline(viewer: Viewer, source: CourseDoc, target: CourseDoc)
         if (after) prerequisites.push({ lesson: copy.id, after: dbId(after) })
         items.push(itemRef('lesson', String(copy.id)))
       } else if (item.relationTo === 'quizzes') {
-        const doc = await payload.findByID({ collection: 'quizzes', id, depth: 0, draft: true, ...trusted })
+        const doc = await payload.findByID({
+          collection: 'quizzes',
+          id,
+          depth: 0,
+          draft: true,
+          ...trusted,
+        })
         const copy = await payload.create({
           collection: 'quizzes',
           data: {
@@ -247,7 +269,13 @@ async function copyOutline(viewer: Viewer, source: CourseDoc, target: CourseDoc)
         })
         items.push(itemRef('quiz', String(copy.id)))
       } else {
-        const doc = await payload.findByID({ collection: 'assignments', id, depth: 0, draft: true, ...trusted })
+        const doc = await payload.findByID({
+          collection: 'assignments',
+          id,
+          depth: 0,
+          draft: true,
+          ...trusted,
+        })
         const copy = await payload.create({
           collection: 'assignments',
           data: {
@@ -418,7 +446,14 @@ export async function addOutlineItem(
   } else if (collection === 'quizzes') {
     created = await payload.create({
       collection,
-      data: { title, course, attemptsAllowed: 2, passMark: 0, showExplanations: true, questions: [] },
+      data: {
+        title,
+        course,
+        attemptsAllowed: 2,
+        passMark: 0,
+        showExplanations: true,
+        questions: [],
+      },
       draft: true,
       ...as(viewer),
     })
@@ -538,7 +573,13 @@ async function courseVideoId(courseSlug: string, videoId: unknown) {
   const payload = await lms()
   const video =
     typeof videoId === 'string' && isDbId(videoId)
-      ? await payload.findByID({ collection: 'videos', id: dbId(videoId), depth: 0, disableErrors: true, overrideAccess: true })
+      ? await payload.findByID({
+          collection: 'videos',
+          id: dbId(videoId),
+          depth: 0,
+          disableErrors: true,
+          overrideAccess: true,
+        })
       : null
   if (!video || refId(video.course) !== String(courseId)) {
     throw new Invalid('That video isn’t part of this course. Upload it again.')
@@ -570,7 +611,11 @@ export async function saveLessonDraft(
       const body = cleanText(block.text, { max: 20_000, label: 'A text block' })
       if (!body) continue
       const previous = block.id ? saved.get(block.id) : undefined
-      blocks.push({ blockType: 'text', body, ...(previous?.blockType === 'text' ? { id: previous.id } : {}) })
+      blocks.push({
+        blockType: 'text',
+        body,
+        ...(previous?.blockType === 'text' ? { id: previous.id } : {}),
+      })
     } else if ('upload' in block) {
       const file = input.uploads.get(block.upload)
       if (!file) throw new Invalid('A file didn’t finish uploading. Choose it again.')
@@ -636,7 +681,12 @@ export async function replaceLessonFile(
     throw new Invalid('This lesson no longer uses that file.')
   }
   const payload = await lms()
-  const current = await payload.findByID({ collection: 'documents', id: fileId, depth: 0, ...trusted })
+  const current = await payload.findByID({
+    collection: 'documents',
+    id: fileId,
+    depth: 0,
+    ...trusted,
+  })
   const replacement = await createDocument(viewer, input.file)
 
   let lessons: LessonDoc[] = [latest]
@@ -663,7 +713,10 @@ export async function replaceLessonFile(
       ...all.docs.filter((doc) => {
         const slug = slugOf.get(refId(doc.course) ?? '')
         return (
-          doc.id !== latest.id && uses(doc) && slug !== undefined && can(viewer, slug, 'editContent')
+          doc.id !== latest.id &&
+          uses(doc) &&
+          slug !== undefined &&
+          can(viewer, slug, 'editContent')
         )
       }),
     ]
@@ -676,7 +729,9 @@ export async function replaceLessonFile(
       id: lesson.id,
       data: {
         blocks: (lesson.blocks ?? []).map((block) =>
-          block.blockType === 'file' && swap(block) ? { ...block, document: replacement.id } : block,
+          block.blockType === 'file' && swap(block)
+            ? { ...block, document: replacement.id }
+            : block,
         ),
         changeNote: `Replaced ${current.filename ?? 'a file'}`,
       },
@@ -774,10 +829,16 @@ function lessonData(doc: LessonDoc) {
         case 'video':
           return { id: block.id, blockType: 'video', video: dbId(refId(block.video) as string) }
         case 'file':
-          return { id: block.id, blockType: 'file', document: dbId(refId(block.document) as string) }
+          return {
+            id: block.id,
+            blockType: 'file',
+            document: dbId(refId(block.document) as string),
+          }
       }
     }),
-    release: after ? { rule: 'after' as const, after: dbId(after) } : { rule: 'immediately' as const },
+    release: after
+      ? { rule: 'after' as const, after: dbId(after) }
+      : { rule: 'immediately' as const },
     completion: doc.completion,
     transcript: (doc.transcript ?? []).map(({ id, text }) => ({ id, text })),
     changeNote: doc.changeNote ?? '',
@@ -837,9 +898,14 @@ export type AccessRuleInput = {
 }
 
 /** Saves lessons' release and completion rules as drafts. */
-export async function saveAccessRules(viewer: Viewer, courseSlug: string, rules: AccessRuleInput[]) {
+export async function saveAccessRules(
+  viewer: Viewer,
+  courseSlug: string,
+  rules: AccessRuleInput[],
+) {
   requireEdit(viewer, courseSlug)
-  if (!Array.isArray(rules) || rules.length === 0) throw new Invalid('There are no changes to save.')
+  if (!Array.isArray(rules) || rules.length === 0)
+    throw new Invalid('There are no changes to save.')
   const { lessons } = await courseContent(await courseId(courseSlug))
   const byId = new Map(lessons.map((lesson) => [String(lesson.id), lesson]))
 
@@ -862,7 +928,8 @@ export async function saveAccessRules(viewer: Viewer, courseSlug: string, rules:
     let prerequisite: string | undefined
     if (rule.release?.rule === 'after') {
       prerequisite = String(rule.release.after)
-      if (!byId.has(prerequisite)) throw new Invalid(`Choose a lesson to finish before ${lesson.title}.`)
+      if (!byId.has(prerequisite))
+        throw new Invalid(`Choose a lesson to finish before ${lesson.title}.`)
       if (prerequisite === String(lesson.id)) {
         throw new Invalid(`${lesson.title} can’t require itself.`)
       }
@@ -982,12 +1049,16 @@ export async function saveAssignment(
   }
   const seen = new Set<string>()
   const rubric = input.rubric.map((criterion, index) => {
-    const title = requireText(criterion.title, { max: 120, label: `A name for criterion ${index + 1}` })
+    const title = requireText(criterion.title, {
+      max: 120,
+      label: `A name for criterion ${index + 1}`,
+    })
     const points = Number(criterion.points)
     if (!Number.isInteger(points) || points < 1 || points > 100) {
       throw new Invalid(`Give ${title} between 1 and 100 points.`)
     }
-    const id = criterion.id && known.has(criterion.id) && !seen.has(criterion.id) ? criterion.id : undefined
+    const id =
+      criterion.id && known.has(criterion.id) && !seen.has(criterion.id) ? criterion.id : undefined
     if (id) seen.add(id)
     return { ...(id ? { id } : {}), title, points }
   })
@@ -1013,12 +1084,17 @@ export async function rubricChangeAffectsWork(courseSlug: string, assignmentSlug
 }
 
 /** Publishes the assignment's draft, rubric included. */
-export async function publishAssignment(viewer: Viewer, courseSlug: string, assignmentSlug: string) {
+export async function publishAssignment(
+  viewer: Viewer,
+  courseSlug: string,
+  assignmentSlug: string,
+) {
   requirePublish(viewer, courseSlug)
   const { latest, published, hasDraft } = await findItem('assignments', courseSlug, assignmentSlug)
   if (published && !hasDraft) throw new Invalid('There are no changes to publish.')
   if (!latest.prompt?.trim()) throw new Invalid('Add a prompt before publishing.')
-  if (!latest.rubric?.length) throw new Invalid('Add at least one rubric criterion before publishing.')
+  if (!latest.rubric?.length)
+    throw new Invalid('Add at least one rubric criterion before publishing.')
   const payload = await lms()
   await payload.update({
     collection: 'assignments',
@@ -1086,7 +1162,9 @@ export async function saveQuiz(
     const previous = question.id ? saved.get(question.id) : undefined
     const prompt = cleanText(question.prompt, { max: 1000, label: `Question ${number}` })
     const label = cleanText(question.label, { max: 80, label: `Question ${number}’s name` })
-    const savedChoices = new Set((previous?.choices ?? []).flatMap((choice) => (choice.id ? [choice.id] : [])))
+    const savedChoices = new Set(
+      (previous?.choices ?? []).flatMap((choice) => (choice.id ? [choice.id] : [])),
+    )
     const choices = (Array.isArray(question.choices) ? question.choices : []).map((choice) => ({
       ...(choice.id && savedChoices.has(choice.id) ? { id: choice.id } : {}),
       text: cleanText(choice.text, { max: 300, label: `A choice in question ${number}` }),
@@ -1097,7 +1175,10 @@ export async function saveQuiz(
     }
     if (publish) {
       if (!prompt) throw new Invalid(`Write question ${number} before publishing.`)
-      if (choices.filter((choice) => choice.text).length < 2 || choices.some((choice) => !choice.text)) {
+      if (
+        choices.filter((choice) => choice.text).length < 2 ||
+        choices.some((choice) => !choice.text)
+      ) {
         throw new Invalid(`Question ${number} needs at least two choices, none left empty.`)
       }
       if (!choices.some((choice) => choice.correct)) {
@@ -1108,7 +1189,8 @@ export async function saveQuiz(
     let image: number | null = null
     if (question.upload) {
       const file = uploads.get(question.upload)
-      if (!file) throw new Invalid(`The image for question ${number} didn’t upload. Choose it again.`)
+      if (!file)
+        throw new Invalid(`The image for question ${number} didn’t upload. Choose it again.`)
       checkUpload(file, { kind: 'an image', types: ['image/jpeg', 'image/png', 'image/webp'] })
       const media = await payload.create({
         collection: 'media',
@@ -1127,7 +1209,10 @@ export async function saveQuiz(
       prompt,
       image,
       choices,
-      explanation: cleanText(question.explanation, { max: 1000, label: `Question ${number}’s explanation` }),
+      explanation: cleanText(question.explanation, {
+        max: 1000,
+        label: `Question ${number}’s explanation`,
+      }),
     })
   }
   if (publish && questions.length === 0) throw new Invalid('Add a question before publishing.')

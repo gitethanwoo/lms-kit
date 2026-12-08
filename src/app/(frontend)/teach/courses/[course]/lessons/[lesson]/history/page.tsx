@@ -41,7 +41,11 @@ export default async function LessonHistoryPage({ params, searchParams }: Screen
   return (
     <>
       <Topbar
-        crumbs={courseCrumbs(course, { label: lesson.title, href: lessonHref }, { label: 'History' })}
+        crumbs={courseCrumbs(
+          course,
+          { label: lesson.title, href: lessonHref },
+          { label: 'History' },
+        )}
       />
       <Page>
         <PageHeader title="Lesson history" description={lesson.title} />
@@ -71,7 +75,8 @@ export default async function LessonHistoryPage({ params, searchParams }: Screen
                           )}
                         </span>
                         <span className="text-sm text-muted-foreground">
-                          {(revision.authorId && authors.get(revision.authorId)) ?? 'Unknown author'}
+                          {(revision.authorId && authors.get(revision.authorId)) ??
+                            'Unknown author'}
                           {' · '}
                           {formatDateTime(revision.at)}
                         </span>
@@ -93,7 +98,9 @@ export default async function LessonHistoryPage({ params, searchParams }: Screen
                   <div className="flex min-w-0 flex-col gap-1">
                     <span className="font-medium">{file.name}</span>
                     {file.pages && (
-                      <span className="text-sm text-muted-foreground">{plural(file.pages, 'page')}</span>
+                      <span className="text-sm text-muted-foreground">
+                        {plural(file.pages, 'page')}
+                      </span>
                     )}
                   </div>
                 </div>
@@ -110,8 +117,13 @@ export default async function LessonHistoryPage({ params, searchParams }: Screen
               )}
               {selected.id === currentDraftId ? (
                 <>
-                  <p className="text-sm text-muted-foreground">This is the draft you’re working on.</p>
-                  <Link href={lessonHref} className={buttonVariants({ size: 'lg', className: 'w-fit' })}>
+                  <p className="text-sm text-muted-foreground">
+                    This is the draft you’re working on.
+                  </p>
+                  <Link
+                    href={lessonHref}
+                    className={buttonVariants({ size: 'lg', className: 'w-fit' })}
+                  >
                     Continue editing
                   </Link>
                 </>

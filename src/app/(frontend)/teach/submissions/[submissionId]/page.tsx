@@ -66,7 +66,9 @@ export default async function SubmissionPage({
   const last = submission.attempts[submission.attempts.length - 1]
   const header = (
     <PageHeader
-      title={last && last.number > 1 && needsReview(submission) ? 'Return grade' : 'Review submission'}
+      title={
+        last && last.number > 1 && needsReview(submission) ? 'Return grade' : 'Review submission'
+      }
       description={`${assignment.title} · ${learner.name}`}
       status={<SubmissionStatusBadge status={submission.status} />}
     />

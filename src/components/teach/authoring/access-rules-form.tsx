@@ -202,7 +202,11 @@ export function AccessRulesForm({
                 }
                 className="gap-3"
               >
-                <ChoiceCard value="immediately" title="When the course starts" disabled={!canEdit} />
+                <ChoiceCard
+                  value="immediately"
+                  title="When the course starts"
+                  disabled={!canEdit}
+                />
                 <ChoiceCard
                   value="after"
                   title="After a prerequisite"

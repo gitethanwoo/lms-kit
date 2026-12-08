@@ -218,9 +218,7 @@ export function AssignmentForm({
                   onChange={(event) => set({ dueAt: event.target.value })}
                   className="h-10 w-fit"
                 />
-                <FieldDescription>
-                  In {timeZone}. Leave it empty for no due date.
-                </FieldDescription>
+                <FieldDescription>In {timeZone}. Leave it empty for no due date.</FieldDescription>
               </Field>
               <SelectField
                 id="assignment-requirement"
@@ -260,7 +258,9 @@ export function AssignmentForm({
                       aria-label={`Criterion ${index + 1}`}
                       value={criterion.title}
                       maxLength={120}
-                      onChange={(event) => updateCriterion(criterion.id, { title: event.target.value })}
+                      onChange={(event) =>
+                        updateCriterion(criterion.id, { title: event.target.value })
+                      }
                       className="h-10 flex-1 border-transparent shadow-none hover:border-input"
                     />
                     <div className="flex items-center gap-2">
@@ -334,9 +334,8 @@ export function AssignmentForm({
               </div>
               {submissionCount > 0 && status.published && (
                 <FieldDescription>
-                  {plural(submissionCount, 'submission')} were handed in under the published
-                  rubric. A rubric change is saved as a new version, and you review it before it
-                  applies.
+                  {plural(submissionCount, 'submission')} were handed in under the published rubric.
+                  A rubric change is saved as a new version, and you review it before it applies.
                 </FieldDescription>
               )}
             </section>

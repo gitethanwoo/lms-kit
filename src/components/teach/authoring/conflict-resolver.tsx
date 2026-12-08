@@ -43,7 +43,12 @@ export function ConflictResolver({
       <Input type="hidden" name="lesson" value={lessonSlug} />
       <Input type="hidden" name="theirVersion" value={theirVersionId} />
       <div className="grid gap-4 md:grid-cols-2">
-        <Version heading="Your draft" text={yours} onUse={() => setResolved(yours)} useLabel="Use your draft" />
+        <Version
+          heading="Your draft"
+          text={yours}
+          onUse={() => setResolved(yours)}
+          useLabel="Use your draft"
+        />
         <Version
           heading={`${otherFirstName}’s saved version`}
           text={theirs}

@@ -15,15 +15,20 @@ export function mediaConfig() {
     /** `mediaconvert` on AWS; `ffmpeg` runs encodes on this machine. */
     encoder: env.MEDIA_ENCODER === 'ffmpeg' ? ('ffmpeg' as const) : ('mediaconvert' as const),
     /** `transcribe` on AWS; `nano` runs Cohere Transcribe Nano on this machine; `none` skips captions. */
-    captions: (['nano', 'none'].includes(env.MEDIA_CAPTIONS ?? '') ? env.MEDIA_CAPTIONS : 'transcribe') as
-      | 'transcribe'
-      | 'nano'
-      | 'none',
+    captions: (['nano', 'none'].includes(env.MEDIA_CAPTIONS ?? '')
+      ? env.MEDIA_CAPTIONS
+      : 'transcribe') as 'transcribe' | 'nano' | 'none',
     /** `cloudfront` serves `/video/*` from the CDN with signed cookies; `app` serves it from here. */
     delivery: env.VIDEO_DELIVERY === 'app' ? ('app' as const) : ('cloudfront' as const),
-    mediaConvert: { queueArn: env.MEDIACONVERT_QUEUE_ARN || '', roleArn: env.MEDIACONVERT_ROLE_ARN || '' },
+    mediaConvert: {
+      queueArn: env.MEDIACONVERT_QUEUE_ARN || '',
+      roleArn: env.MEDIACONVERT_ROLE_ARN || '',
+    },
     transcribeJobPrefix: env.TRANSCRIBE_JOB_PREFIX || 'folio-',
-    cloudFront: { keyPairId: env.CLOUDFRONT_KEY_PAIR_ID || '', privateKey: env.CLOUDFRONT_PRIVATE_KEY || '' },
+    cloudFront: {
+      keyPairId: env.CLOUDFRONT_KEY_PAIR_ID || '',
+      privateKey: env.CLOUDFRONT_PRIVATE_KEY || '',
+    },
     /** Endpoints for S3-compatible and SQS-compatible stand-ins. Unset on AWS. */
     s3Endpoint: env.S3_ENDPOINT || '',
     sqsEndpoint: env.SQS_ENDPOINT || '',

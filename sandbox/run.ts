@@ -48,7 +48,13 @@ function finished(child: ChildProcess) {
 
 async function waitFor(url: string, what: string) {
   for (let attempt = 0; attempt < 60; attempt++) {
-    if (await fetch(url).then(() => true, () => false)) return
+    if (
+      await fetch(url).then(
+        () => true,
+        () => false,
+      )
+    )
+      return
     await sleep(500)
   }
   fail(`${what} didn’t start.`)
@@ -69,32 +75,42 @@ process.on('SIGTERM', () => {
 // What it needs
 
 for (const tool of ['docker', 'ffmpeg', 'ffprobe']) {
-  if (!(await has(tool))) fail(`The sandbox needs ${tool}. ${tool === 'docker' ? 'Install Docker Desktop.' : 'Install it with `brew install ffmpeg`.'}`)
+  if (!(await has(tool)))
+    fail(
+      `The sandbox needs ${tool}. ${tool === 'docker' ? 'Install Docker Desktop.' : 'Install it with `brew install ffmpeg`.'}`,
+    )
 }
 const transcriber = path.join(root, 'sandbox/transcribe/.venv/bin/python')
 const captions = existsSync(transcriber) ? 'nano' : 'none'
 if (captions === 'none') {
-  console.warn('! Captions are off: run `pnpm sandbox:setup` once to install Cohere Transcribe Nano (Apple silicon).')
+  console.warn(
+    '! Captions are off: run `pnpm sandbox:setup` once to install Cohere Transcribe Nano (Apple silicon).',
+  )
 }
 
 for (const file of ['.env.local', '.env']) {
   if (existsSync(path.join(root, file))) process.loadEnvFile(path.join(root, file))
 }
 if (!process.env.DATABASE_URL) fail('Set DATABASE_URL in .env (copy .env.example).')
-if (!process.env.LMS_DEMO_PASSWORD) fail('Set LMS_DEMO_PASSWORD in .env: the demo people sign in with it.')
+if (!process.env.LMS_DEMO_PASSWORD)
+  fail('Set LMS_DEMO_PASSWORD in .env: the demo people sign in with it.')
 const databaseUrl = new URL(process.env.DATABASE_URL)
 databaseUrl.pathname = `/${database}`
 
 // Postgres and Mailpit
 
 console.log('• Starting Postgres and Mailpit')
-await run('docker', ['compose', '--profile', 'sandbox', 'up', '-d', '--wait', 'postgres', 'mailpit'], { cwd: root }).catch(
-  (error: Error & { stderr?: string }) => fail(`docker compose failed: ${error.stderr ?? error.message}`),
+await run(
+  'docker',
+  ['compose', '--profile', 'sandbox', 'up', '-d', '--wait', 'postgres', 'mailpit'],
+  { cwd: root },
+).catch((error: Error & { stderr?: string }) =>
+  fail(`docker compose failed: ${error.stderr ?? error.message}`),
 )
 const psql = (sql: string) =>
-  run('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-tAc', sql], { cwd: root }).then(({ stdout }) =>
-    stdout.trim(),
-  )
+  run('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-tAc', sql], {
+    cwd: root,
+  }).then(({ stdout }) => stdout.trim())
 if (reset) {
   console.log('• Resetting the sandbox')
   await psql(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`)
@@ -109,7 +125,19 @@ console.log('• Starting S3 and SQS (emulate)')
 // It advertises the proxy's address, which is where queue URLs have to point.
 start(
   'pnpm',
-  ['exec', 'emulate', 'start', '-s', 'aws', '-p', String(ports.emulate), '--base-url', `http://localhost:${ports.s3}`, '--config', 'sandbox/emulate.yaml'],
+  [
+    'exec',
+    'emulate',
+    'start',
+    '-s',
+    'aws',
+    '-p',
+    String(ports.emulate),
+    '--base-url',
+    `http://localhost:${ports.s3}`,
+    '--config',
+    'sandbox/emulate.yaml',
+  ],
   process.env,
   true,
 )

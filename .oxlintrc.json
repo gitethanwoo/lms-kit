@@ -1,14 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "typescript",
-    "react",
-    "jsx-a11y",
-    "nextjs",
-    "import",
-    "unicorn",
-    "oxc"
-  ],
+  "plugins": ["typescript", "react", "jsx-a11y", "nextjs", "import", "unicorn", "oxc"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn"
@@ -117,9 +109,7 @@
   },
   "overrides": [
     {
-      "files": [
-        "src/components/ui/**"
-      ],
+      "files": ["src/components/ui/**"],
       "rules": {
         "react/forbid-elements": "off",
         "jsx-a11y/label-has-associated-control": "off",
@@ -128,9 +118,7 @@
       }
     },
     {
-      "files": [
-        "src/components/shell/page.tsx"
-      ],
+      "files": ["src/components/shell/page.tsx"],
       "rules": {
         "jsx-a11y/heading-has-content": "off"
       }

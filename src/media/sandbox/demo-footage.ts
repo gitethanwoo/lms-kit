@@ -17,7 +17,13 @@ const run = promisify(execFile)
 /** As long as the lesson's video has always been in the demo, so saved places still fit. */
 export const demoFootageSeconds = 272
 
-const photos = ['lesson-still.jpg', 'course-cover.jpg', 'quiz-photograph.jpg', 'first-submission.jpg', 'revised-submission.jpg']
+const photos = [
+  'lesson-still.jpg',
+  'course-cover.jpg',
+  'quiz-photograph.jpg',
+  'first-submission.jpg',
+  'revised-submission.jpg',
+]
 const fps = 24
 const cacheDir = path.resolve(process.cwd(), 'sandbox/.cache')
 
@@ -27,7 +33,10 @@ const cacheDir = path.resolve(process.cwd(), 'sandbox/.cache')
  * result is cached, since it only changes with the narration.
  */
 async function demoFootage(narration: string[], assets: string) {
-  const name = createHash('sha1').update(JSON.stringify([narration, photos, demoFootageSeconds])).digest('hex').slice(0, 12)
+  const name = createHash('sha1')
+    .update(JSON.stringify([narration, photos, demoFootageSeconds]))
+    .digest('hex')
+    .slice(0, 12)
   const file = path.join(cacheDir, `demo-footage-${name}.mp4`)
   try {
     await access(file)
@@ -55,7 +64,8 @@ async function demoFootage(narration: string[], assets: string) {
     )
     const spacing = (demoFootageSeconds - 30) / Math.max(narration.length - 1, 1)
     const audio = voices.map(
-      (_, index) => `[${photos.length + index}:a]adelay=delays=${Math.round((4 + index * spacing) * 1000)}:all=1[a${index}]`,
+      (_, index) =>
+        `[${photos.length + index}:a]adelay=delays=${Math.round((4 + index * spacing) * 1000)}:all=1[a${index}]`,
     )
     const filter = [
       ...video,
@@ -66,18 +76,44 @@ async function demoFootage(narration: string[], assets: string) {
 
     await mkdir(cacheDir, { recursive: true })
     const partial = `${file}.part.mp4`
-    await run('ffmpeg', [
-      '-y', '-v', 'error',
-      ...photos.flatMap((photo) => ['-i', path.join(assets, photo)]),
-      ...voices.flatMap((voice) => ['-i', voice]),
-      '-filter_complex', filter,
-      '-map', '[v]', '-map', '[a]',
-      '-t', String(demoFootageSeconds),
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
-      '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '2',
-      '-movflags', '+faststart',
-      partial,
-    ], { maxBuffer: 16 * 1024 * 1024 })
+    await run(
+      'ffmpeg',
+      [
+        '-y',
+        '-v',
+        'error',
+        ...photos.flatMap((photo) => ['-i', path.join(assets, photo)]),
+        ...voices.flatMap((voice) => ['-i', voice]),
+        '-filter_complex',
+        filter,
+        '-map',
+        '[v]',
+        '-map',
+        '[a]',
+        '-t',
+        String(demoFootageSeconds),
+        '-c:v',
+        'libx264',
+        '-preset',
+        'veryfast',
+        '-crf',
+        '23',
+        '-pix_fmt',
+        'yuv420p',
+        '-c:a',
+        'aac',
+        '-b:a',
+        '128k',
+        '-ar',
+        '48000',
+        '-ac',
+        '2',
+        '-movflags',
+        '+faststart',
+        partial,
+      ],
+      { maxBuffer: 16 * 1024 * 1024 },
+    )
     await rename(partial, file)
     return file
   } finally {
@@ -89,13 +125,23 @@ async function demoFootage(narration: string[], assets: string) {
  * Uploads the demo footage as the video's original and queues it, the way a
  * teacher's upload goes, so the worker encodes it and makes its captions.
  */
-export async function processDemoFootage(payload: Payload, videoId: number, narration: string[], assets: string) {
+export async function processDemoFootage(
+  payload: Payload,
+  videoId: number,
+  narration: string[],
+  assets: string,
+) {
   const file = await demoFootage(narration, assets)
   const filename = 'Finding light.mp4'
   const key = originalKey(String(videoId), filename)
   const { size } = await stat(file)
   await s3Client().send(
-    new PutObjectCommand({ Bucket: mediaConfig().uploadsBucket, Key: key, Body: await readFile(file), ContentType: 'video/mp4' }),
+    new PutObjectCommand({
+      Bucket: mediaConfig().uploadsBucket,
+      Key: key,
+      Body: await readFile(file),
+      ContentType: 'video/mp4',
+    }),
   )
   await payload.update({
     collection: 'videos',
@@ -108,5 +154,9 @@ export async function processDemoFootage(payload: Payload, videoId: number, narr
     },
     overrideAccess: true,
   })
-  await payload.jobs.queue({ task: 'process-video', input: { videoId: String(videoId) }, overrideAccess: true })
+  await payload.jobs.queue({
+    task: 'process-video',
+    input: { videoId: String(videoId) },
+    overrideAccess: true,
+  })
 }

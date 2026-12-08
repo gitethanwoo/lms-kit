@@ -125,7 +125,12 @@ export function toVideo(doc: VideoDoc): VideoAsset {
   const course = doc.course
   const courseSlug = typeof course === 'object' && course ? course.slug : ''
   const frame = output.poster
-    ? { src: videoPath(output.poster), alt: doc.title, width: output.width ?? 1280, height: output.height ?? 720 }
+    ? {
+        src: videoPath(output.poster),
+        alt: doc.title,
+        width: output.width ?? 1280,
+        height: output.height ?? 720,
+      }
     : undefined
   return {
     id: String(doc.id),
@@ -163,7 +168,15 @@ function toBlocks(blocks: LessonDoc['blocks']): LessonBlock[] {
       case 'video': {
         if (!block.video || typeof block.video !== 'object') return []
         const video = toVideo(block.video)
-        return [{ type: 'video', id, video, poster: video.poster, durationSeconds: video.durationSeconds }]
+        return [
+          {
+            type: 'video',
+            id,
+            video,
+            poster: video.poster,
+            durationSeconds: video.durationSeconds,
+          },
+        ]
       }
       case 'file': {
         const fileId = refId(block.document)
@@ -343,8 +356,7 @@ function buildCourse(main: CourseDoc, latest: CourseDoc, content: Content, view:
     hasDraft: published && latest._status === 'draft' ? true : undefined,
     updatedAt: latest.updatedAt,
     lastEditedLesson: lessons[0]?.slug,
-    pendingOutlineMoves:
-      published && latest._status === 'draft' ? outlineMoves(main, latest) : 0,
+    pendingOutlineMoves: published && latest._status === 'draft' ? outlineMoves(main, latest) : 0,
     modules: modulesFor(shown, content, view),
   }
 }
@@ -560,7 +572,9 @@ export async function lessonHistory(
       id: String(version.id),
       lessonSlug,
       label:
-        kind === 'draft' && doc.changeNote ? `Draft · ${doc.changeNote}` : doc.changeNote || fallback,
+        kind === 'draft' && doc.changeNote
+          ? `Draft · ${doc.changeNote}`
+          : doc.changeNote || fallback,
       authorId: updatedById(doc),
       at: version.updatedAt,
       kind,
@@ -758,7 +772,10 @@ export async function findQuiz(
       prompt: question.prompt,
       image: image(question.image),
       choices: (question.choices ?? []).map((choice) => choice.text),
-      correct: Math.max(0, (question.choices ?? []).findIndex((choice) => choice.correct)),
+      correct: Math.max(
+        0,
+        (question.choices ?? []).findIndex((choice) => choice.correct),
+      ),
       explanation: question.explanation ?? '',
     })),
   }
@@ -967,7 +984,10 @@ const loadSubmissions = cache(async (assignmentId: string) => {
 })
 
 /** A learner's work on an assignment; `not-started` (or `missing`) when there is none. */
-export async function getSubmission(assignment: Assignment, learnerId: string): Promise<Submission> {
+export async function getSubmission(
+  assignment: Assignment,
+  learnerId: string,
+): Promise<Submission> {
   const docs = await loadSubmissions(assignment.id)
   return toSubmission(
     docs.find((doc) => refId(doc.learner) === learnerId),

@@ -21,7 +21,11 @@ export function videoKeys(videoId: string, config = mediaConfig()) {
 }
 
 export function originalKey(videoId: string, filename: string) {
-  const safe = filename.normalize('NFKD').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'video'
+  const safe =
+    filename
+      .normalize('NFKD')
+      .replace(/[^\w.-]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'video'
   return `videos/${videoId}/${safe}`
 }
 

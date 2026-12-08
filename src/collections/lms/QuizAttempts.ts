@@ -21,7 +21,9 @@ export const QuizAttempts: CollectionConfig = {
       name: 'answers',
       type: 'json',
       required: true,
-      admin: { description: 'The chosen choice for each question, by position; null when unanswered.' },
+      admin: {
+        description: 'The chosen choice for each question, by position; null when unanswered.',
+      },
     },
     { name: 'submittedAt', type: 'date', admin: { date: { pickerAppearance: 'dayAndTime' } } },
   ],

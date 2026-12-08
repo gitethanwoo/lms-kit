@@ -15,7 +15,13 @@ import { inviteLearnersAction } from './actions'
  * Invite by email. Invitations are saved to the roster and each new address
  * is emailed a link to the course.
  */
-export function InviteLearners({ courseSlug, courseTitle }: { courseSlug: string; courseTitle: string }) {
+export function InviteLearners({
+  courseSlug,
+  courseTitle,
+}: {
+  courseSlug: string
+  courseTitle: string
+}) {
   const [state, formAction, pending] = React.useActionState(inviteLearnersAction, undefined)
   const [emails, setEmails] = React.useState('')
   // The last result stays until it's dismissed; a new submit brings a new one.

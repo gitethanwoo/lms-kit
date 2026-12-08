@@ -51,12 +51,7 @@ export default async function OutlinePage({
           nav={<CourseNav course={course} active="outline" />}
           notice={
             <>
-              <AccessNotice
-                role={role}
-                canEdit={canEdit}
-                canPublish
-                instructor={instructor}
-              />
+              <AccessNotice role={role} canEdit={canEdit} canPublish instructor={instructor} />
               {archived?.state === 'archived' && (
                 <Notice
                   tone="success"

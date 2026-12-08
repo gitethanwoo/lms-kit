@@ -100,9 +100,12 @@ function FormState({
   // Work waiting to reach the server, kept on this device.
   const [pending, setPending] = React.useState(false)
 
-  React.useEffect(() => () => {
-    if (local) URL.revokeObjectURL(local.url)
-  }, [local])
+  React.useEffect(
+    () => () => {
+      if (local) URL.revokeObjectURL(local.url)
+    },
+    [local],
+  )
 
   const keepLocally = React.useCallback(
     async (file: File | undefined, text: string) => {

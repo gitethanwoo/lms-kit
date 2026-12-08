@@ -261,7 +261,9 @@ function OutlineRow({
   onMove: (delta: number) => void
 }) {
   const kind =
-    item.kind === 'lesson' && item.format ? lessonFormatLabels[item.format] : itemKindLabels[item.kind]
+    item.kind === 'lesson' && item.format
+      ? lessonFormatLabels[item.format]
+      : itemKindLabels[item.kind]
 
   return (
     <div className="group flex min-h-12 items-center gap-2 rounded-md px-1 hover:bg-muted/50">
@@ -287,7 +289,11 @@ function OutlineRow({
       ) : (
         <span className="size-8 shrink-0" />
       )}
-      <ItemIcon kind={item.kind} format={item.format} className="size-4 shrink-0 text-muted-foreground" />
+      <ItemIcon
+        kind={item.kind}
+        format={item.format}
+        className="size-4 shrink-0 text-muted-foreground"
+      />
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
         <Link href={item.href} className="truncate font-medium hover:underline">
           {item.title}
@@ -300,7 +306,9 @@ function OutlineRow({
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={<Button variant="ghost" size="icon" aria-label={`More actions for ${item.title}`} />}
+          render={
+            <Button variant="ghost" size="icon" aria-label={`More actions for ${item.title}`} />
+          }
         >
           <MoreHorizontalIcon />
         </DropdownMenuTrigger>
@@ -400,9 +408,7 @@ function AddItemField({
         </Kbd>
       </div>
       <p className="px-1 text-sm text-muted-foreground">
-        {pending
-          ? 'Adding…'
-          : 'Press Enter to add it as a draft. Escape closes this field.'}
+        {pending ? 'Adding…' : 'Press Enter to add it as a draft. Escape closes this field.'}
       </p>
     </div>
   )

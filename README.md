@@ -22,14 +22,14 @@ pnpm dev
 
 Fill in `.env`:
 
-| Variable | Notes |
-| --- | --- |
-| `DATABASE_URL` | The default matches `docker-compose.yml` (Postgres on port 5433). |
-| `PAYLOAD_SECRET` | `openssl rand -hex 32` |
-| `BETTER_AUTH_SECRET` | At least 32 characters: `openssl rand -base64 32` |
-| `APP_URL` | `http://localhost:3000`. Read at runtime. |
-| `LMS_DEMO_PASSWORD` | Optional. Turns on the demo (below) and is the password of its people. Leave it unset in production. |
-| `NEXT_PUBLIC_TIME_ZONE` | The zone dates are shown in. Defaults to `America/New_York`. Set at build time. |
+| Variable                | Notes                                                                                                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | The default matches `docker-compose.yml` (Postgres on port 5433).                                    |
+| `PAYLOAD_SECRET`        | `openssl rand -hex 32`                                                                               |
+| `BETTER_AUTH_SECRET`    | At least 32 characters: `openssl rand -base64 32`                                                    |
+| `APP_URL`               | `http://localhost:3000`. Read at runtime.                                                            |
+| `LMS_DEMO_PASSWORD`     | Optional. Turns on the demo (below) and is the password of its people. Leave it unset in production. |
+| `NEXT_PUBLIC_TIME_ZONE` | The zone dates are shown in. Defaults to `America/New_York`. Set at build time.                      |
 
 Open `http://localhost:3000/sign-up` and create an account; the first one becomes the admin. Locally, verification and password-reset emails are printed to the dev server's output instead of being sent, and video uploads are off: they need the sandbox or AWS.
 
@@ -42,13 +42,13 @@ pnpm sandbox:setup   # once: installs Cohere Transcribe Nano for captions (Apple
 pnpm sandbox         # http://localhost:3000, email at http://localhost:8025
 ```
 
-| On AWS | In the sandbox |
-| --- | --- |
-| S3 and SQS | [emulate](https://emulate.dev), with uploads kept in `sandbox/.data` |
-| MediaConvert | ffmpeg, making the same HLS renditions and poster frame |
-| Transcribe | [Cohere Transcribe 2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano), run with MLX |
-| CloudFront with signed cookies | The app serves `/video/*` itself, checking who may watch |
-| SES | [Mailpit](https://mailpit.axllent.org) |
+| On AWS                         | In the sandbox                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| S3 and SQS                     | [emulate](https://emulate.dev), with uploads kept in `sandbox/.data`                                   |
+| MediaConvert                   | ffmpeg, making the same HLS renditions and poster frame                                                |
+| Transcribe                     | [Cohere Transcribe 2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano), run with MLX |
+| CloudFront with signed cookies | The app serves `/video/*` itself, checking who may watch                                               |
+| SES                            | [Mailpit](https://mailpit.axllent.org)                                                                 |
 
 It uses its own database (`lms_kit_sandbox`), seeded with the demo the first time, whose lesson video is real footage encoded and captioned through the pipeline. `pnpm sandbox --reset` starts it over. More in [`sandbox/README.md`](sandbox/README.md).
 
@@ -77,17 +77,17 @@ Styling is stock shadcn on purpose. Screens use only theme tokens (`bg-muted`, `
 
 Courses live in Payload, in the collections under `src/collections/lms/`:
 
-| Collection | Holds |
-| --- | --- |
-| `courses` | Title, summary, outcomes, and the outline: modules that list lessons, quizzes and assignments. |
-| `lessons`, `quizzes`, `assignments` | The course items. An assignment carries its rubric. |
-| `documents` | PDFs used in lessons, with a page count and a preview image. |
-| `enrollments` | A learner (or an invited email) in a course, with progress: what they completed and where they stopped. |
-| `course-team` | Who teaches a course, as instructor, editor or grader. |
-| `submissions` | One per learner and assignment: the saved draft, every attempt with its review, and any extension. |
-| `submission-files`, `quiz-attempts` | What learners hand in. |
-| `announcements` | Messages to everyone enrolled in a course. |
-| `videos` | Lesson videos: the uploaded original, its encoding and captions, and the HLS files learners watch. |
+| Collection                          | Holds                                                                                                   |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `courses`                           | Title, summary, outcomes, and the outline: modules that list lessons, quizzes and assignments.          |
+| `lessons`, `quizzes`, `assignments` | The course items. An assignment carries its rubric.                                                     |
+| `documents`                         | PDFs used in lessons, with a page count and a preview image.                                            |
+| `enrollments`                       | A learner (or an invited email) in a course, with progress: what they completed and where they stopped. |
+| `course-team`                       | Who teaches a course, as instructor, editor or grader.                                                  |
+| `submissions`                       | One per learner and assignment: the saved draft, every attempt with its review, and any extension.      |
+| `submission-files`, `quiz-attempts` | What learners hand in.                                                                                  |
+| `announcements`                     | Messages to everyone enrolled in a course.                                                              |
+| `videos`                            | Lesson videos: the uploaded original, its encoding and captions, and the HLS files learners watch.      |
 
 Courses, lessons, quizzes, assignments and announcements have drafts. Saving keeps a draft and learners keep seeing the published version until someone publishes; each publish is a version in the item's history, and an assignment's rubric is versioned with it.
 
@@ -107,7 +107,7 @@ Invitations, posted announcements, returned reviews and extensions are emailed t
 
 ## Demo
 
-With `LMS_DEMO_PASSWORD` set, `pnpm seed` loads a demo: the *Photographic Eye* course with its team (Nora teaches, Jules edits, Theo grades) and learners Maya, Alex and Sam, and a second course still in draft. Their emails are `<first>.<last>@example.com`, all with that password. Running it again puts the demo back the way it started; nothing outside the demo courses and people is touched.
+With `LMS_DEMO_PASSWORD` set, `pnpm seed` loads a demo: the _Photographic Eye_ course with its team (Nora teaches, Jules edits, Theo grades) and learners Maya, Alex and Sam, and a second course still in draft. Their emails are `<first>.<last>@example.com`, all with that password. Running it again puts the demo back the way it started; nothing outside the demo courses and people is touched.
 
 The demo follows Maya through the course, from her first lesson to a graded resubmission. `pnpm seed graded` (or any moment in `src/lms/demo/moments.ts`) starts it at a later point.
 
@@ -127,13 +127,13 @@ The same Docker image runs everywhere. Settings are read at runtime (`APP_URL`, 
 
 ## Scripts
 
-| Command | |
-| --- | --- |
-| `pnpm dev` | Start the app on port 3000 |
-| `pnpm db:up` | Start Postgres in Docker |
-| `pnpm sandbox` | Run the app with local stand-ins for AWS (`--reset` to start over) |
-| `pnpm sandbox:setup` | Install the local caption model |
-| `pnpm seed [moment]` | Load the demo (needs `LMS_DEMO_PASSWORD`) |
-| `pnpm generate:types` | Regenerate `src/payload-types.ts` |
-| `pnpm test:int` | Integration tests (Vitest) |
-| `pnpm test:e2e` | End-to-end tests (Playwright). Opens every screen through the demo, so run `pnpm seed` first. |
+| Command               |                                                                                               |
+| --------------------- | --------------------------------------------------------------------------------------------- |
+| `pnpm dev`            | Start the app on port 3000                                                                    |
+| `pnpm db:up`          | Start Postgres in Docker                                                                      |
+| `pnpm sandbox`        | Run the app with local stand-ins for AWS (`--reset` to start over)                            |
+| `pnpm sandbox:setup`  | Install the local caption model                                                               |
+| `pnpm seed [moment]`  | Load the demo (needs `LMS_DEMO_PASSWORD`)                                                     |
+| `pnpm generate:types` | Regenerate `src/payload-types.ts`                                                             |
+| `pnpm test:int`       | Integration tests (Vitest)                                                                    |
+| `pnpm test:e2e`       | End-to-end tests (Playwright). Opens every screen through the demo, so run `pnpm seed` first. |

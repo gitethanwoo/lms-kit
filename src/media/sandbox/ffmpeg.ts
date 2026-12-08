@@ -40,7 +40,13 @@ export async function download(bucket: string, key: string, file: string) {
 
 async function probe(file: string) {
   const { stdout } = await run('ffprobe', [
-    '-v', 'error', '-show_entries', 'format=duration:stream=codec_type,width,height', '-of', 'json', file,
+    '-v',
+    'error',
+    '-show_entries',
+    'format=duration:stream=codec_type,width,height',
+    '-of',
+    'json',
+    file,
   ])
   const info = JSON.parse(stdout) as {
     format?: { duration?: string }
@@ -73,40 +79,96 @@ async function encode(videoId: string, originalKey: string, jobId: string) {
     const out = path.join(work, 'out')
     await mkdir(out)
     for (const rung of sizes) {
-      await run('ffmpeg', [
-        '-v', 'error', '-y', '-i', input,
-        '-vf', `scale=-2:${rung.height}`,
-        '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', rung.videoBitrate, '-maxrate', rung.videoBitrate,
-        '-bufsize', rung.videoBitrate, '-g', '48', '-keyint_min', '48', '-sc_threshold', '0',
-        ...(source.hasAudio ? ['-c:a', 'aac', '-b:a', rung.audioBitrate, '-ar', '48000', '-ac', '2'] : ['-an']),
-        '-f', 'hls', '-hls_time', '6', '-hls_playlist_type', 'vod',
-        '-hls_segment_filename', path.join(out, `index_${rung.name}_%05d.ts`),
-        path.join(out, `index_${rung.name}.m3u8`),
-      ], { maxBuffer: 1 << 24 })
+      await run(
+        'ffmpeg',
+        [
+          '-v',
+          'error',
+          '-y',
+          '-i',
+          input,
+          '-vf',
+          `scale=-2:${rung.height}`,
+          '-c:v',
+          'libx264',
+          '-preset',
+          'veryfast',
+          '-b:v',
+          rung.videoBitrate,
+          '-maxrate',
+          rung.videoBitrate,
+          '-bufsize',
+          rung.videoBitrate,
+          '-g',
+          '48',
+          '-keyint_min',
+          '48',
+          '-sc_threshold',
+          '0',
+          ...(source.hasAudio
+            ? ['-c:a', 'aac', '-b:a', rung.audioBitrate, '-ar', '48000', '-ac', '2']
+            : ['-an']),
+          '-f',
+          'hls',
+          '-hls_time',
+          '6',
+          '-hls_playlist_type',
+          'vod',
+          '-hls_segment_filename',
+          path.join(out, `index_${rung.name}_%05d.ts`),
+          path.join(out, `index_${rung.name}.m3u8`),
+        ],
+        { maxBuffer: 1 << 24 },
+      )
     }
 
     const master = ['#EXTM3U', '#EXT-X-VERSION:3']
     for (const rung of sizes) {
       const bandwidth = (parseInt(rung.videoBitrate) + parseInt(rung.audioBitrate)) * 1000
       const width = Math.round((source.width * rung.height) / source.height / 2) * 2
-      master.push(`#EXT-X-STREAM-INF:BANDWIDTH=${bandwidth},RESOLUTION=${width}x${rung.height}`, `index_${rung.name}.m3u8`)
+      master.push(
+        `#EXT-X-STREAM-INF:BANDWIDTH=${bandwidth},RESOLUTION=${width}x${rung.height}`,
+        `index_${rung.name}.m3u8`,
+      )
     }
     await writeFile(path.join(out, 'index.m3u8'), master.join('\n') + '\n')
 
     const poster = path.join(work, 'poster.jpg')
-    await run('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.min(2, source.duration / 2)), '-i', input, '-frames:v', '1', '-vf', 'scale=-2:720', poster])
+    await run('ffmpeg', [
+      '-v',
+      'error',
+      '-y',
+      '-ss',
+      String(Math.min(2, source.duration / 2)),
+      '-i',
+      input,
+      '-frames:v',
+      '1',
+      '-vf',
+      'scale=-2:720',
+      poster,
+    ])
 
     const s3 = s3Client()
     const hlsFolder = keys.hlsManifest.slice(0, keys.hlsManifest.lastIndexOf('/') + 1)
     for (const name of await readdir(out)) {
-      await s3.send(new PutObjectCommand({
-        Bucket: config.videoBucket,
-        Key: hlsFolder + name,
-        Body: await readFile(path.join(out, name)),
-        ContentType: contentTypes[path.extname(name)],
-      }))
+      await s3.send(
+        new PutObjectCommand({
+          Bucket: config.videoBucket,
+          Key: hlsFolder + name,
+          Body: await readFile(path.join(out, name)),
+          ContentType: contentTypes[path.extname(name)],
+        }),
+      )
     }
-    await s3.send(new PutObjectCommand({ Bucket: config.videoBucket, Key: keys.poster, Body: await readFile(poster), ContentType: 'image/jpeg' }))
+    await s3.send(
+      new PutObjectCommand({
+        Bucket: config.videoBucket,
+        Key: keys.poster,
+        Body: await readFile(poster),
+        ContentType: 'image/jpeg',
+      }),
+    )
 
     const best = sizes[sizes.length - 1]
     await postMediaEvent({
@@ -123,12 +185,21 @@ async function encode(videoId: string, originalKey: string, jobId: string) {
             outputDetails: sizes.map((rung) => ({
               outputFilePaths: [s3Uri(config.videoBucket, `${hlsFolder}index_${rung.name}.m3u8`)],
               durationInMs: Math.round(source.duration * 1000),
-              videoDetails: { widthInPx: Math.round((source.width * rung.height) / source.height / 2) * 2, heightInPx: rung.height },
+              videoDetails: {
+                widthInPx: Math.round((source.width * rung.height) / source.height / 2) * 2,
+                heightInPx: rung.height,
+              },
             })),
           },
           {
             type: 'FILE_GROUP',
-            outputDetails: [{ outputFilePaths: [s3Uri(config.videoBucket, keys.poster)], durationInMs: Math.round(source.duration * 1000), videoDetails: { heightInPx: Math.min(720, best.height) } }],
+            outputDetails: [
+              {
+                outputFilePaths: [s3Uri(config.videoBucket, keys.poster)],
+                durationInMs: Math.round(source.duration * 1000),
+                videoDetails: { heightInPx: Math.min(720, best.height) },
+              },
+            ],
           },
         ],
       },
@@ -146,7 +217,12 @@ export async function encodeLocally(videoId: string, originalKey: string) {
     await postMediaEvent({
       source: 'aws.mediaconvert',
       'detail-type': 'MediaConvert Job State Change',
-      detail: { jobId, status: 'ERROR', userMetadata: { videoId }, errorMessage: error instanceof Error ? error.message : String(error) },
+      detail: {
+        jobId,
+        status: 'ERROR',
+        userMetadata: { videoId },
+        errorMessage: error instanceof Error ? error.message : String(error),
+      },
     }).catch(() => {})
   })
   return jobId

@@ -119,7 +119,9 @@ export function ExtensionForm({
           disabled={granted || pending}
           onChange={(event) => setReason(event.target.value)}
         />
-        <FieldDescription>{learnerFirstName} sees the new deadline on the assignment.</FieldDescription>
+        <FieldDescription>
+          {learnerFirstName} sees the new deadline on the assignment.
+        </FieldDescription>
       </Field>
 
       <Field>
@@ -142,10 +144,17 @@ export function ExtensionForm({
 
       {granted ? (
         <div className="flex flex-col gap-3">
-          <Notice live tone="success" title={wasExtended ? 'Extension updated' : 'Extension granted'}>
+          <Notice
+            live
+            tone="success"
+            title={wasExtended ? 'Extension updated' : 'Extension granted'}
+          >
             {state?.done}
           </Notice>
-          <Link href={backHref} className={buttonVariants({ variant: 'outline', className: 'w-fit' })}>
+          <Link
+            href={backHref}
+            className={buttonVariants({ variant: 'outline', className: 'w-fit' })}
+          >
             Back to roster
           </Link>
         </div>

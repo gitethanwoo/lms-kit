@@ -78,7 +78,9 @@ export default async function LessonAccessPage({
         ) : (
           <>
             {nav}
-            <p className="text-muted-foreground">Add a lesson to the outline to set access rules.</p>
+            <p className="text-muted-foreground">
+              Add a lesson to the outline to set access rules.
+            </p>
           </>
         )}
       </Page>

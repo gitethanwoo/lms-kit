@@ -7,7 +7,14 @@ import Image from 'next/image'
 import { Photo, PhotoPlaceholder } from '@/components/lms/photo'
 import { PageHeader, SplitLayout } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -283,7 +290,13 @@ export function CoursePageEditor({
               {coverPreview ? (
                 <div className="relative aspect-[21/9] overflow-hidden rounded-lg bg-muted">
                   {/* A local file the person just chose: no optimizer involved. */}
-                  <Image src={coverPreview} alt="New cover" fill unoptimized className="object-cover" />
+                  <Image
+                    src={coverPreview}
+                    alt="New cover"
+                    fill
+                    unoptimized
+                    className="object-cover"
+                  />
                 </div>
               ) : shownCover ? (
                 <Photo image={shownCover} ratio="21/9" sizes="(min-width: 1024px) 40vw, 100vw" />
@@ -291,7 +304,9 @@ export function CoursePageEditor({
                 <PhotoPlaceholder ratio="16/9" label="No cover" />
               )}
               <div className="flex flex-col gap-1">
-                <p className="text-2xl font-semibold tracking-tight">{title || 'Untitled course'}</p>
+                <p className="text-2xl font-semibold tracking-tight">
+                  {title || 'Untitled course'}
+                </p>
                 <p className="text-sm text-muted-foreground">With {instructorName}</p>
               </div>
               {summary && <p className="text-sm">{summary}</p>}

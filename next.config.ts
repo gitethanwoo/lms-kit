@@ -21,7 +21,9 @@ const nextConfig: NextConfig = {
     // Media files redirect to signed S3 URLs. In the sandbox those point at the
     // local S3 stand-in, which the optimizer refuses as a private address
     // unless told otherwise. Real S3 never needs this.
-    dangerouslyAllowLocalIP: /^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(process.env.S3_ENDPOINT ?? ''),
+    dangerouslyAllowLocalIP: /^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(
+      process.env.S3_ENDPOINT ?? '',
+    ),
   },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {

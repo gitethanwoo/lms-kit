@@ -17,7 +17,14 @@ import { PeopleTabs } from '@/components/teach/teaching/people-tabs'
 import { RosterRowActions } from '@/components/teach/teaching/roster-row-actions'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { param, type ScreenProps } from '@/lms/page-props'
 import { listRoster } from '@/lms/queries'
 import { Input } from '@/components/ui/input'
@@ -35,8 +42,7 @@ export default async function RosterPage({ searchParams }: ScreenProps) {
     if (!search) return true
     const needle = search.toLowerCase()
     return (
-      row.person?.name.toLowerCase().includes(needle) ||
-      row.email?.toLowerCase().includes(needle)
+      row.person?.name.toLowerCase().includes(needle) || row.email?.toLowerCase().includes(needle)
     )
   })
   const activity = new Map(

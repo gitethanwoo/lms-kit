@@ -46,7 +46,10 @@ function toInput(
         prompt: question.prompt,
         keepImage: Boolean(question.image) && !question.newImage,
         upload: question.newImage ? question.key : undefined,
-        choices: question.choices.map((text, index) => ({ text, correct: index === question.correct })),
+        choices: question.choices.map((text, index) => ({
+          text,
+          correct: index === question.correct,
+        })),
         explanation: question.explanation,
       }
     }),

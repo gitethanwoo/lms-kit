@@ -33,7 +33,11 @@ export default async function ArchiveLessonPage({ params }: ScreenProps<Params>)
   return (
     <>
       <Topbar
-        crumbs={courseCrumbs(course, { label: lesson.title, href: lessonHref }, { label: 'Archive' })}
+        crumbs={courseCrumbs(
+          course,
+          { label: lesson.title, href: lessonHref },
+          { label: 'Archive' },
+        )}
       />
       <Page width="narrow">
         <PageHeader
@@ -69,7 +73,10 @@ export default async function ArchiveLessonPage({ params }: ScreenProps<Params>)
                   {formatDateTime(lesson.published.publishedAt)} · kept with the archived lesson
                 </span>
               </span>
-              <Link href={`${lessonHref}/history`} className={buttonVariants({ variant: 'outline' })}>
+              <Link
+                href={`${lessonHref}/history`}
+                className={buttonVariants({ variant: 'outline' })}
+              >
                 View history
               </Link>
             </div>

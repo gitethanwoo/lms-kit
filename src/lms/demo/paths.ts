@@ -55,7 +55,10 @@ async function resolveToken(
   if (kind === 'revision') {
     const { docs } = await payload.findVersions({
       collection: 'lessons',
-      where: { 'version.slug': { equals: 'finding-light' }, 'version.changeNote': { equals: value } },
+      where: {
+        'version.slug': { equals: 'finding-light' },
+        'version.changeNote': { equals: value },
+      },
       ...trusted,
     })
     return docs[0]?.id.toString()

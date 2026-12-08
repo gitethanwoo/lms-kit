@@ -59,7 +59,11 @@ export default async function LessonEditorPage({ params, searchParams }: ScreenP
         <PageHeader
           title={lesson.title}
           status={
-            lesson.draft ? <SaveState>Draft saved</SaveState> : <PublishStateBadge state={item.state} />
+            lesson.draft ? (
+              <SaveState>Draft saved</SaveState>
+            ) : (
+              <PublishStateBadge state={item.state} />
+            )
           }
           description={
             lesson.draft && (
@@ -75,7 +79,10 @@ export default async function LessonEditorPage({ params, searchParams }: ScreenP
           }
           actions={
             <>
-              <Link href={`${base}/history`} className={buttonVariants({ variant: 'ghost', size: 'lg' })}>
+              <Link
+                href={`${base}/history`}
+                className={buttonVariants({ variant: 'ghost', size: 'lg' })}
+              >
                 <HistoryIcon data-icon="inline-start" />
                 History
               </Link>
@@ -99,7 +106,10 @@ export default async function LessonEditorPage({ params, searchParams }: ScreenP
             tone="warning"
             title={`${otherAuthor?.name ?? 'Someone'} changed the opening paragraph after you.`}
             action={
-              <Link href={`${base}/resolve`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+              <Link
+                href={`${base}/resolve`}
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              >
                 Resolve edits
               </Link>
             }
@@ -112,7 +122,12 @@ export default async function LessonEditorPage({ params, searchParams }: ScreenP
             It’s out of the course outline. Learners who follow an old link are told why.
           </Notice>
         )}
-        <AccessNotice role={role} canEdit={canEdit} canPublish={canPublish} instructor={instructor} />
+        <AccessNotice
+          role={role}
+          canEdit={canEdit}
+          canPublish={canPublish}
+          instructor={instructor}
+        />
         <LessonComposer
           courseSlug={course.slug}
           lessonSlug={lesson.slug}
