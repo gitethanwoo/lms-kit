@@ -102,7 +102,6 @@ export default async function AssignmentPage({ params, searchParams }: ScreenPro
           submissionCount={work.attempts}
           canEdit={canEdit}
           canPublish={canPublish}
-          updateHref={`${base}/update`}
           previewHref={`/learning/${course.slug}/assignments/${assignment.slug}`}
         />
       </Page>

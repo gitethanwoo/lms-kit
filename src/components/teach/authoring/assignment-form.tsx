@@ -1,11 +1,9 @@
 'use client'
 
 import { PlusIcon, XIcon } from 'lucide-react'
-import Link from 'next/link'
 import * as React from 'react'
 
 import { PublishStateBadge } from '@/components/lms/status-badge'
-import { SplitLayout } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -16,6 +14,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { plural } from '@/lms/format'
 import type { RubricCriterion } from '@/lms/types'
@@ -47,7 +54,7 @@ function SelectField({
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Input type="hidden" name={name} value={value} />
       <Select items={items} value={value} onValueChange={(next) => onChange(String(next))}>
-        <SelectTrigger id={id} className="h-10 w-full">
+        <SelectTrigger id={id} className="h-9 w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -70,7 +77,8 @@ const rubricShape = (criteria: RubricCriterion[]) =>
   JSON.stringify(criteria.map(({ id, title, points }) => [isNew(id) ? '' : id, title, points]))
 
 /**
- * 07 · Define an assignment: instructions on the left, rubric on the right.
+ * 07 · Define an assignment: instructions and rubric in the main column,
+ * due date and hand-in rules beside them.
  * Saving writes a draft; learners are graded against the published rubric
  * until the draft is published. Once work has been handed in, publishing a
  * rubric change goes through the version screen.
@@ -91,7 +99,6 @@ export function AssignmentForm({
   submissionCount,
   canEdit,
   canPublish,
-  updateHref,
   previewHref,
 }: {
   courseSlug: string
@@ -113,7 +120,6 @@ export function AssignmentForm({
   submissionCount: number
   canEdit: boolean
   canPublish: boolean
-  updateHref: string
   previewHref: string
 }) {
   const [values, setValues] = React.useState(initial)
@@ -197,150 +203,158 @@ export function AssignmentForm({
       {notice}
       <ActionMessage state={state} pending={pending} />
 
-      <fieldset disabled={!canEdit} className="contents">
-        <SplitLayout
-          ratio="balanced"
-          main={
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="assignment-prompt">Assignment prompt</FieldLabel>
-                <Textarea
-                  id="assignment-prompt"
-                  name="prompt"
-                  value={values.prompt}
-                  rows={3}
-                  maxLength={5000}
-                  onChange={(event) => set({ prompt: event.target.value })}
-                  className="text-base"
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="assignment-due">Due</FieldLabel>
-                <Input
-                  id="assignment-due"
-                  name="dueAt"
-                  type="datetime-local"
-                  value={values.dueAt}
-                  onChange={(event) => set({ dueAt: event.target.value })}
-                  className="h-10 w-fit"
-                />
-                <FieldDescription>In {timeZone}. Leave it empty for no due date.</FieldDescription>
-              </Field>
-              <SelectField
-                id="assignment-requirement"
-                name="requirement"
-                label="Submission requirement"
-                items={requirementOptions}
-                value={values.requirement}
-                onChange={(requirement) => set({ requirement })}
-              />
-              <SelectField
-                id="assignment-revisions"
-                name="revisions"
-                label="Revisions"
-                items={[
-                  { value: 'when-requested', label: 'Allowed when requested' },
-                  { value: 'never', label: 'Not allowed' },
-                ]}
-                value={values.revisions}
-                onChange={(revisions) => set({ revisions })}
-              />
-            </FieldGroup>
-          }
-          aside={
-            <section aria-labelledby="rubric-title" className="flex flex-col gap-4">
+      <fieldset
+        disabled={!canEdit}
+        className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-0"
+      >
+        <div className="flex min-w-0 flex-col gap-10 lg:pr-10">
+          <Field>
+            <FieldLabel htmlFor="assignment-prompt">Instructions</FieldLabel>
+            <Textarea
+              id="assignment-prompt"
+              name="prompt"
+              value={values.prompt}
+              rows={4}
+              maxLength={5000}
+              onChange={(event) => set({ prompt: event.target.value })}
+              className="text-base"
+            />
+          </Field>
+
+          <section aria-labelledby="rubric-title" className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1">
               <h2 id="rubric-title" className="text-base font-semibold">
                 Grading rubric
-                {status.hasDraft && rubricDiffers && (
-                  <span className="ml-2 text-sm font-normal text-muted-foreground">
-                    Version {status.draftNumber} draft
-                  </span>
-                )}
               </h2>
-              <ul className="flex flex-col divide-y rounded-lg border">
-                {criteria.map((criterion, index) => (
-                  <li key={criterion.id} className="flex items-center gap-3 px-3 py-2">
-                    <Input
-                      aria-label={`Criterion ${index + 1}`}
-                      value={criterion.title}
-                      maxLength={120}
-                      onChange={(event) =>
-                        updateCriterion(criterion.id, { title: event.target.value })
-                      }
-                      className="h-10 flex-1 border-transparent shadow-none hover:border-input"
-                    />
-                    <div className="flex items-center gap-2">
-                      <Input
-                        aria-label={`${criterion.title || `Criterion ${index + 1}`} points`}
-                        type="number"
-                        min={1}
-                        max={100}
-                        value={String(criterion.points)}
-                        onChange={(event) =>
-                          updateCriterion(criterion.id, { points: Number(event.target.value) })
-                        }
-                        className="h-10 w-16 text-right tabular-nums"
-                      />
-                      <span className="text-sm text-muted-foreground">points</span>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Remove ${criterion.title || `criterion ${index + 1}`}`}
-                      disabled={criteria.length === 1}
-                      onClick={() =>
-                        setCriteria((current) => current.filter((item) => item.id !== criterion.id))
-                      }
-                    >
-                      <XIcon />
-                    </Button>
-                  </li>
-                ))}
-                {criteria.length === 0 && (
-                  <li className="px-6 py-3 text-sm text-muted-foreground">No criteria yet.</li>
-                )}
-                <li className="flex items-center justify-between px-6 py-3 font-semibold">
-                  <span>Total</span>
-                  <span className="pr-12 tabular-nums">{plural(total, 'point')}</span>
-                </li>
-              </ul>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="text-muted-foreground"
-                  disabled={criteria.length >= 20}
-                  onClick={() =>
-                    setCriteria((current) => [
-                      ...current,
-                      { id: `new-${nextId.current++}`, title: '', points: 5 },
-                    ])
-                  }
-                >
-                  <PlusIcon data-icon="inline-start" />
-                  Add criterion
-                </Button>
-                <span className="flex gap-4">
-                  {status.hasDraft && rubricDiffers && !dirty && (
-                    <Link
-                      href={updateHref}
-                      className="text-sm text-muted-foreground underline-offset-4 hover:underline"
-                    >
-                      Compare versions
-                    </Link>
-                  )}
-                </span>
-              </div>
               {submissionCount > 0 && status.published && (
-                <FieldDescription>
+                <p className="text-sm text-muted-foreground">
                   {plural(submissionCount, 'submission')} were handed in under the published rubric.
-                  A rubric change is saved as a new version, and you review it before it applies.
-                </FieldDescription>
+                  A change is saved as a new version, and you review it before it applies.
+                </p>
               )}
-            </section>
-          }
-        />
+            </div>
+            <div className="overflow-hidden rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/50 hover:bg-muted/50">
+                    <TableHead className="pl-4">Criterion</TableHead>
+                    <TableHead className="w-28 text-right">Points</TableHead>
+                    <TableHead className="w-12">
+                      <span className="sr-only">Remove</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {criteria.map((criterion, index) => (
+                    <TableRow key={criterion.id} className="hover:bg-transparent">
+                      <TableCell className="py-1.5 pl-2">
+                        <Input
+                          aria-label={`Criterion ${index + 1}`}
+                          placeholder="What you’ll look for"
+                          value={criterion.title}
+                          maxLength={120}
+                          onChange={(event) =>
+                            updateCriterion(criterion.id, { title: event.target.value })
+                          }
+                          className="h-9 border-transparent shadow-none hover:border-input"
+                        />
+                      </TableCell>
+                      <TableCell className="py-1.5">
+                        <Input
+                          aria-label={`${criterion.title || `Criterion ${index + 1}`} points`}
+                          type="number"
+                          min={1}
+                          max={100}
+                          value={String(criterion.points)}
+                          onChange={(event) =>
+                            updateCriterion(criterion.id, { points: Number(event.target.value) })
+                          }
+                          className="ml-auto h-9 w-20 text-right tabular-nums"
+                        />
+                      </TableCell>
+                      <TableCell className="py-1.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Remove ${criterion.title || `criterion ${index + 1}`}`}
+                          disabled={criteria.length === 1}
+                          onClick={() =>
+                            setCriteria((current) =>
+                              current.filter((item) => item.id !== criterion.id),
+                            )
+                          }
+                        >
+                          <XIcon />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+                <TableFooter>
+                  <TableRow>
+                    <TableCell className="pl-4 font-semibold">Total</TableCell>
+                    <TableCell className="pr-5 text-right font-semibold tabular-nums">
+                      {total}
+                    </TableCell>
+                    <TableCell />
+                  </TableRow>
+                </TableFooter>
+              </Table>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-fit text-muted-foreground"
+              disabled={criteria.length >= 20}
+              onClick={() =>
+                setCriteria((current) => [
+                  ...current,
+                  { id: `new-${nextId.current++}`, title: '', points: 5 },
+                ])
+              }
+            >
+              <PlusIcon data-icon="inline-start" />
+              Add criterion
+            </Button>
+          </section>
+        </div>
+
+        <aside aria-label="Details" className="flex flex-col lg:border-l lg:pl-8">
+          <FieldGroup className="gap-6">
+            <Field>
+              <FieldLabel htmlFor="assignment-due">Due</FieldLabel>
+              <Input
+                id="assignment-due"
+                name="dueAt"
+                type="datetime-local"
+                value={values.dueAt}
+                onChange={(event) => set({ dueAt: event.target.value })}
+                className="h-9"
+              />
+              <FieldDescription>In {timeZone}. Leave it empty for no due date.</FieldDescription>
+            </Field>
+            <SelectField
+              id="assignment-requirement"
+              name="requirement"
+              label="Learners hand in"
+              items={requirementOptions}
+              value={values.requirement}
+              onChange={(requirement) => set({ requirement })}
+            />
+            <SelectField
+              id="assignment-revisions"
+              name="revisions"
+              label="Revisions"
+              items={[
+                { value: 'when-requested', label: 'Allowed when requested' },
+                { value: 'never', label: 'Not allowed' },
+              ]}
+              value={values.revisions}
+              onChange={(revisions) => set({ revisions })}
+            />
+          </FieldGroup>
+        </aside>
       </fieldset>
     </form>
   )
