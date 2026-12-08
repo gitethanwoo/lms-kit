@@ -96,6 +96,12 @@ export const teamRoleLabels: Record<TeamRole, string> = {
   grader: 'Grader',
 }
 
+/** When a lesson counts as done. */
+export const completionRuleLabels = {
+  'learner-marks-complete': 'The learner marks it complete',
+  'after-video': 'The learner watches the video',
+} as const
+
 /** What each role can do, shown where a role is picked. */
 export const teamRoleDescriptions: Record<TeamRole, string> = {
   instructor: 'Edits, publishes and grades everything in the course.',
