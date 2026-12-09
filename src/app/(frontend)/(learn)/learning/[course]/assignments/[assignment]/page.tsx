@@ -126,7 +126,13 @@ export default async function AssignmentPage({
       {editable && <ConnectionNotice />}
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Brief {...props} />
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-[calc(var(--topbar-height)+2rem)]">
+        {/* On a phone the brief comes first until there is work to look at. */}
+        <aside
+          className={cn(
+            'flex flex-col gap-4 lg:sticky lg:top-[calc(var(--topbar-height)+2rem)]',
+            submission && 'max-lg:order-first',
+          )}
+        >
           <YourWork {...props} attemptNumber={Number(param(query.attempt)) || undefined} />
           {thread.length > 0 && (
             <Card size="sm">

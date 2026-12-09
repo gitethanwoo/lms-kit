@@ -218,7 +218,11 @@ export function QuizQuestionEditor({
                 }
                 className="h-9 flex-1 border-transparent shadow-none hover:border-input"
               />
-              {index === correct && <StateBadge tone="done">Correct</StateBadge>}
+              {index === correct && (
+                <StateBadge tone="done" className="max-sm:hidden">
+                  Correct
+                </StateBadge>
+              )}
               <Button
                 type="button"
                 variant="ghost"

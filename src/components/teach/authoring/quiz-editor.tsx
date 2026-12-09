@@ -1,6 +1,6 @@
 'use client'
 
-import { PlusIcon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from 'lucide-react'
 import * as React from 'react'
 
 import { LinkTabs } from '@/components/lms/link-tabs'
@@ -101,6 +101,9 @@ export function QuizEditor({
   const [questions, setQuestions] = React.useState(() => editable(quiz))
   const [settings, setSettings] = React.useState(startSettings)
   const [selected, setSelected] = React.useState(initialQuestion)
+  // Below desktop width the list and the open question take turns on screen.
+  const [questionOpen, setQuestionOpen] = React.useState(false)
+  const list = React.useRef<HTMLElement>(null)
   const [shown, setShown] = React.useState(version)
   if (shown !== version) {
     setShown(version)
@@ -135,6 +138,7 @@ export function QuizEditor({
       },
     ])
     setSelected(questions.length)
+    setQuestionOpen(true)
   }
 
   /** Copies go at the end: past attempts store answers by question position. */
@@ -151,6 +155,13 @@ export function QuizEditor({
       },
     ])
     setSelected(questions.length)
+    setQuestionOpen(true)
+  }
+
+  function closeQuestion() {
+    setQuestionOpen(false)
+    if (matchMedia('(max-width: 63.999rem)').matches)
+      requestAnimationFrame(() => list.current?.scrollIntoView({ block: 'nearest' }))
   }
 
   function removeQuestion(key: string) {
@@ -160,6 +171,7 @@ export function QuizEditor({
       ...current,
       passMark: Math.min(current.passMark, questions.length - 1),
     }))
+    closeQuestion()
   }
 
   const meta = dirty ? 'Unsaved changes' : undefined
@@ -229,7 +241,11 @@ export function QuizEditor({
         />
       ) : (
         <div className="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-0">
-          <nav aria-label="Questions" className="flex flex-col gap-1 lg:pr-6">
+          <nav
+            ref={list}
+            aria-label="Questions"
+            className={cn('flex flex-col gap-1 lg:pr-6', questionOpen && 'max-lg:hidden')}
+          >
             <ol className="flex flex-col gap-1">
               {questions.map((item, index) => {
                 const active = index === selected
@@ -238,14 +254,21 @@ export function QuizEditor({
                     <Button
                       variant="ghost"
                       aria-current={active ? 'true' : undefined}
-                      onClick={() => setSelected(index)}
+                      onClick={() => {
+                        setSelected(index)
+                        setQuestionOpen(true)
+                      }}
                       className={cn(
-                        'h-auto w-full justify-start gap-3 px-3 py-2 text-left font-normal',
-                        active && 'bg-muted font-medium',
+                        'h-auto w-full justify-start gap-3 px-3 py-3 text-left font-normal lg:py-2',
+                        active && 'lg:bg-muted lg:font-medium',
                       )}
                     >
                       <span className="w-4 text-muted-foreground tabular-nums">{index + 1}</span>
                       <span className="truncate">{item.label || `Question ${index + 1}`}</span>
+                      <ChevronRightIcon
+                        aria-hidden
+                        className="ml-auto text-muted-foreground lg:hidden"
+                      />
                     </Button>
                   </li>
                 )
@@ -264,7 +287,21 @@ export function QuizEditor({
               </Button>
             )}
           </nav>
-          <div className="flex max-w-3xl min-w-0 flex-col gap-8 lg:border-l lg:pl-8">
+          <div
+            className={cn(
+              'flex max-w-3xl min-w-0 flex-col gap-8 lg:border-l lg:pl-8',
+              !questionOpen && 'max-lg:hidden',
+            )}
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              className="-ml-2.5 -mb-4 w-fit text-muted-foreground lg:hidden"
+              onClick={closeQuestion}
+            >
+              <ChevronLeftIcon data-icon="inline-start" />
+              All questions
+            </Button>
             {question ? (
               <fieldset disabled={!canEdit} className="contents">
                 <QuizQuestionEditor
