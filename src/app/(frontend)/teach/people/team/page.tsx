@@ -72,12 +72,12 @@ export default async function TeamPage({ searchParams }: ScreenProps) {
           )}
         </PageHeader>
 
-        <Table className="min-w-xl">
+        <Table className="sm:min-w-xl">
           <TableHeader>
             <TableRow>
               <TableHead>Member</TableHead>
-              <TableHead className="w-56">Role</TableHead>
-              <TableHead className="w-28">
+              <TableHead className="hidden w-56 sm:table-cell">Role</TableHead>
+              <TableHead className="w-20 sm:w-28">
                 <span className="sr-only">Actions</span>
               </TableHead>
             </TableRow>
@@ -85,27 +85,27 @@ export default async function TeamPage({ searchParams }: ScreenProps) {
           <TableBody>
             {team.map((member) => {
               const fixed = fixedRole(member.personId)
+              const roleCell = fixed ? (
+                <span className="flex flex-col">
+                  <span>{teamRoleLabels[member.role]}</span>
+                  <span className="text-sm text-muted-foreground">{fixed}</span>
+                </span>
+              ) : (
+                <TeamRoleSelect
+                  courseSlug={course.slug}
+                  memberId={member.personId}
+                  memberName={member.person.name}
+                  role={member.role}
+                  roleOptions={roleOptions}
+                />
+              )
               return (
                 <TableRow key={member.personId}>
-                  <TableCell className="py-3">
+                  <TableCell className="max-w-0 py-3 sm:max-w-none">
                     <PersonName person={member.person} detail={member.email} />
+                    <div className="mt-2 ml-11 sm:hidden">{roleCell}</div>
                   </TableCell>
-                  <TableCell>
-                    {fixed ? (
-                      <span className="flex flex-col">
-                        <span>{teamRoleLabels[member.role]}</span>
-                        <span className="text-sm text-muted-foreground">{fixed}</span>
-                      </span>
-                    ) : (
-                      <TeamRoleSelect
-                        courseSlug={course.slug}
-                        memberId={member.personId}
-                        memberName={member.person.name}
-                        role={member.role}
-                        roleOptions={roleOptions}
-                      />
-                    )}
-                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">{roleCell}</TableCell>
                   <TableCell className="text-right">
                     {!fixed && (
                       <RemoveFromTeam

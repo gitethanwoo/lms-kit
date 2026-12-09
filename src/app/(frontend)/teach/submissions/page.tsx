@@ -151,16 +151,16 @@ export default async function SubmissionsPage({ searchParams }: ScreenProps) {
             </EmptyHeader>
           </Empty>
         ) : (
-          <Table className="min-w-xl">
+          <Table className="sm:min-w-xl">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-20">
                   <span className="sr-only">Work</span>
                 </TableHead>
                 <TableHead>Learner</TableHead>
-                <TableHead>Attempt</TableHead>
-                <TableHead>Handed in</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead className="hidden sm:table-cell">Attempt</TableHead>
+                <TableHead className="hidden sm:table-cell">Handed in</TableHead>
+                <TableHead className="hidden sm:table-cell">Status</TableHead>
                 <TableHead className="w-10">
                   <span className="sr-only">Open</span>
                 </TableHead>
@@ -181,19 +181,31 @@ export default async function SubmissionsPage({ searchParams }: ScreenProps) {
                         <Photo image={latest.file.image} ratio="4/3" sizes="4rem" />
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="max-w-0 sm:max-w-none">
                       <Link
                         href={href}
                         className="after:absolute after:inset-0 focus-visible:outline-none"
                       >
-                        <PersonName person={row.learner} />
+                        <PersonName
+                          person={row.learner}
+                          detail={
+                            <span className="sm:hidden">
+                              {attemptLabel(latest.number)} · {formatDateTime(latest.submittedAt)}
+                            </span>
+                          }
+                        />
                       </Link>
+                      <div className="mt-1.5 ml-11 sm:hidden">
+                        <SubmissionStatusBadge status={row.submission.status} />
+                      </div>
                     </TableCell>
-                    <TableCell>{attemptLabel(latest.number)}</TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell className="hidden sm:table-cell">
+                      {attemptLabel(latest.number)}
+                    </TableCell>
+                    <TableCell className="hidden text-muted-foreground sm:table-cell">
                       {formatDateTime(latest.submittedAt)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden sm:table-cell">
                       <SubmissionStatusBadge status={row.submission.status} />
                     </TableCell>
                     <TableCell>

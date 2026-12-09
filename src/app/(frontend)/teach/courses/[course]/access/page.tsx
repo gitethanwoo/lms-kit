@@ -56,7 +56,12 @@ export default async function LessonAccessPage({
         ]
       : [],
   )
-  const titleOf = (slug: string) => lessons.find((lesson) => lesson.slug === slug)?.title ?? slug
+  const unlocks = (lesson: (typeof lessons)[number]) => {
+    if (lesson.release.type !== 'after') return 'When the course starts'
+    const { lessonSlug } = lesson.release
+    const before = lessons.find((other) => other.slug === lessonSlug)
+    return before ? `After ${before.title}` : 'After an archived lesson'
+  }
   const selected = lessons.find((lesson) => lesson.slug === requested)
 
   const learners = selected
@@ -91,12 +96,12 @@ export default async function LessonAccessPage({
         {lessons.length === 0 ? (
           <p className="text-muted-foreground">Add a lesson to the outline to set access rules.</p>
         ) : (
-          <Table className="min-w-xl">
+          <Table className="sm:min-w-xl">
             <TableHeader>
               <TableRow>
                 <TableHead>Lesson</TableHead>
-                <TableHead>Unlocks</TableHead>
-                <TableHead>Counts as done when</TableHead>
+                <TableHead className="hidden sm:table-cell">Unlocks</TableHead>
+                <TableHead className="hidden sm:table-cell">Counts as done when</TableHead>
                 <TableHead className="w-10">
                   <span className="sr-only">Edit</span>
                 </TableHead>
@@ -111,7 +116,7 @@ export default async function LessonAccessPage({
                     lesson.slug === selected?.slug && 'bg-muted/60 hover:bg-muted/60',
                   )}
                 >
-                  <TableCell className="py-3">
+                  <TableCell className="py-3 whitespace-normal sm:whitespace-nowrap">
                     <Link
                       href={`${baseHref}?lesson=${lesson.slug}`}
                       scroll={false}
@@ -124,13 +129,17 @@ export default async function LessonAccessPage({
                       />
                       {lesson.title}
                     </Link>
+                    <dl className="mt-1 ml-7 grid grid-cols-[auto_1fr] gap-x-2 text-muted-foreground sm:hidden">
+                      <dt>Unlocks</dt>
+                      <dd>{unlocks(lesson)}</dd>
+                      <dt>Done when</dt>
+                      <dd>{completionRuleLabels[lesson.completion]}</dd>
+                    </dl>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {lesson.release.type === 'after'
-                      ? `After ${titleOf(lesson.release.lessonSlug)}`
-                      : 'When the course starts'}
+                  <TableCell className="hidden text-muted-foreground sm:table-cell">
+                    {unlocks(lesson)}
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell className="hidden text-muted-foreground sm:table-cell">
                     {completionRuleLabels[lesson.completion]}
                   </TableCell>
                   <TableCell>

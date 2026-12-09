@@ -104,12 +104,12 @@ export default async function RosterPage({ searchParams }: ScreenProps) {
         ) : roster.length === 0 ? (
           <p className="text-muted-foreground">No learners match “{search}”.</p>
         ) : (
-          <Table className="min-w-xl">
+          <Table className="sm:min-w-xl">
             <TableHeader>
               <TableRow>
                 <TableHead>Learner</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Activity</TableHead>
+                <TableHead className="hidden sm:table-cell">Status</TableHead>
+                <TableHead className="hidden sm:table-cell">Activity</TableHead>
                 <TableHead className="w-12">
                   <span className="sr-only">Actions</span>
                 </TableHead>
@@ -121,7 +121,7 @@ export default async function RosterPage({ searchParams }: ScreenProps) {
                 const enrolled = row.status === 'enrolled' && row.learnerId
                 return (
                   <TableRow key={row.id}>
-                    <TableCell className="py-3">
+                    <TableCell className="max-w-0 py-3 sm:max-w-none">
                       {row.person ? (
                         <PersonName person={row.person} detail={row.email} />
                       ) : (
@@ -129,18 +129,28 @@ export default async function RosterPage({ searchParams }: ScreenProps) {
                           <span className="flex size-8 items-center justify-center rounded-full bg-muted">
                             <MailIcon aria-hidden className="size-4 text-muted-foreground" />
                           </span>
-                          <span className="font-medium">{name}</span>
+                          <span className="truncate font-medium">{name}</span>
                         </span>
                       )}
+                      <div className="mt-1.5 ml-11 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm whitespace-normal text-muted-foreground sm:hidden">
+                        {row.status === 'enrolled' ? (
+                          <StateBadge tone="progress">Enrolled</StateBadge>
+                        ) : (
+                          <StateBadge>Invite pending</StateBadge>
+                        )}
+                        {activity.get(row.id)}
+                      </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden sm:table-cell">
                       {row.status === 'enrolled' ? (
                         <StateBadge tone="progress">Enrolled</StateBadge>
                       ) : (
                         <StateBadge>Invite pending</StateBadge>
                       )}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{activity.get(row.id)}</TableCell>
+                    <TableCell className="hidden text-muted-foreground sm:table-cell">
+                      {activity.get(row.id)}
+                    </TableCell>
                     <TableCell>
                       <RosterRowActions
                         courseSlug={course.slug}

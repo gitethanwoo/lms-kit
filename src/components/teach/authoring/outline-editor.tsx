@@ -281,7 +281,7 @@ function OutlineRow({
           variant="ghost"
           size="icon"
           aria-label={`Reorder ${item.title}. Use the up and down arrow keys.`}
-          className="cursor-grab text-muted-foreground"
+          className="hidden cursor-grab text-muted-foreground sm:inline-flex"
           onKeyDown={(event) => {
             if (event.key === 'ArrowUp' && !first) {
               event.preventDefault()
@@ -296,7 +296,7 @@ function OutlineRow({
           <GripVerticalIcon className="size-4" />
         </Button>
       ) : (
-        <span className="size-8 shrink-0" />
+        <span className="hidden size-8 shrink-0 sm:block" />
       )}
       <ItemIcon
         kind={item.kind}
@@ -307,6 +307,16 @@ function OutlineRow({
         <Link href={item.href} className="truncate font-medium hover:underline">
           {item.title}
         </Link>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground sm:hidden">
+          {item.state !== 'published' || item.hasDraft ? (
+            <>
+              {kind}
+              <PublishStateBadge state={item.state} hasDraft={item.hasDraft} />
+            </>
+          ) : (
+            `${kind} · Published`
+          )}
+        </span>
         {item.releaseAfter && (
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             <LockIcon aria-hidden className="size-3" />
@@ -315,7 +325,7 @@ function OutlineRow({
         )}
       </div>
       <span className="hidden w-28 shrink-0 text-sm text-muted-foreground sm:block">{kind}</span>
-      <span className="flex w-44 shrink-0 justify-end">
+      <span className="hidden w-44 shrink-0 justify-end sm:flex">
         {item.state !== 'published' || item.hasDraft ? (
           <PublishStateBadge state={item.state} hasDraft={item.hasDraft} />
         ) : (

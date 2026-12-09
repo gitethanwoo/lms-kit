@@ -296,7 +296,7 @@ export function CoursePageEditor({
 
         <section
           aria-labelledby="preview-title"
-          className="flex min-w-0 flex-col gap-3 self-start rounded-xl bg-muted p-4 lg:sticky lg:top-[calc(var(--topbar-height)+1.5rem)]"
+          className="hidden min-w-0 flex-col gap-3 self-start rounded-xl bg-muted p-4 md:flex lg:sticky lg:top-[calc(var(--topbar-height)+1.5rem)]"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="preview-title" className="text-sm font-medium">

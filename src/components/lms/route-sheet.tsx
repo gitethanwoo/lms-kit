@@ -33,7 +33,7 @@ export function RouteSheet({
         if (!open) router.push(closeHref, { scroll: false })
       }}
     >
-      <SheetContent className="gap-0 sm:max-w-md">
+      <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
         <SheetHeader className="border-b pr-12">
           <SheetTitle>{title}</SheetTitle>
           {description && <SheetDescription>{description}</SheetDescription>}
