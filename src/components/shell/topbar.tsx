@@ -2,6 +2,7 @@
 
 import {
   ChevronDownIcon,
+  ChevronLeftIcon,
   LayoutGridIcon,
   LogOutIcon,
   RepeatIcon,
@@ -30,7 +31,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { SidebarTrigger } from '@/components/ui/sidebar'
 
 import { useShell } from './app-shell'
 import { workspaces } from './workspace'
@@ -44,9 +44,26 @@ export type Crumb = { label: string; href?: string }
 export function Topbar({ crumbs }: { crumbs: Crumb[] }) {
   const { viewer } = useShell()
   const pathname = usePathname()
+  // Phones show only the current crumb, so the one above it becomes a back link.
+  const parent = crumbs
+    .slice(0, -1)
+    .reverse()
+    .find((crumb) => crumb.href)
   return (
     <header className="sticky top-0 z-10 flex h-(--topbar-height) shrink-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80 lg:px-8">
-      <SidebarTrigger className="-ml-1 md:hidden" />
+      {parent?.href && (
+        <Link
+          href={parent.href}
+          aria-label={`Back to ${parent.label}`}
+          className={buttonVariants({
+            variant: 'ghost',
+            size: 'icon',
+            className: '-ml-2 sm:hidden',
+          })}
+        >
+          <ChevronLeftIcon />
+        </Link>
+      )}
       <Breadcrumb className="min-w-0 flex-1">
         <BreadcrumbList className="flex-nowrap">
           {crumbs.map((crumb, index) => {

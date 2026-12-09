@@ -12,6 +12,8 @@ export const metadata = {
   title: 'Folio',
 }
 
+export const viewport = { viewportFit: 'cover' }
+
 export default async function RootLayout(props: { children: React.ReactNode }) {
   const { children } = props
 
@@ -19,7 +21,11 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
     <html lang="en" className={geist.variable}>
       <body className="font-sans antialiased">
         {children}
-        <Toaster position="bottom-right" />
+        <Toaster
+          position="bottom-right"
+          offset={{ bottom: 'calc(24px + var(--bottom-bar))', right: '24px' }}
+          mobileOffset={{ bottom: 'calc(16px + var(--bottom-bar))' }}
+        />
       </body>
     </html>
   )

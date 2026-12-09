@@ -75,7 +75,7 @@ export function AttachmentSlot({
           ref={inputRef}
           type="file"
           accept={photoAccept}
-          className="sr-only"
+          className="sr-only w-px"
           tabIndex={-1}
           aria-hidden
           onChange={(event) => {

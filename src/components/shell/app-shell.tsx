@@ -18,9 +18,10 @@ import {
   SidebarProvider,
 } from '@/components/ui/sidebar'
 import type { Person, Role } from '@/lms/types'
+import { cn } from '@/lib/utils'
 
 import { FolioMark } from './folio-mark'
-import { workspaces, type NavItem } from './workspace'
+import { workspaces, type NavItem, type Workspace } from './workspace'
 
 type ShellContextValue = {
   role: Role
@@ -89,8 +90,52 @@ export function AppShell({
             </SidebarGroup>
           </SidebarContent>
         </Sidebar>
-        <SidebarInset className="min-w-0">{children}</SidebarInset>
+        <SidebarInset className="min-w-0 pb-(--bottom-bar)">{children}</SidebarInset>
+        {!focused(pathname) && <BottomNav workspace={workspace} pathname={pathname} />}
       </SidebarProvider>
     </ShellContext>
+  )
+}
+
+/** Screens that take the whole phone screen, like a quiz in progress. */
+function focused(pathname: string) {
+  return /^\/learning\/[^/]+\/quizzes\/[^/]+$/.test(pathname)
+}
+
+/**
+ * On phones the workspace sections sit in a tab bar along the bottom, where a
+ * thumb reaches them, instead of behind a menu button.
+ */
+function BottomNav({ workspace, pathname }: { workspace: Workspace; pathname: string }) {
+  return (
+    <nav
+      aria-label={workspace.label}
+      data-slot="bottom-nav"
+      className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-backdrop-filter:bg-background/80 md:hidden"
+    >
+      <ul
+        className="grid h-14"
+        style={{ gridTemplateColumns: `repeat(${workspace.nav.length}, minmax(0, 1fr))` }}
+      >
+        {workspace.nav.map((item) => {
+          const active = isActive(pathname, item)
+          return (
+            <li key={item.href} className="min-w-0">
+              <Link
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex h-full flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium text-muted-foreground outline-none focus-visible:bg-muted',
+                  active && 'text-foreground',
+                )}
+              >
+                <item.icon aria-hidden className="size-5" strokeWidth={active ? 2.25 : 1.75} />
+                <span className="max-w-full truncate px-1">{item.shortTitle ?? item.title}</span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
   )
 }

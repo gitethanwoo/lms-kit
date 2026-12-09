@@ -52,6 +52,14 @@
 /* App layout sizes, kept beside the theme so a redesign can tune them. */
 :root {
   --topbar-height: 3.5rem;
+  /* The phone tab bar, when the page has one. */
+  --bottom-bar: 0px;
+}
+
+@media (width < 48rem) {
+  :root:has([data-slot='bottom-nav']) {
+    --bottom-bar: calc(3.5rem + env(safe-area-inset-bottom));
+  }
 }
 
 :root {

@@ -131,7 +131,7 @@ export function QuizQuestionEditor({
           ref={imageInput}
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          className="sr-only"
+          className="sr-only w-px"
           aria-label="Choose an image"
           onChange={(event) => {
             const file = event.target.files?.[0]

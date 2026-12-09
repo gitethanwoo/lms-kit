@@ -115,7 +115,7 @@ export function ReplaceFileForm({
           ref={inputRef}
           type="file"
           accept="application/pdf"
-          className="sr-only"
+          className="sr-only w-px"
           aria-label="Choose a replacement file"
           onChange={(event) => {
             choose(event.target.files?.[0])

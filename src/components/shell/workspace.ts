@@ -17,6 +17,8 @@ export type NavItem = {
   title: string
   href: string
   icon: LucideIcon
+  /** A shorter label for the phone tab bar, when the title doesn't fit. */
+  shortTitle?: string
   /** Other path prefixes that select this item. */
   matches?: string[]
 }
@@ -40,7 +42,12 @@ export const workspaces: Record<Role, Workspace> = {
       { title: 'Submissions', href: '/teach/submissions', icon: InboxIcon },
       { title: 'Gradebook', href: '/teach/gradebook', icon: SheetIcon },
       { title: 'People', href: '/teach/people', icon: UsersIcon },
-      { title: 'Announcements', href: '/teach/announcements', icon: MegaphoneIcon },
+      {
+        title: 'Announcements',
+        shortTitle: 'Updates',
+        href: '/teach/announcements',
+        icon: MegaphoneIcon,
+      },
     ],
     switchTo: { label: 'Open learning workspace', href: '/learning' },
   },

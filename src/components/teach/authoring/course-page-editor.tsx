@@ -173,7 +173,7 @@ export function CoursePageEditor({
                 id="course-cover"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
+                className="sr-only w-px"
                 onChange={(event) => {
                   setCoverFile(event.target.files?.[0] ?? null)
                   setRemoveCover(false)

@@ -86,7 +86,7 @@ export function VideoUpload({
           ref={input}
           type="file"
           accept={accept}
-          className="sr-only"
+          className="sr-only w-px"
           aria-label="Choose a video"
           onChange={(event) => {
             const chosen = event.target.files?.[0]

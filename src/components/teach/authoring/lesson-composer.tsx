@@ -462,7 +462,7 @@ function EmptyBlock({
         ref={input}
         type="file"
         accept="application/pdf"
-        className="sr-only"
+        className="sr-only w-px"
         aria-label="Choose a PDF"
         onChange={(event) => onFile(event.target.files?.[0])}
       />
