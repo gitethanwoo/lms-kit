@@ -225,12 +225,12 @@ export default async function LessonPage({
 
             <nav
               aria-label="Lessons"
-              className="flex flex-wrap items-center justify-between gap-4 border-t pt-5 text-sm"
+              className="flex flex-wrap items-center justify-between gap-x-4 border-t pt-3 text-sm"
             >
               {previous ? (
                 <Link
                   href={itemHref(course.slug, previous)}
-                  className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
+                  className="flex min-h-10 items-center gap-2 text-muted-foreground hover:text-foreground"
                 >
                   <ArrowLeftIcon aria-hidden className="size-4" />
                   <span>
@@ -243,7 +243,7 @@ export default async function LessonPage({
               {next && (
                 <Link
                   href={itemHref(course.slug, next)}
-                  className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
+                  className="flex min-h-10 items-center gap-2 text-muted-foreground hover:text-foreground"
                 >
                   <span>
                     Next: <span className="font-medium text-foreground">{next.title}</span>
